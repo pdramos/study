@@ -14,11 +14,43 @@ type Task = { id: string; title: string; due: string; subject: string; done: boo
 type ChatLine = { role: 'user' | 'assistant'; content: string }
 type SavedState = { tasks: Task[]; chats: Record<string, ChatLine[]>; summaries: string[]; pomodoroSessions: number; streak: number; studyLog:Record<string,number>; name: string; year: string; subjects: string[]; cv: string }
 type User = { email: string; name: string; real: boolean }
-type RuntimeStatus = { aiCredentialsPresent: boolean; accountConfigured: boolean; cloudDataConfigured: boolean; assistantConfigured: boolean; connectionVerified: boolean; billingTestConfigured: boolean }
+type RuntimeStatus = { aiCredentialsPresent: boolean; accountConfigured: boolean; cloudDataConfigured: boolean; assistantConfigured: boolean; connectionVerified: boolean; billingTestConfigured: boolean; quotaEnforced: boolean; demoMode: boolean }
 type View = 'overview' | 'chat' | 'subjects' | 'calendar' | 'tasks' | 'summaries' | 'career' | 'premium' | 'pomodoro' | 'settings'
 
 const dayKey = (date:Date) => new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).format(date)
 const emptyState: SavedState = { tasks: [], chats: {}, summaries: [], pomodoroSessions: 0, streak: 0, studyLog:{}, name: 'Estudante', year: '11.º ano', subjects: [], cv: '' }
+const demoSubjects = ['Matemática A', 'Português', 'Biologia e Geologia', 'Física e Química A']
+const shortDate = (offset: number) => new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short' }).format(new Date(Date.now() + offset * 86400000))
+function createDemoState(): SavedState {
+  const log: Record<string, number> = {}
+  ;[55, 0, 35, 25, 70, 45, 30].forEach((minutes, index) => { if (minutes) log[dayKey(new Date(Date.now() - (6 - index) * 86400000))] = minutes })
+  return {
+    tasks: [
+      { id: 'demo-1', title: 'Rever funções quadráticas para o teste', due: `Sexta, ${shortDate(2)}`, subject: 'Matemática A', done: false },
+      { id: 'demo-2', title: 'Acabar o resumo de Biologia', due: `Hoje, ${shortDate(0)}`, subject: 'Biologia e Geologia', done: false },
+      { id: 'demo-3', title: 'Ler o capítulo 4 de Português', due: `Amanhã, ${shortDate(1)}`, subject: 'Português', done: false },
+      { id: 'demo-4', title: 'Fazer 10 exercícios de Física', due: `Seg, ${shortDate(4)}`, subject: 'Física e Química A', done: false },
+      { id: 'demo-5', title: 'Organizar apontamentos da semana', due: `Ontem, ${shortDate(-1)}`, subject: 'Geral', done: true },
+      { id: 'demo-6', title: 'Preparar apresentação oral', due: `Ter, ${shortDate(5)}`, subject: 'Português', done: true },
+    ],
+    chats: {
+      'Matemática A': [
+        { role: 'user', content: 'Não percebo como encontro o vértice de uma parábola.' },
+        { role: 'assistant', content: 'Vamos por partes. Numa função quadrática y = ax² + bx + c, o vértice fica em x = −b / (2a). Primeiro, identifica a, b e c na tua expressão. Consegues dizer-me quais são?' },
+      ],
+    },
+    summaries: [
+      'Biologia — Sistema respiratório\n\nIdeia principal: as trocas gasosas acontecem nos alvéolos, por difusão, do meio mais concentrado em O₂ para o sangue.\n\nConceitos-chave: alvéolos, hematose, diafragma, hemoglobina.\n\nRevisão: 1) Porque é que a parede dos alvéolos é fina? 2) O que acontece ao diafragma na inspiração? 3) Onde há mais CO₂: no sangue ou no ar alveolar?',
+    ],
+    pomodoroSessions: 9,
+    streak: 4,
+    studyLog: log,
+    name: 'Inês',
+    year: '11.º ano',
+    subjects: demoSubjects,
+    cv: '',
+  }
+}
 const subjectColors = ['#7665e8', '#f1a35e', '#45b8a5', '#6088f1', '#df7891', '#48a58b']
 
 const navigation: { id: View; label: string; icon: typeof Activity; group: string }[] = [
@@ -55,7 +87,7 @@ export default function Home() {
   const [taskDraft, setTaskDraft] = useState('')
   const [cvForm, setCvForm] = useState({ name: '', email: '', objective: '', education: '', skills: '' })
   const [billingBusy, setBillingBusy] = useState(false)
-  const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus>({ aiCredentialsPresent: false, accountConfigured: false, cloudDataConfigured: false, assistantConfigured: false, connectionVerified: false, billingTestConfigured: false })
+  const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus>({ aiCredentialsPresent: false, accountConfigured: false, cloudDataConfigured: false, assistantConfigured: false, connectionVerified: false, billingTestConfigured: false, quotaEnforced: false, demoMode: false })
   const [syncStatus, setSyncStatus] = useState<'local'|'saving'|'saved'|'error'>('local')
   const [canSync, setCanSync] = useState(false)
   const chatScroll = useRef<HTMLDivElement>(null)
@@ -179,12 +211,12 @@ export default function Home() {
     }
 
   function enterDemo() {
-    const demoUser = { email: '', name: 'Estudante' }
+    const demoUser = { email: '', name: 'Inês' }
     localStorage.setItem('studyai_demo_user', JSON.stringify(demoUser))
     setUser({ ...demoUser, real: false }); setCanSync(false); setSyncStatus('local')
-    setAppState(emptyState)
+    setAppState(createDemoState())
     setView('overview')
-    notify('Modo de demonstração local: os dados ficam neste dispositivo.')
+    notify('Modo de demonstração: dados de exemplo guardados neste dispositivo.')
   }
 
   async function logout() {
@@ -228,7 +260,7 @@ export default function Home() {
   async function sendMessage(text: string) {
     const prompt = text.trim()
     if (!prompt || chatBusy) return
-    if (!runtimeStatus.assistantConfigured || !user?.real) { notify('O assistente ainda não tem as credenciais necessárias para esta conta.'); return }
+    if (!runtimeStatus.assistantConfigured) { notify('O assistente ainda não tem as credenciais necessárias neste servidor.'); return }
     const key = chatSubject
     const current = appState.chats[key] || []
     const next = [...current, { role: 'user' as const, content: prompt }]
@@ -247,7 +279,7 @@ export default function Home() {
   }
 
   async function generateSummary() {
-    if (!runtimeStatus.assistantConfigured || !user?.real) { notify('Os resumos com IA precisam de credenciais de IA e de conta online.'); return }
+    if (!runtimeStatus.assistantConfigured) { notify('Os resumos com IA ainda não têm credenciais configuradas neste servidor.'); return }
     setSummaryBusy(true); setSummaryOutput('')
     try {
       const response = await fetch('/api/summaries', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: summaryText, year: summaryYear, subject: summarySubject }) })
@@ -333,16 +365,16 @@ export default function Home() {
 
     <main className="main">
       <header className="topbar"><button className="icon-btn mobile-menu" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Abrir navegação"><Menu /></button><div className="crumb">StudyAI <span> / </span> <strong>{selectedTitle}</strong></div><div className="top-actions"><button className="icon-btn" onClick={toggleTheme} aria-label="Mudar tema">{dark ? <Sun /> : <Moon />}</button><button className="icon-btn" aria-label="Lembretes" onClick={() => notify('Os lembretes automáticos ainda não estão disponíveis.')}><Bell /></button><div className="avatar">{appState.name.slice(0, 1).toUpperCase()}</div></div></header>
-      {!user.real && <div className="notice" role="status">Demonstração local: estes dados ficam apenas neste dispositivo, não sincronizam entre equipamentos e o assistente de IA está desativado.</div>}
+      {!user.real && <div className="notice" role="status">Modo de demonstração: os dados são exemplos e ficam apenas neste dispositivo. Podes apagá-los em Perfil e privacidade.</div>}
       {user.real && !runtimeStatus.assistantConfigured && <div className="notice" role="status">Assistente de IA indisponível: faltam credenciais de IA e/ou configuração de conta e limites no servidor.</div>}
       {user.real && syncStatus === 'error' && <div className="notice" role="alert">A sincronização falhou. As alterações permanecem neste navegador e não foram confirmadas na cloud.</div>}
       {mobileMenu && <div className="mobile-drawer"><button className="drawer-close" onClick={() => setMobileMenu(false)}><X size={17} /> Fechar</button>{navigation.map(item => <NavButton key={item.id} item={item} active={view === item.id} onClick={() => navigate(item.id)} />)}</div>}
       {view === 'overview' && <Dashboard state={appState} go={navigate} toggleTask={toggleTask} aiCount={aiCount} plan={plan} assistantReady={runtimeStatus.assistantConfigured} isLocalDemo={!user.real} />}
-      {view === 'chat' && <ChatView state={appState} subject={chatSubject} setSubject={setChatSubject} busy={chatBusy} remaining={remaining} send={sendMessage} scrollRef={chatScroll} assistantReady={runtimeStatus.assistantConfigured && user.real} />}
+      {view === 'chat' && <ChatView state={appState} subject={chatSubject} setSubject={setChatSubject} busy={chatBusy} remaining={remaining} send={sendMessage} scrollRef={chatScroll} assistantReady={runtimeStatus.assistantConfigured} />}
       {view === 'subjects' && <SubjectsView subjects={appState.subjects} chats={appState.chats} go={navigate} setSubject={setChatSubject} />}
       {view === 'calendar' && <CalendarView state={appState} onAdd={(title,due,date) => setAppState(prev => ({ ...prev, tasks: [{ id: crypto.randomUUID(), title, due, date, subject: 'Evento', done: false }, ...prev.tasks] }))} />}
       {view === 'tasks' && <TasksView tasks={appState.tasks} draft={taskDraft} setDraft={setTaskDraft} add={addTask} toggle={toggleTask} />}
-      {view === 'summaries' && <SummariesView busy={summaryBusy} text={summaryText} setText={setSummaryText} output={summaryOutput} generate={generateSummary} history={appState.summaries} subject={summarySubject} setSubject={setSummarySubject} year={summaryYear} setYear={setSummaryYear} subjects={appState.subjects} assistantReady={runtimeStatus.assistantConfigured && user.real} />}
+      {view === 'summaries' && <SummariesView busy={summaryBusy} text={summaryText} setText={setSummaryText} output={summaryOutput} generate={generateSummary} history={appState.summaries} subject={summarySubject} setSubject={setSummarySubject} year={summaryYear} setYear={setSummaryYear} subjects={appState.subjects} assistantReady={runtimeStatus.assistantConfigured} />}
       {view === 'career' && <CareerView form={cvForm} setForm={setCvForm} cv={appState.cv} setCv={cv=>setAppState(prev=>({...prev,cv}))} create={createCv} download={downloadCv} print={printCv} />}
       {view === 'premium' && <PremiumView />}
       {view === 'pomodoro' && <PomodoroView sessions={appState.pomodoroSessions} onComplete={() => {
@@ -375,13 +407,45 @@ function AuthOrLanding({ authView, setAuthView, onSubmit, onDemo, onRecover, has
     </form></div></div>
 
   return <div className="landing">
-    <header className="landing-nav"><Brand /><nav className={menu ? 'open' : ''}><a href="#como-funciona">Como funciona</a><a href="#ferramentas">Ferramentas</a><a href="#precos">Planos</a></nav><div className="landing-actions"><button className="login-link" onClick={() => { setAuthView('login'); setOpen(true) }}>{hasSupabase ? 'Iniciar sessão' : 'Demonstração'}</button><button className="primary" onClick={() => { setAuthView(hasSupabase ? 'signup' : 'login'); setOpen(true) }}>{hasSupabase ? 'Criar conta' : 'Explorar demonstração'} <ArrowRight size={14} /></button></div><button className="icon-btn landing-menu" onClick={() => setMenu(!menu)}><Menu /></button></header>
-    <section className="landing-hero"><div className="landing-copy"><div className="landing-pill"><Sparkles size={13} /> Ferramentas de estudo em preparação</div><h1>Mais clareza para estudar e <span>organizar o teu percurso.</span></h1><p>A versão atual permite testar tarefas, calendário, Pomodoro e um rascunho de CV. O assistente de IA e as contas online só ficam ativos depois da configuração dos serviços.</p><div className="landing-buttons"><button className="primary" onClick={() => { setAuthView('login'); setOpen(true) }}>Explorar demonstração <ArrowRight size={15} /></button><a href="#como-funciona" className="learn-link"><span>▶</span> Ver o que está disponível</a></div><div className="trustline"><span>Projeto em desenvolvimento · sem subscrições ativas</span></div></div><div className="landing-visual"><div className="visual-glow" /><div className="mock-window"><div className="mock-top"><span /><span /><span /><small>Pré-visualização ilustrativa</small></div><div className="mock-content"><div className="mock-greet">O teu espaço de estudo <small>Os teus dados, quando os adicionares</small></div><div className="mock-purple"><Sparkles /><b>O que queres estudar?</b><small>O assistente de IA fica indisponível até ser configurado.</small><div className="mock-send"><ArrowRight /></div></div><div className="mock-cards"><div><span>⏱</span><b>0 min</b><small>registados</small></div><div><span>✓</span><b>0</b><small>tarefas criadas</small></div></div><div className="mock-tiny-title">A tua agenda</div><div className="mock-event"><i /> <span>Adiciona o teu primeiro evento</span></div><div className="mock-event"><i style={{ background: '#f1a35e' }} /> <span>Cria uma tarefa para começar</span></div></div></div></div></section>
+    <header className="landing-nav"><Brand /><nav className={menu ? 'open' : ''}><a href="#como-funciona">Como funciona</a><a href="#ferramentas">Ferramentas</a><a href="#precos">Planos</a><a href="/sobre">Sobre</a></nav><div className="landing-actions"><button className="login-link" onClick={() => { setAuthView('login'); setOpen(true) }}>{hasSupabase ? 'Iniciar sessão' : 'Entrar'}</button><button className="primary" onClick={() => { if (hasSupabase) { setAuthView('signup'); setOpen(true) } else onDemo() }}>Experimentar grátis <ArrowRight size={14} /></button></div><button className="icon-btn landing-menu" onClick={() => setMenu(!menu)} aria-label="Abrir menu"><Menu /></button></header>
+
+    <section className="landing-hero">
+      <div className="landing-copy">
+        <div className="landing-pill"><Sparkles size={13} /> Feito para o 7.º ao 12.º ano em Portugal</div>
+        <h1>Estuda com um plano claro e uma IA que <span>explica passo a passo.</span></h1>
+        <p>Assistente de estudo, resumos, tarefas, calendário e Pomodoro num só sítio. A StudyAI ensina o raciocínio em vez de dar só a resposta — para perceberes a matéria e não apenas cumprires o trabalho.</p>
+        <div className="landing-buttons"><button className="primary" onClick={() => { if (hasSupabase) { setAuthView('signup'); setOpen(true) } else onDemo() }}>Experimentar grátis <ArrowRight size={15} /></button><a href="#como-funciona" className="learn-link"><span>▶</span> Ver como funciona</a></div>
+        <div className="trustline"><span>Sem cartão de crédito · Português de Portugal · Dados no teu dispositivo na demonstração</span></div>
+      </div>
+      <div className="landing-visual"><div className="visual-glow" /><div className="mock-window"><div className="mock-top"><span /><span /><span /><small>Pré-visualização</small></div><div className="mock-content"><div className="mock-greet">Bom dia, Pedro <small>3 tarefas para esta semana</small></div><div className="mock-purple"><Sparkles /><b>Explica-me as funções quadráticas</b><small>Vamos por partes: primeiro, o que já sabes sobre parábolas?</small><div className="mock-send"><ArrowRight /></div></div><div className="mock-cards"><div><span>⏱</span><b>4h 15m</b><small>esta semana</small></div><div><span>✓</span><b>7/9</b><small>tarefas feitas</small></div></div><div className="mock-tiny-title">Próximos prazos</div><div className="mock-event"><i /> <span>Teste de Matemática · sexta</span></div><div className="mock-event"><i style={{ background: '#f1a35e' }} /> <span>Resumo de Biologia · domingo</span></div></div></div></div>
+    </section>
+
     <div className="landing-proof"><span>UMA AJUDA EXTRA PARA</span><b>MATEMÁTICA</b><b>PORTUGUÊS</b><b>CIÊNCIAS</b><b>EXAMES</b><b>O TEU FUTURO</b></div>
-    <section className="landing-section" id="como-funciona"><div className="section-intro"><div className="eyebrow">O QUE JÁ PODES TESTAR</div><h2>Uma primeira versão<br />sem dados inventados.</h2><p>A demonstração permite experimentar ferramentas locais. A IA e as contas online só funcionam depois de configurar os respetivos serviços.</p></div><div className="landing-feature-grid"><Feature icon={<MessageCircle />} title="Assistente de IA · requer configuração" text="O assistente só responde com credenciais do fornecedor, conta online e quotas configuradas. Sem isso, não apresenta respostas fictícias." color="#f1edff" /><Feature icon={<CalendarDays />} title="Organização local" text="Podes criar tarefas e eventos no calendário. Na demonstração, os dados ficam apenas neste dispositivo." color="#e8f8f3" /><Feature icon={<Target />} title="Rascunho de CV" text="O construtor organiza apenas os dados que introduzires e permite editar e exportar o resultado." color="#fff3e8" /></div></section>
-    <section className="landing-tools" id="ferramentas"><div><div className="eyebrow">FUNCIONALIDADES DA DEMONSTRAÇÃO</div><h2>Experimenta o que<br />está implementado.</h2><p>A IA, ficheiros, relatórios avançados, entrevistas e notificações inteligentes não estão ativos nesta versão.</p><button className="primary" onClick={() => { setAuthView('login'); setOpen(true) }}>Abrir demonstração <ArrowRight size={14} /></button></div><div className="landing-tool-list"><div><span className="tool-badge purple"><Sparkles /></span><b>Assistente de IA</b><small>Indisponível até configurar o servidor</small><ArrowRight /></div><div><span className="tool-badge green"><FileText /></span><b>Gerador de resumos</b><small>Indisponível até ligar a IA real</small><ArrowRight /></div><div><span className="tool-badge orange"><Timer /></span><b>Temporizador Pomodoro</b><small>Funciona no navegador</small><ArrowRight /></div><div><span className="tool-badge blue"><BriefcaseBusiness /></span><b>Construtor de CV</b><small>Modelo editável, sem geração por IA</small><ArrowRight /></div></div></section>
-    <section className="landing-pricing" id="precos"><div className="eyebrow">PLANOS</div><h2>Sem subscrições ativas.</h2><p>Esta versão não aceita pagamentos nem cria assinaturas.</p><div className="landing-price-cards"><div><small>DEMONSTRAÇÃO LOCAL</small><b>0 € <i>/ sem pagamento</i></b><span>Experimenta as ferramentas locais. Não é uma conta online e os dados não sincronizam.</span><button className="secondary" onClick={() => { setAuthView('login'); setOpen(true) }}>Abrir demonstração</button></div><div className="price-featured"><small>STUDYAI PREMIUM <span>EM PREPARAÇÃO</span></small><b>Indisponível</b><span>As funcionalidades, preços e condições ainda estão em validação. Não há checkout ativo.</span><button className="primary" disabled>Subscrição indisponível</button></div></div><div className="landing-footnote">Não introduzas dados de pagamento neste site.</div></section>
-    <footer className="landing-footer"><Brand /><span>© 2026 StudyAI. Aprende ao teu ritmo.</span><span><a href="/privacy">Privacidade</a> · <a href="/terms">Termos</a> · Ajuda</span></footer>
+
+    <section className="landing-section" id="como-funciona">
+      <div className="section-intro"><div className="eyebrow">COMO FUNCIONA</div><h2>Um passo de cada vez.<br />Sempre com o porquê.</h2><p>A StudyAI não despeja respostas. Guia-te pela matéria até conseguires resolver sozinho.</p></div>
+      <div className="landing-steps">
+        <article className="step-card"><span>01</span><h3>Diz o que queres aprender</h3><p>Escolhe a disciplina e escreve a dúvida, o enunciado ou cola os apontamentos da aula.</p></article>
+        <article className="step-card"><span>02</span><h3>Recebe um caminho, não um atalho</h3><p>A IA divide o problema em passos, faz perguntas e explica cada parte em português europeu.</p></article>
+        <article className="step-card"><span>03</span><h3>Organiza e acompanha</h3><p>Transforma o estudo em tarefas e sessões Pomodoro, e vê o progresso a crescer na semana.</p></article>
+      </div>
+    </section>
+
+    <section className="landing-tools" id="ferramentas"><div><div className="eyebrow">FERRAMENTAS</div><h2>Tudo o que precisas<br />para estudar melhor.</h2><p>Um espaço único para organizar o estudo e tirar dúvidas, sem andar a saltar entre cinco aplicações.</p><button className="primary" onClick={() => { if (hasSupabase) { setAuthView('signup'); setOpen(true) } else onDemo() }}>Abrir a StudyAI <ArrowRight size={14} /></button></div><div className="landing-tool-list"><div><span className="tool-badge purple"><Sparkles /></span><b>Assistente de IA</b><small>Explica a matéria passo a passo</small><ArrowRight /></div><div><span className="tool-badge green"><FileText /></span><b>Gerador de resumos</b><small>Apontamentos transformados em revisão</small><ArrowRight /></div><div><span className="tool-badge orange"><Timer /></span><b>Temporizador Pomodoro</b><small>Sessões de foco e estatísticas</small><ArrowRight /></div><div><span className="tool-badge blue"><BriefcaseBusiness /></span><b>Construtor de CV</b><small>O primeiro currículo, sem inventar</small><ArrowRight /></div></div></section>
+
+    <section className="landing-section" id="seguranca">
+      <div className="section-intro"><div className="eyebrow">PRIVACIDADE</div><h2>Feito com cuidado.<br />Porque são dados de menores.</h2><p>Privacidade não é um extra: é parte do produto desde o primeiro dia.</p></div>
+      <div className="landing-feature-grid"><Feature icon={<ShieldCheck />} title="Dados sob controlo" text="Exporta os teus dados ou elimina a conta a qualquer momento, diretamente no perfil." color="#e8f8f3" /><Feature icon={<Users />} title="Pensado para famílias" text="O registo pede autorização do encarregado de educação para menores de idade." color="#f1edff" /><Feature icon={<Target />} title="Sem respostas inventadas" text="A IA é instruída a não inventar factos e a admitir quando não sabe. Revê sempre com os teus materiais." color="#fff3e8" /></div>
+    </section>
+
+    <section className="landing-pricing" id="precos"><div className="eyebrow">PLANOS</div><h2>Começa grátis.<br />Sobe de nível quando precisares.</h2><p>Sem compromisso e sem cartão para começar.</p><div className="landing-price-cards"><div><small>STUDYAI FREE</small><b>0 € <i>/ para sempre</i></b><span>Assistente, resumos, tarefas, calendário, Pomodoro e CV. Limites diários para um uso pessoal.</span><button className="secondary" onClick={() => { if (hasSupabase) { setAuthView('signup'); setOpen(true) } else onDemo() }}>Começar grátis</button></div><div className="price-featured"><small>STUDYAI PREMIUM <span>EM VALIDAÇÃO</span></small><b>4,99 € <i>/ mês</i></b><span>Mais perguntas por dia, mais resumos por mês e acesso antecipado às ferramentas de exames.</span><button className="primary" onClick={() => { if (hasSupabase) { setAuthView('signup'); setOpen(true) } else onDemo() }}>Experimentar a demonstração</button></div></div><div className="landing-footnote">O plano Premium está em validação: 39,99 €/ano como alternativa. Ainda não são aceites pagamentos nesta versão.</div></section>
+
+    <section className="landing-section" id="equipa">
+      <div className="section-intro"><div className="eyebrow">QUEM SOMOS</div><h2>Um projeto de três estudantes,<br />para estudantes.</h2><p>A StudyAI nasceu num trabalho escolar de criação de empresa, com um objetivo simples: construir a ferramenta que gostaríamos de ter tido mais cedo.</p></div>
+      <div className="team-grid"><div className="team-card"><b>Pedro Ramos</b><small>Produto e desenvolvimento</small></div><div className="team-card"><b>Martim</b><small>Equipa StudyAI</small></div><div className="team-card"><b>Vicente</b><small>Equipa StudyAI</small></div></div>
+    </section>
+
+    <footer className="landing-footer"><Brand /><span>© 2026 StudyAI. Aprende ao teu ritmo.</span><span><a href="/sobre">Sobre</a> · <a href="/privacy">Privacidade</a> · <a href="/terms">Termos</a></span></footer>
   </div>
 }
 
@@ -396,7 +460,7 @@ function Dashboard({ state, go, toggleTask, aiCount, plan, assistantReady, isLoc
   return <><div className="welcome-row"><div><div className="eyebrow">{todayLong}</div><h1>Olá, {state.name} <span className="wave">👋</span></h1><p>Um passo de cada vez. Estás a construir algo bom.</p></div><div className="today"><CalendarDays /> {todayShort}</div></div>
     <section className="hero"><div className="hero-copy"><div className="hero-kicker">{assistantReady ? 'CREDENCIAIS CONFIGURADAS' : 'ORGANIZA O TEU ESTUDO'}</div><h2>{assistantReady ? 'Uma dúvida? Vamos descobrir juntos.' : 'Começa por organizar o próximo passo.'}</h2><p>{assistantReady ? 'Há credenciais de IA e de conta no servidor. A ligação ao fornecedor só é confirmada quando fazes um pedido; confirma as respostas com os teus materiais.' : 'Cria tarefas, planeia eventos e usa o Pomodoro. A IA continua indisponível até configurar credenciais e quotas no servidor.'}</p><button onClick={() => go(assistantReady ? 'chat' : 'tasks')}>{assistantReady ? 'Experimentar o assistente' : 'Criar uma tarefa'} <ArrowRight size={14} /></button></div><div className="hero-art"><div className="orb"><Sparkles /></div><div className="float-card fc1">✦ Dados do teu espaço</div><div className="float-card fc2">Olá, {state.name}!</div><div className="float-card fc3">✧</div></div></section>
     <div className="section-head"><h2>O teu progresso</h2><button className="sub-link" onClick={() => go('pomodoro')}>Ver estatísticas <ArrowRight /></button></div>
-    <div className="stats"><Stat icon={<Clock3 />} label="Tempo de estudo" value={timeLabel} note={<>registado nos últimos 7 dias</>} color="#f0edff" accent="#7665e8" /><Stat icon={<CheckCircle2 />} label="Tarefas concluídas" value={`${done}/${state.tasks.length}`} note={<>na tua lista atual</>} color="#e8f8f2" accent="#37ad90" /><Stat icon={<Zap />} label="Sessões Pomodoro" value={`${state.pomodoroSessions}`} note={<>registadas neste modo</>} color="#fff3e7" accent="#e99a4e" /><Stat icon={<TrendingUp />} label={isLocalDemo ? 'Assistente IA' : 'Perguntas à IA'} value={isLocalDemo ? 'Indisponível' : assistantReady ? `${aiCount}/${plan==='premium'?100:10}` : 'Não configurada'} note={isLocalDemo ? 'demonstração local' : assistantReady ? `usadas hoje · limite ${plan==='premium'?100:10}` : 'requer configuração no servidor'} color="#eaf1ff" accent="#6088f1" /></div>
+    <div className="stats"><Stat icon={<Clock3 />} label="Tempo de estudo" value={timeLabel} note={<>registado nos últimos 7 dias</>} color="#f0edff" accent="#7665e8" /><Stat icon={<CheckCircle2 />} label="Tarefas concluídas" value={`${done}/${state.tasks.length}`} note={<>na tua lista atual</>} color="#e8f8f2" accent="#37ad90" /><Stat icon={<Zap />} label="Sessões Pomodoro" value={`${state.pomodoroSessions}`} note={<>registadas neste modo</>} color="#fff3e7" accent="#e99a4e" /><Stat icon={<TrendingUp />} label="Perguntas à IA" value={assistantReady ? `${aiCount}/${plan==='premium'?100:10}` : 'Indisponível'} note={assistantReady ? (isLocalDemo ? 'demo · limite por visitante' : `usadas hoje · limite ${plan==='premium'?100:10}`) : 'requer configuração no servidor'} color="#eaf1ff" accent="#6088f1" /></div>
     <div className="grid-two"><section className="panel"><div className="panel-title"><div><h3>Ritmo de estudo</h3><small>Tempo dedicado nos últimos 7 dias</small></div><span className="chart-period">Últimos 7 dias</span></div>{weeklyMinutes ? <div className="chart"><StudyChart log={state.studyLog} /></div> : <div className="empty">Ainda não há sessões registadas para mostrar.</div>}</section><section className="panel"><div className="panel-title"><div><h3>Tarefas pendentes</h3><small>Tarefas que adicionaste</small></div><button className="sub-link" onClick={() => go('calendar')}>Calendário <ArrowRight /></button></div><div className="agenda-list">{state.tasks.filter(task => !task.done).slice(0,3).map(task => <Agenda key={task.id} time={task.due} title={task.title} info={task.subject} tag="TAREFA" />)}{state.tasks.filter(task => !task.done).length === 0 && <div className="empty">Ainda não adicionaste tarefas.</div>}</div></section></div>
     <div className="lower"><section className="panel"><div className="panel-title"><div><h3>As tuas disciplinas</h3><small>Disciplinas que adicionaste ao perfil</small></div><button className="sub-link" onClick={() => go('subjects')}>Ver todas <ArrowRight /></button></div>{state.subjects.length ? state.subjects.slice(0, 3).map((subject, i) => <SubjectRow key={subject} subject={subject} messages={state.chats[subject]?.filter(message => message.role === 'user').length || 0} color={subjectColors[i % subjectColors.length]} />) : <div className="empty">Ainda não adicionaste disciplinas.</div>}</section><section className="panel"><div className="panel-title"><div><h3>Tarefas em destaque</h3><small>As tarefas da tua lista</small></div><button className="sub-link" onClick={() => go('tasks')}>Ver todas <ArrowRight /></button></div>{state.tasks.length ? state.tasks.slice(0, 3).map(task => <div className="task-row" key={task.id}><button className={`check ${task.done ? 'done' : ''}`} onClick={() => toggleTask(task.id)} aria-label={task.done ? 'Marcar como pendente' : 'Concluir tarefa'}>{task.done && <Check />}</button><div><strong style={{ textDecoration: task.done ? 'line-through' : 'none', opacity: task.done ? .55 : 1 }}>{task.title}</strong><small>{task.subject} · {task.due}</small></div></div>) : <div className="empty">As tarefas que criares aparecem aqui.</div>}</section><section className="panel"><div className="panel-title"><div><h3>Atalhos do teu espaço</h3><small>Abre as ferramentas e vê os requisitos</small></div></div><div className="quick-grid"><Quick icon={<WandSparkles />} text={assistantReady ? 'Testar resumo com IA' : 'Estado dos resumos'} color="#f0edff" action={() => go('summaries')} /><Quick icon={<MessageCircle />} text="Estado da IA" color="#e9f8f4" action={() => go('chat')} /><Quick icon={<Timer />} text="Sessão Pomodoro" color="#fff3e7" action={() => go('pomodoro')} /><Quick icon={<BriefcaseBusiness />} text="Preparar o meu CV" color="#eaf1ff" action={() => go('career')} /></div></section></div></>
 }

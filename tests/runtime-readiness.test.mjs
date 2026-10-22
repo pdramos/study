@@ -2,31 +2,44 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getRuntimeReadiness } from '../lib/runtime-readiness.mjs'
 
-test('Groq só fica ativo com chave e configuração de conta/quota no servidor', () => {
-  assert.deepEqual(getRuntimeReadiness({ AI_PROVIDER: 'groq', GROQ_API_KEY: 'server-secret' }), {
-    provider: 'groq', aiCredentialsPresent: true, accountConfigured: false,
-    cloudDataConfigured: false, assistantConfigured: false, billingTestConfigured: false,
-  })
+test('Groq fica ativo assim que existe chave e não exige Supabase', () => {
+  const readiness = getRuntimeReadiness({ AI_PROVIDER: 'groq', GROQ_API_KEY: 'server-secret' })
+  assert.equal(readiness.provider, 'groq')
+  assert.equal(readiness.aiCredentialsPresent, true)
+  assert.equal(readiness.assistantConfigured, true)
+  assert.equal(readiness.quotaEnforced, false)
+  assert.equal(readiness.demoMode, true)
+  assert.equal(readiness.accountConfigured, false)
 })
 
-test('a StudyAI não anuncia a IA pronta se faltar uma chave privada', () => {
+test('sem chave de IA o assistente nunca é anunciado como configurado', () => {
   const readiness = getRuntimeReadiness({
+    NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'public',
+    SUPABASE_SECRET_KEY: 'admin-secret',
+  })
+  assert.equal(readiness.assistantConfigured, false)
+  assert.equal(readiness.aiCredentialsPresent, false)
+  assert.equal(readiness.quotaEnforced, true)
+})
+
+test('quotas por conta só existem com Supabase público e chave administrativa', () => {
+  const partial = getRuntimeReadiness({
     AI_PROVIDER: 'groq', GROQ_API_KEY: 'server-secret',
     NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'public',
   })
-  assert.equal(readiness.assistantConfigured, false)
-  assert.equal(readiness.aiCredentialsPresent, true)
-  assert.equal(readiness.accountConfigured, true)
-})
+  assert.equal(partial.quotaEnforced, false)
+  assert.equal(partial.demoMode, true)
 
-test('uma configuração completa de IA exige Supabase público e chave administrativa', () => {
-  const readiness = getRuntimeReadiness({
+  const complete = getRuntimeReadiness({
     AI_PROVIDER: 'groq', GROQ_API_KEY: 'server-secret',
     NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'public', SUPABASE_SECRET_KEY: 'admin-secret',
   })
-  assert.equal(readiness.assistantConfigured, true)
+  assert.equal(complete.quotaEnforced, true)
+  assert.equal(complete.demoMode, false)
+  assert.equal(complete.assistantConfigured, true)
 })
 
 test('proveedor desconhecido nunca é anunciado como configurado', () => {

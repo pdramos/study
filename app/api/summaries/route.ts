@@ -4,6 +4,7 @@ import { getAiConfig } from '@/lib/ai'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getPlanLimits } from '@/lib/plans.mjs'
+import { clientKey, consumeDemoQuota } from '@/lib/demo-limit'
 
 const schema = z.object({ text: z.string().min(40).max(18000), year: z.string().max(30).optional(), subject: z.string().max(50).optional() })
 
@@ -23,7 +24,9 @@ export async function POST(request: Request) {
     const { data: ok, error: quotaError } = await admin.rpc('consume_summary_quota', { p_user_id: user.id, p_limit: getPlanLimits(plan).summariesPerMonth })
     if (quotaError) return NextResponse.json({ error: 'Não foi possível confirmar o limite mensal. Tenta novamente.' }, { status: 503 })
     if (!ok) return NextResponse.json({ error: 'Atingiste o limite mensal de resumos do teu plano.' }, { status: 429 })
-  } else if (process.env.NODE_ENV === 'production') return NextResponse.json({ error: 'As contas online ainda não estão configuradas. Não é possível guardar ou contabilizar resumos.' }, { status: 503 })
+  } else if (!consumeDemoQuota(clientKey(request), 'summaries')) {
+    return NextResponse.json({ error: 'Atingiste o limite de resumos da demonstração neste mês. Cria uma conta para continuares.' }, { status: 429 })
+  }
   try {
     const result = await ai.client.chat.completions.create({
       model: ai.model,

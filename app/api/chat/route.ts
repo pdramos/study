@@ -4,6 +4,7 @@ import { getAiConfig } from '@/lib/ai'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getPlanLimits } from '@/lib/plans.mjs'
+import { clientKey, consumeDemoQuota } from '@/lib/demo-limit'
 
 const schema = z.object({
   messages: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().min(1).max(5000) })).min(1).max(30),
@@ -15,7 +16,7 @@ const schema = z.object({
   }
 })
 
-async function authorizeAndCount() {
+async function authorizeAndCount(request: Request) {
   const supabase = await createClient()
   if (supabase) {
     const { data: { user }, error } = await supabase.auth.getUser()
@@ -29,8 +30,11 @@ async function authorizeAndCount() {
     if (!allowed) return { error: 'Atingiste o limite de perguntas de hoje. Volta amanhã para continuares.' , status: 429 as const }
     return { plan, userId: user.id }
   }
-  if (process.env.NODE_ENV === 'production') return { error: 'As contas online ainda não estão configuradas. O assistente não está disponível neste modo.', status: 503 as const }
-  return { plan: 'free', userId: 'local-development' }
+  // Sem Supabase configurado o assistente funciona em modo demonstração, com um
+  // limite diário por visitante para proteger o nível gratuito do fornecedor.
+  const key = clientKey(request)
+  if (!consumeDemoQuota(key, 'questions')) return { error: 'Atingiste o limite de perguntas da demonstração de hoje. Cria uma conta para continuares amanhã.', status: 429 as const }
+  return { plan: 'free', userId: `demo:${key}`, demo: true }
 }
 
 export async function POST(request: Request) {
@@ -38,7 +42,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'Pedido inválido. Revê a mensagem e tenta novamente.' }, { status: 400 })
   const ai = getAiConfig()
   if (!ai) return NextResponse.json({ error: 'A IA real ainda não está configurada neste servidor. Nenhuma resposta de demonstração será apresentada como resposta de IA.' }, { status: 503 })
-  const auth = await authorizeAndCount()
+  const auth = await authorizeAndCount(request)
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
   const { messages, year, subject } = parsed.data
   try {
