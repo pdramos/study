@@ -50,7 +50,14 @@ Com isto, o registo, a confirmação de email, o login, a reposição de palavra
 - **Free:** 10 perguntas à IA por dia e 12 resumos por mês.
 - **Premium:** perguntas e resumos sem limite.
 
-A contagem é feita no servidor em `consume_ai_quota` e `consume_summary_quota`. O cliente não consegue alterar o plano. A ativação do Premium é manual nesta versão:
+A contagem é feita no servidor em `consume_ai_quota` e `consume_summary_quota`. O cliente não consegue alterar o plano. A ativação do Premium é manual nesta versão. Com as chaves já no `.env.local`:
+
+```bash
+npm run set-plan -- email@exemplo.pt premium
+npm run set-plan -- email@exemplo.pt free
+```
+
+Também podes fazê-lo no SQL Editor:
 
 ```sql
 update public.profiles
