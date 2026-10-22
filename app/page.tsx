@@ -48,6 +48,8 @@ import {
   Zap,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { getPlanLimits } from "@/lib/plans.mjs";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 type Task = {
   id: string;
@@ -70,17 +72,16 @@ type SavedState = {
   subjects: string[];
   cv: string;
 };
-type User = { email: string; name: string; real: boolean };
+type User = { email: string; name: string };
 type RuntimeStatus = {
   aiCredentialsPresent: boolean;
   accountConfigured: boolean;
   cloudDataConfigured: boolean;
   assistantConfigured: boolean;
-  connectionVerified: boolean;
   billingTestConfigured: boolean;
   quotaEnforced: boolean;
-  demoMode: boolean;
 };
+const freeLimits = getPlanLimits("free");
 type View =
   | "overview"
   | "chat"
@@ -112,12 +113,23 @@ const emptyState: SavedState = {
   subjects: [],
   cv: "",
 };
-const demoSubjects = [
-  "Matemática A",
-  "Português",
-  "Biologia e Geologia",
-  "Física e Química A",
-];
+function authMessage(message?: string) {
+  const value = (message || "").toLowerCase();
+  if (value.includes("invalid login credentials"))
+    return "Email ou palavra-passe incorretos.";
+  if (value.includes("email not confirmed"))
+    return "Confirma o email antes de iniciares sessão.";
+  if (value.includes("user already registered"))
+    return "Já existe uma conta com este email. Inicia sessão ou repõe a palavra-passe.";
+  if (value.includes("password should be at least"))
+    return "A palavra-passe tem de ter pelo menos 8 caracteres.";
+  if (value.includes("unable to validate email"))
+    return "O email indicado não parece válido.";
+  if (value.includes("rate limit"))
+    return "Muitas tentativas. Tenta novamente dentro de alguns minutos.";
+  return message || "Não foi possível concluir a operação.";
+}
+
 const MONTHS_SHORT = [
   "jan",
   "fev",
@@ -133,10 +145,6 @@ const MONTHS_SHORT = [
   "dez",
 ];
 const WEEKDAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-
-function dateKeyAtOffset(offset: number) {
-  return dayKey(new Date(Date.now() + offset * 86400000));
-}
 
 function dateKeyParts(key: string) {
   const match = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -247,88 +255,6 @@ function dueClass(task: Task, base: string) {
   return tone ? `${base} is-${tone}` : base;
 }
 
-function createDemoState(): SavedState {
-  const log: Record<string, number> = {};
-  [55, 0, 35, 25, 70, 45, 30].forEach((minutes, index) => {
-    if (minutes)
-      log[dayKey(new Date(Date.now() - (6 - index) * 86400000))] = minutes;
-  });
-  return {
-    tasks: [
-      {
-        id: "demo-1",
-        title: "Rever funções quadráticas para o teste",
-        due: formatDueDisplay(dateKeyAtOffset(2)),
-        date: dateKeyAtOffset(2),
-        subject: "Matemática A",
-        done: false,
-      },
-      {
-        id: "demo-2",
-        title: "Acabar o resumo de Biologia",
-        due: formatDueDisplay(dateKeyAtOffset(0)),
-        date: dateKeyAtOffset(0),
-        subject: "Biologia e Geologia",
-        done: false,
-      },
-      {
-        id: "demo-3",
-        title: "Ler o capítulo 4 de Português",
-        due: formatDueDisplay(dateKeyAtOffset(1)),
-        date: dateKeyAtOffset(1),
-        subject: "Português",
-        done: false,
-      },
-      {
-        id: "demo-4",
-        title: "Fazer 10 exercícios de Física",
-        due: formatDueDisplay(dateKeyAtOffset(4)),
-        date: dateKeyAtOffset(4),
-        subject: "Física e Química A",
-        done: false,
-      },
-      {
-        id: "demo-5",
-        title: "Organizar apontamentos da semana",
-        due: formatDueDisplay(dateKeyAtOffset(-1)),
-        date: dateKeyAtOffset(-1),
-        subject: "Geral",
-        done: true,
-      },
-      {
-        id: "demo-6",
-        title: "Preparar apresentação oral",
-        due: formatDueDisplay(dateKeyAtOffset(5)),
-        date: dateKeyAtOffset(5),
-        subject: "Português",
-        done: true,
-      },
-    ],
-    chats: {
-      "Matemática A": [
-        {
-          role: "user",
-          content: "Não percebo como encontro o vértice de uma parábola.",
-        },
-        {
-          role: "assistant",
-          content:
-            "Vamos por partes. Numa função quadrática y = ax² + bx + c, o vértice fica em x = −b / (2a). Primeiro, identifica a, b e c na tua expressão. Consegues dizer-me quais são?",
-        },
-      ],
-    },
-    summaries: [
-      "Biologia — Sistema respiratório\n\nIdeia principal: as trocas gasosas acontecem nos alvéolos, por difusão, do meio mais concentrado em O₂ para o sangue.\n\nConceitos-chave: alvéolos, hematose, diafragma, hemoglobina.\n\nRevisão: 1) Porque é que a parede dos alvéolos é fina? 2) O que acontece ao diafragma na inspiração? 3) Onde há mais CO₂: no sangue ou no ar alveolar?",
-    ],
-    pomodoroSessions: 9,
-    streak: 4,
-    studyLog: log,
-    name: "Inês",
-    year: "11.º ano",
-    subjects: demoSubjects,
-    cv: "",
-  };
-}
 const subjectColors = [
   "#2440b3",
   "#1e7a52",
@@ -380,6 +306,7 @@ export default function Home() {
   const [dark, setDark] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [aiCount, setAiCount] = useState(0);
+  const [summaryCount, setSummaryCount] = useState(0);
   const [plan, setPlan] = useState<"free" | "premium">("free");
   const [chatSubject, setChatSubject] = useState("Geral");
   const [chatBusy, setChatBusy] = useState(false);
@@ -396,16 +323,13 @@ export default function Home() {
     education: "",
     skills: "",
   });
-  const [billingBusy, setBillingBusy] = useState(false);
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus>({
     aiCredentialsPresent: false,
     accountConfigured: false,
     cloudDataConfigured: false,
     assistantConfigured: false,
-    connectionVerified: false,
     billingTestConfigured: false,
     quotaEnforced: false,
-    demoMode: false,
   });
   const [syncStatus, setSyncStatus] = useState<
     "local" | "saving" | "saved" | "error"
@@ -418,6 +342,82 @@ export default function Home() {
     setToast(message);
     window.setTimeout(() => setToast(""), 3000);
   }, []);
+
+  const hydrateAccount = useCallback(
+    async (current: SupabaseUser) => {
+      if (!supabase) return;
+      setLoaded(false);
+      setUser({
+        email: current.email || "",
+        name: current.user_metadata?.full_name || "Estudante",
+      });
+      try {
+        const [{ data: profile }, stateResponse] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select("plan,subscription_status,full_name,school_year,subjects")
+            .eq("id", current.id)
+            .maybeSingle(),
+          fetch("/api/state", { cache: "no-store" }),
+        ]);
+        let savedState: { state?: Partial<SavedState> } = {};
+        if (stateResponse.ok) {
+          savedState = await stateResponse.json();
+          setCanSync(true);
+          setSyncStatus("saved");
+        } else {
+          setCanSync(false);
+          setSyncStatus("error");
+        }
+        const profileName =
+          profile?.full_name || current.user_metadata?.full_name || "Estudante";
+        const profileYear =
+          profile?.school_year ||
+          current.user_metadata?.school_year ||
+          "11.º ano";
+        if (stateResponse.ok) {
+          setAppState({
+            ...emptyState,
+            ...(savedState.state || {}),
+            name: profileName,
+            year: profileYear,
+            subjects: profile?.subjects?.length
+              ? profile.subjects
+              : savedState.state?.subjects || [],
+          });
+        } else {
+          setAppState({
+            ...emptyState,
+            name: profileName,
+            year: profileYear,
+            subjects: profile?.subjects?.length ? profile.subjects : [],
+          });
+        }
+        setSummaryYear(profileYear);
+        setPlan(
+          profile?.plan === "premium" &&
+            ["active", "trialing"].includes(profile.subscription_status)
+            ? "premium"
+            : "free",
+        );
+
+        const usageResponse = await fetch("/api/usage", {
+          cache: "no-store",
+        });
+        if (usageResponse.ok) {
+          const usage = await usageResponse.json();
+          setAiCount(usage.questions || 0);
+          setSummaryCount(usage.summaries || 0);
+          if (usage.plan) setPlan(usage.plan);
+        }
+      } catch {
+        setSyncStatus("error");
+      } finally {
+        setLoaded(true);
+      }
+    },
+    [supabase],
+  );
 
   useEffect(() => {
     const raw = localStorage.getItem("studyai_state_v1");
@@ -480,103 +480,40 @@ export default function Home() {
     const theme = localStorage.getItem("studyai_theme") === "dark";
     setDark(theme);
     document.documentElement.dataset.theme = theme ? "dark" : "light";
-    const demo = localStorage.getItem("studyai_demo_user");
-    if (demo && !supabase) {
-      try {
-        setUser({ ...JSON.parse(demo), real: false });
-      } catch {}
-    }
     if (supabase) {
-      supabase.auth.getUser().then(async ({ data }) => {
-        const current = data.user;
-        if (current) {
-          setUser({
-            email: current.email || "",
-            name: current.user_metadata?.full_name || "Estudante",
-            real: true,
-          });
-          const [{ data: profile }, stateResponse] = await Promise.all([
-            supabase
-              .from("profiles")
-              .select("plan,subscription_status,full_name,school_year,subjects")
-              .eq("id", current.id)
-              .maybeSingle(),
-            fetch("/api/state", { cache: "no-store" }),
-          ]);
-          let savedState: { state?: Partial<SavedState> } = {};
-          if (stateResponse.ok) {
-            savedState = await stateResponse.json();
-            setCanSync(true);
-            setSyncStatus("saved");
+      supabase.auth
+        .getUser()
+        .then(async ({ data }) => {
+          if (data.user) {
+            await hydrateAccount(data.user);
           } else {
-            setSyncStatus("error");
+            setLoaded(true);
           }
-          const profileName =
-            profile?.full_name ||
-            current.user_metadata?.full_name ||
-            "Estudante";
-          const profileYear =
-            profile?.school_year ||
-            current.user_metadata?.school_year ||
-            "11.º ano";
-          if (stateResponse.ok)
-            setAppState({
-              ...emptyState,
-              ...(savedState.state || {}),
-              name: profileName,
-              year: profileYear,
-              subjects: profile?.subjects?.length
-                ? profile.subjects
-                : savedState.state?.subjects || [],
-            });
-          else
-            setAppState((prev) => ({
-              ...prev,
-              name: profileName,
-              year: profileYear,
-              subjects: profile?.subjects?.length
-                ? profile.subjects
-                : prev.subjects,
-            }));
-          if (
-            profile?.plan === "premium" &&
-            ["active", "trialing"].includes(profile.subscription_status)
-          )
-            setPlan("premium");
-          setSummaryYear(
-            profile?.school_year ||
-              current.user_metadata?.school_year ||
-              "11.º ano",
-          );
-          const usageResponse = await fetch("/api/usage");
-          if (usageResponse.ok) {
-            const usage = await usageResponse.json();
-            setAiCount(usage.questions || 0);
-            if (usage.plan) setPlan(usage.plan);
-          }
-        } else {
-          localStorage.removeItem("studyai_demo_user");
-        }
-        setLoaded(true);
-      });
+        })
+        .catch(() => setLoaded(true));
       const { data: listener } = supabase.auth.onAuthStateChange(
         (_event, session) => {
           if (!session?.user) {
             setUser(null);
+            setAppState(emptyState);
+            localStorage.removeItem("studyai_state_v1");
             setCanSync(false);
             setSyncStatus("local");
-          } else
+            setPlan("free");
+            setAiCount(0);
+            setSummaryCount(0);
+          } else {
             setUser({
               email: session.user.email || "",
               name: session.user.user_metadata?.full_name || "Estudante",
-              real: true,
             });
+          }
         },
       );
       return () => listener.subscription.unsubscribe();
     }
     setLoaded(true);
-  }, [supabase]);
+  }, [hydrateAccount, supabase]);
 
   useEffect(() => {
     let active = true;
@@ -594,7 +531,7 @@ export default function Home() {
   useEffect(() => {
     if (!loaded) return;
     localStorage.setItem("studyai_state_v1", JSON.stringify(appState));
-    if (user?.real && canSync) {
+    if (user && canSync) {
       let active = true;
       setSyncStatus("saving");
       const timer = window.setTimeout(async () => {
@@ -615,7 +552,7 @@ export default function Home() {
         window.clearTimeout(timer);
       };
     }
-  }, [appState, loaded, user?.real, canSync]);
+  }, [appState, loaded, user, canSync]);
 
   useEffect(() => {
     if (!mobileMenu) return;
@@ -638,7 +575,10 @@ export default function Home() {
   }, [appState.chats, chatSubject, chatBusy]);
 
   async function authenticate(form: FormData) {
-    if (!supabase) return;
+    if (!supabase) {
+      notify("As contas online ainda não estão configuradas neste servidor.");
+      return;
+    }
     const email = String(form.get("email") || "").trim();
     const password = String(form.get("password") || "");
     const name = String(form.get("name") || "").trim() || "Estudante";
@@ -670,15 +610,15 @@ export default function Home() {
         },
       });
       if (error) {
-        notify(error.message);
+        notify(authMessage(error.message));
         return;
       }
-      if (!data.session) {
+      if (!data.session || !data.user) {
         notify("Conta criada. Confirma o email para concluir o registo.");
         return;
       }
-      setUser({ email, name, real: true });
       setAppState((prev) => ({ ...prev, name, year, subjects }));
+      await hydrateAccount(data.user);
       setView("overview");
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -686,34 +626,24 @@ export default function Home() {
         password,
       });
       if (error || !data.user) {
-        notify(error?.message || "Não foi possível iniciar sessão.");
+        notify(authMessage(error?.message));
         return;
       }
-      setUser({
-        email,
-        name: data.user.user_metadata?.full_name || name,
-        real: true,
-      });
+      await hydrateAccount(data.user);
       setView("overview");
     }
   }
 
-  function enterDemo() {
-    const demoUser = { email: "", name: "Inês" };
-    localStorage.setItem("studyai_demo_user", JSON.stringify(demoUser));
-    setUser({ ...demoUser, real: false });
-    setCanSync(false);
-    setSyncStatus("local");
-    setAppState(createDemoState());
-    setView("overview");
-  }
-
   async function logout() {
-    if (user?.real && supabase) await supabase.auth.signOut();
-    localStorage.removeItem("studyai_demo_user");
+    if (supabase) await supabase.auth.signOut();
+    localStorage.removeItem("studyai_state_v1");
     setUser(null);
+    setAppState(emptyState);
     setCanSync(false);
     setSyncStatus("local");
+    setPlan("free");
+    setAiCount(0);
+    setSummaryCount(0);
     setView("overview");
   }
 
@@ -743,32 +673,30 @@ export default function Home() {
   async function deleteAccount() {
     if (
       !confirm(
-        user?.real
-          ? "Queres mesmo eliminar a tua conta online e os dados guardados? Esta ação é permanente."
-          : "Queres apagar os dados desta demonstração local? Esta ação é permanente.",
+        "Queres mesmo eliminar a tua conta online e os dados guardados? Esta ação é permanente.",
       )
     )
       return;
-    if (user?.real) {
-      const response = await fetch("/api/account", { method: "DELETE" });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        notify(data.error || "Não foi possível eliminar a conta.");
-        return;
-      }
-      if (supabase) await supabase.auth.signOut();
+    const response = await fetch("/api/account", { method: "DELETE" });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      notify(data.error || "Não foi possível eliminar a conta.");
+      return;
     }
+    if (supabase) await supabase.auth.signOut();
     localStorage.removeItem("studyai_state_v1");
-    localStorage.removeItem("studyai_demo_user");
     setUser(null);
     setAppState(emptyState);
+    setPlan("free");
+    setAiCount(0);
+    setSummaryCount(0);
     notify("Conta eliminada.");
   }
 
   async function saveProfile(name: string, year: string, subjects: string[]) {
     setAppState((prev) => ({ ...prev, name, year, subjects }));
     setSummaryYear(year);
-    if (user?.real && supabase) {
+    if (supabase) {
       const {
         data: { user: current },
       } = await supabase.auth.getUser();
@@ -881,6 +809,7 @@ export default function Home() {
       if (!response.ok)
         throw new Error(data.error || "Não foi possível gerar o resumo.");
       setSummaryOutput(data.summary);
+      setSummaryCount((value) => value + 1);
       setAppState((prev) => ({
         ...prev,
         summaries: [data.summary, ...prev.summaries].slice(0, 30),
@@ -928,44 +857,6 @@ export default function Home() {
         task.id === id ? { ...task, done: !task.done } : task,
       ),
     }));
-  }
-
-  async function checkout(interval: "monthly" | "yearly") {
-    if (!user?.real) {
-      notify("Inicia sessão numa conta configurada para continuar.");
-      setAuthView("signup");
-      return;
-    }
-    setBillingBusy(true);
-    try {
-      const response = await fetch("/api/billing/checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ interval }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Checkout indisponível.");
-      location.href = data.url;
-    } catch (error) {
-      notify(error instanceof Error ? error.message : "Falha no checkout.");
-    } finally {
-      setBillingBusy(false);
-    }
-  }
-
-  async function manageBilling() {
-    try {
-      const response = await fetch("/api/billing/portal", { method: "POST" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Gestão indisponível.");
-      location.href = data.url;
-    } catch (error) {
-      notify(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível gerir a assinatura.",
-      );
-    }
   }
 
   function createCv() {
@@ -1027,7 +918,7 @@ export default function Home() {
     });
     notify(
       error
-        ? error.message
+        ? authMessage(error.message)
         : "Se o email existir, receberás instruções para repor a palavra-passe.",
     );
   }
@@ -1053,7 +944,6 @@ export default function Home() {
         authView={authView}
         setAuthView={setAuthView}
         onSubmit={authenticate}
-        onDemo={enterDemo}
         onRecover={recoverPassword}
         hasSupabase={Boolean(supabase)}
       />
@@ -1063,7 +953,14 @@ export default function Home() {
   const selectedTitle = selectedItem?.label || "Hoje";
   const currentGroup = selectedItem?.group || "Início";
   const openTasks = appState.tasks.filter((task) => !task.done).length;
-  const remaining = Math.max(0, (plan === "premium" ? 100 : 10) - aiCount);
+  const remaining =
+    plan === "premium"
+      ? null
+      : Math.max(0, Number(freeLimits.questionsPerDay) - aiCount);
+  const summaryRemaining =
+    plan === "premium"
+      ? null
+      : Math.max(0, Number(freeLimits.summariesPerMonth) - summaryCount);
   return (
     <div className="app">
       <aside className="sidebar">
@@ -1087,16 +984,16 @@ export default function Home() {
           </div>
         ))}
         <div className="sidebar-bottom">
-          {user.real && plan === "free" && (
+          {plan === "free" && (
             <div className="upgrade">
               <Sparkles size={16} className="spark" />
-              <strong>Premium em preparação</strong>
+              <strong>Plano Free</strong>
               <p>
-                A subscrição e as funcionalidades Premium ainda não estão
-                disponíveis.
+                {Number(freeLimits.questionsPerDay)} perguntas por dia e{" "}
+                {Number(freeLimits.summariesPerMonth)} resumos por mês.
               </p>
               <button onClick={() => navigate("premium")}>
-                Ver estado <ArrowRight size={12} />
+                Ver limites <ArrowRight size={12} />
               </button>
             </div>
           )}
@@ -1107,9 +1004,7 @@ export default function Home() {
             <div>
               <span>{appState.name}</span>
               <small>
-                {user.real
-                  ? `${appState.year} · ${plan === "premium" ? "Premium" : "Free"}`
-                  : "Demonstração local"}
+                {appState.year} · {plan === "premium" ? "Premium" : "Free"}
               </small>
             </div>
             <button aria-label="Terminar sessão" onClick={logout}>
@@ -1159,24 +1054,13 @@ export default function Home() {
             </div>
           </div>
         </header>
-        {!user.real && (
-          <div className="demo-note" role="status">
-            <Info size={14} />
-            <span>
-              <strong>Demonstração local</strong> · Exemplos neste dispositivo.
-            </span>
-            <button className="demo-link" onClick={() => navigate("settings")}>
-              Gerir perfil
-            </button>
-          </div>
-        )}
-        {user.real && !runtimeStatus.assistantConfigured && (
+        {!runtimeStatus.assistantConfigured && (
           <div className="notice" role="status">
             Assistente de IA indisponível: faltam credenciais de IA e/ou
             configuração de conta e limites no servidor.
           </div>
         )}
-        {user.real && syncStatus === "error" && (
+        {syncStatus === "error" && (
           <div className="notice" role="alert">
             A sincronização falhou. As alterações permanecem neste navegador e
             não foram confirmadas na cloud.
@@ -1255,6 +1139,7 @@ export default function Home() {
             setYear={setSummaryYear}
             subjects={appState.subjects}
             assistantReady={runtimeStatus.assistantConfigured}
+            summaryRemaining={summaryRemaining}
           />
         )}
         {view === "career" && (
@@ -1268,7 +1153,7 @@ export default function Home() {
             print={printCv}
           />
         )}
-        {view === "premium" && <PremiumView />}
+        {view === "premium" && <PremiumView plan={plan} />}
         {view === "pomodoro" && (
           <PomodoroView
             sessions={appState.pomodoroSessions}
@@ -1357,9 +1242,7 @@ export default function Home() {
                 <div>
                   <span>{appState.name}</span>
                   <small>
-                    {user.real
-                      ? `${appState.year} · ${plan === "premium" ? "Premium" : "Free"}`
-                      : "Demonstração local"}
+                    {appState.year} · {plan === "premium" ? "Premium" : "Free"}
                   </small>
                 </div>
                 <button aria-label="Terminar sessão" onClick={logout}>
@@ -1449,14 +1332,12 @@ function AuthOrLanding({
   authView,
   setAuthView,
   onSubmit,
-  onDemo,
   onRecover,
   hasSupabase,
 }: {
   authView: "login" | "signup";
   setAuthView: (view: "login" | "signup") => void;
   onSubmit: (form: FormData) => void;
-  onDemo: () => void;
   onRecover: (email: string) => void;
   hasSupabase: boolean;
 }) {
@@ -1469,16 +1350,16 @@ function AuthOrLanding({
         <div className="auth-side">
           <Brand />
           <div>
-            <div className="hero-kicker">Demonstração</div>
-            <h1>Explora o espaço de estudo.</h1>
+            <div className="hero-kicker">Contas online</div>
+            <h1>Falta ligar o serviço de contas.</h1>
             <p>
-              Esta versão não tem contas online configuradas. Podes testar o
-              assistente, a organização e o Pomodoro; os dados ficam apenas
-              neste dispositivo. A IA tem um limite diário por visitante.
+              Este ambiente ainda não tem o Supabase configurado. Sem essas
+              credenciais não é possível criar contas nem garantir limites por
+              utilizador — por isso não há modo de demonstração.
             </p>
           </div>
           <div className="small-note" style={{ color: "#c4bfd9" }}>
-            StudyAI · demonstração local
+            StudyAI · autenticação e dados por conta
           </div>
         </div>
         <div className="auth-form">
@@ -1491,23 +1372,22 @@ function AuthOrLanding({
             >
               ← Voltar à página inicial
             </button>
-            <div className="eyebrow">Sem conta online</div>
-            <h2>Experimentar a demonstração</h2>
+            <div className="eyebrow">Configuração necessária</div>
+            <h2>Contas ainda não disponíveis.</h2>
             <p>
-              Não introduzas email nem palavra-passe. Esta demonstração não cria
-              uma conta.
+              O proprietário do projeto tem de configurar as variáveis do
+              Supabase antes de ativar o login e o registo.
             </p>
             <div className="notice">
-              A IA está disponível com um limite diário por visitante. A
-              sincronização entre dispositivos e as subscrições ainda não estão
-              ativas.
+              São necessárias as chaves públicas e a chave administrativa do
+              Supabase, e a migração SQL em <code>supabase/migrations</code>.
             </div>
-            <button type="button" className="primary" onClick={onDemo}>
-              Entrar na demonstração local <ArrowRight size={14} />
-            </button>
-            <p className="small-note" style={{ marginTop: 15 }}>
-              Podes exportar os dados locais ou apagá-los na área de perfil.
-            </p>
+            {process.env.NODE_ENV === "development" && (
+              <p className="small-note">
+                Desenvolvimento: consulta o README para configurar o
+                <code> .env.local</code>.
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -1519,15 +1399,14 @@ function AuthOrLanding({
           <Brand />
           <div>
             <div className="hero-kicker">Aprende ao teu ritmo</div>
-            <h1>Estudar pode ser mais leve.</h1>
+            <h1>O teu espaço de estudo, em qualquer dispositivo.</h1>
             <p>
-              Uma primeira versão para organizar tarefas, acompanhar o estudo e
-              preparar um rascunho de CV. As integrações online aparecem quando
-              estiverem configuradas.
+              Cria uma conta para guardar tarefas, resumos e conversas. O plano
+              Free inclui limites diários de IA; o Premium não tem limite.
             </p>
           </div>
           <div className="small-note" style={{ color: "#c4bfd9" }}>
-            StudyAI · ferramentas de estudo em desenvolvimento
+            StudyAI · contas protegidas e dados sincronizados
           </div>
         </div>
         <div className="auth-form">
@@ -1547,7 +1426,7 @@ function AuthOrLanding({
               ← Voltar à página inicial
             </button>
             <div className="eyebrow">
-              {authView === "login" ? "Bem-vinda de volta" : "Começa aqui"}
+              {authView === "login" ? "Olá de novo" : "Começa aqui"}
             </div>
             <h2>
               {authView === "login" ? "Entra na StudyAI" : "Cria a tua conta"}
@@ -1682,12 +1561,6 @@ function AuthOrLanding({
                 </label>
               </div>
             )}
-            {!hasSupabase && (
-              <div className="notice">
-                Modo demonstração: usa um email e uma palavra-passe fictícios.
-                Não introduzas credenciais reais.
-              </div>
-            )}
             <button className="primary" type="submit">
               {authView === "login" ? "Entrar" : "Criar conta"}{" "}
               <ArrowRight size={14} />
@@ -1695,7 +1568,7 @@ function AuthOrLanding({
             <p className="small-note" style={{ marginTop: 15 }}>
               {authView === "signup" ? (
                 <>
-                  A conta real requer confirmação do email. A reposição de
+                  A conta requer confirmação do email. A reposição de
                   palavra-passe está disponível no início de sessão.
                 </>
               ) : (
@@ -1742,10 +1615,16 @@ function AuthOrLanding({
               setOpen(true);
             }}
           >
-            {hasSupabase ? "Iniciar sessão" : "Entrar"}
+            Iniciar sessão
           </button>
-          <button className="primary" onClick={onDemo}>
-            Experimentar <ArrowRight size={14} />
+          <button
+            className="primary"
+            onClick={() => {
+              setAuthView("signup");
+              setOpen(true);
+            }}
+          >
+            Criar conta <ArrowRight size={14} />
           </button>
         </div>
         <button
@@ -1772,15 +1651,27 @@ function AuthOrLanding({
             a resposta.
           </p>
           <div className="landing-buttons">
-            <button className="primary" onClick={onDemo}>
-              Experimentar a demonstração <ArrowRight size={15} />
+            <button
+              className="primary"
+              onClick={() => {
+                setAuthView("signup");
+                setOpen(true);
+              }}
+            >
+              Criar conta grátis <ArrowRight size={15} />
             </button>
-            <a href="#como-funciona" className="learn-link">
-              <span>▶</span> Ver como funciona
-            </a>
+            <button
+              className="learn-link"
+              onClick={() => {
+                setAuthView("login");
+                setOpen(true);
+              }}
+            >
+              <span>→</span> Já tenho conta
+            </button>
           </div>
           <div className="trustline">
-            <span>Gratuita. Sem conta. Sem cartão.</span>
+            <span>Grátis para começar. Sem cartão.</span>
           </div>
         </div>
         <div className="landing-visual">
@@ -1872,8 +1763,14 @@ function AuthOrLanding({
             Um espaço único para organizar o estudo e tirar dúvidas, sem andar a
             saltar entre cinco aplicações.
           </p>
-          <button className="primary" onClick={onDemo}>
-            Experimentar a demonstração <ArrowRight size={14} />
+          <button
+            className="primary"
+            onClick={() => {
+              setAuthView("signup");
+              setOpen(true);
+            }}
+          >
+            Criar conta grátis <ArrowRight size={14} />
           </button>
         </div>
         <div className="landing-tool-list">
@@ -1948,30 +1845,70 @@ function AuthOrLanding({
       <section className="landing-pricing" id="precos">
         <div className="eyebrow">Planos</div>
         <h2>
-          Experimenta primeiro.
+          Começa grátis.
           <br />
-          Decide depois.
+          Sem limites quando precisares.
         </h2>
-        <p>A demonstração é gratuita e não precisa de conta.</p>
-        <div className="landing-plan-note">
-          <div>
-            <small>StudyAI Free</small>
-            <b>Incluído na demonstração</b>
-            <span>
-              Assistente, resumos, tarefas, calendário, Pomodoro e currículo.
-              Limites diários para um uso pessoal.
-            </span>
-          </div>
-          <div className="landing-plan-action">
-            <button className="primary" onClick={onDemo}>
-              Experimentar a demonstração <ArrowRight size={14} />
+        <p>Uma conta, dois níveis de utilização. Sem cartão para começar.</p>
+        <div className="landing-plan-grid">
+          <article className="landing-plan-card">
+            <div className="landing-plan-top">
+              <small>StudyAI Free</small>
+              <span className="plan-badge">Para começar</span>
+            </div>
+            <b>Organiza o estudo e experimenta a IA.</b>
+            <ul>
+              <li>
+                <Check size={13} /> {Number(freeLimits.questionsPerDay)}{" "}
+                perguntas à IA por dia
+              </li>
+              <li>
+                <Check size={13} /> {Number(freeLimits.summariesPerMonth)}{" "}
+                resumos por mês
+              </li>
+              <li>
+                <Check size={13} /> Tarefas, calendário, Pomodoro e currículo
+              </li>
+            </ul>
+            <button
+              className="primary"
+              onClick={() => {
+                setAuthView("signup");
+                setOpen(true);
+              }}
+            >
+              Criar conta grátis <ArrowRight size={14} />
             </button>
-            <small>Sem conta. Sem cartão.</small>
-          </div>
+          </article>
+          <article className="landing-plan-card is-premium">
+            <div className="landing-plan-top">
+              <small>StudyAI Premium</small>
+              <span className="plan-badge">
+                <Zap size={11} /> Sem limite
+              </span>
+            </div>
+            <b>Para quem usa a IA todos os dias.</b>
+            <ul>
+              <li>
+                <Check size={13} /> Perguntas à IA sem limite
+              </li>
+              <li>
+                <Check size={13} /> Resumos sem limite
+              </li>
+              <li>
+                <Check size={13} /> Tudo o que está incluído no Free
+              </li>
+            </ul>
+            <div className="landing-plan-meta">
+              A ativação Premium é gerida pela equipa nesta versão. Não são
+              feitas cobranças no site.
+            </div>
+          </article>
         </div>
         <div className="landing-footnote">
-          O Premium está em validação e ainda não está disponível para
-          subscrição. Não são aceites pagamentos nesta versão.
+          O Free tem limites de utilização da IA. O Premium não tem limite de
+          perguntas nem de resumos. A subscrição automática ainda não está
+          ativa.
         </div>
       </section>
 
@@ -2357,16 +2294,17 @@ function ChatView({
   subject: string;
   setSubject: (s: string) => void;
   busy: boolean;
-  remaining: number;
+  remaining: number | null;
   send: (text: string) => void;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   assistantReady: boolean;
 }) {
   const [draft, setDraft] = useState("");
   const lines = state.chats[subject] || [];
+  const canAsk = assistantReady && (remaining === null || remaining > 0);
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.trim()) return;
+    if (!draft.trim() || !canAsk) return;
     send(draft);
     setDraft("");
   }
@@ -2381,8 +2319,9 @@ function ChatView({
           </p>
         </div>
         {assistantReady && (
-          <span className="quota">
-            <Zap size={12} /> {remaining} perguntas hoje
+          <span className={`quota${remaining === 0 ? " is-empty" : ""}`}>
+            <Zap size={12} />{" "}
+            {remaining === null ? "Sem limite" : `${remaining} perguntas hoje`}
           </span>
         )}
       </div>
@@ -2440,17 +2379,19 @@ function ChatView({
           )}
         </div>
         <div className="chat-compose">
+          {assistantReady && remaining === 0 && (
+            <div className="notice">
+              Atingiste o limite de perguntas de hoje do plano Free. O Premium
+              não tem este limite. Volta amanhã ou consulta o teu plano.
+            </div>
+          )}
           <div className="suggestions">
             {[
               "Explica-me este tema passo a passo.",
               "Faz-me 3 perguntas para rever esta matéria.",
               "Ajuda-me a criar um plano de estudo para esta semana.",
             ].map((s) => (
-              <button
-                key={s}
-                disabled={!assistantReady}
-                onClick={() => send(s)}
-              >
+              <button key={s} disabled={!canAsk} onClick={() => send(s)}>
                 {s.includes("Explica")
                   ? "Explica passo a passo"
                   : s.includes("perguntas")
@@ -2463,7 +2404,7 @@ function ChatView({
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              disabled={!assistantReady}
+              disabled={!canAsk}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -2471,16 +2412,18 @@ function ChatView({
                 }
               }}
               placeholder={
-                assistantReady
-                  ? "Escreve a tua pergunta… (Enter para enviar)"
-                  : "Indisponível até configurar IA, conta online e limites"
+                !assistantReady
+                  ? "Indisponível até configurar IA, conta online e limites"
+                  : remaining === 0
+                    ? "Limite diário atingido. O Premium não tem limite."
+                    : "Escreve a tua pergunta… (Enter para enviar)"
               }
               aria-label="Escreve a tua pergunta"
             />
             <button
               className="send-btn"
               type="submit"
-              disabled={busy || !assistantReady}
+              disabled={busy || !canAsk}
               aria-label="Enviar pergunta"
             >
               {busy ? <LoaderCircle className="spin" /> : <Send />}
@@ -2851,6 +2794,7 @@ function SummariesView({
   setYear,
   subjects,
   assistantReady,
+  summaryRemaining,
 }: {
   busy: boolean;
   text: string;
@@ -2864,7 +2808,13 @@ function SummariesView({
   setYear: (v: string) => void;
   subjects: string[];
   assistantReady: boolean;
+  summaryRemaining: number | null;
 }) {
+  const canGenerate =
+    assistantReady &&
+    !busy &&
+    text.trim().length >= 40 &&
+    (summaryRemaining === null || summaryRemaining > 0);
   return (
     <>
       <div className="view-head">
@@ -2876,6 +2826,14 @@ function SummariesView({
             o resultado com os teus materiais.
           </p>
         </div>
+        {assistantReady && (
+          <span className={`quota${summaryRemaining === 0 ? " is-empty" : ""}`}>
+            <Zap size={12} />{" "}
+            {summaryRemaining === null
+              ? "Sem limite"
+              : `${summaryRemaining} resumos este mês`}
+          </span>
+        )}
       </div>
       <div className="summary-layout">
         <section className="panel">
@@ -2927,13 +2885,15 @@ function SummariesView({
             placeholder="Cola aqui os teus apontamentos (mínimo 40 caracteres)…"
           />
           <div className="notice">
-            {assistantReady
-              ? "Esta ferramenta envia o texto ao fornecedor de IA configurado quando pedes um resumo. Evita incluir dados pessoais."
-              : "A geração por IA está indisponível. Este texto não será enviado nem transformado num resumo fictício. PDFs e imagens também não são suportados nesta versão."}
+            {summaryRemaining === 0
+              ? "Atingiste o limite mensal de resumos do plano Free. O Premium não tem este limite."
+              : assistantReady
+                ? "Esta ferramenta envia o texto ao fornecedor de IA configurado quando pedes um resumo. Evita incluir dados pessoais."
+                : "A geração por IA está indisponível. Este texto não será enviado nem transformado num resumo fictício. PDFs e imagens também não são suportados nesta versão."}
           </div>
           <button
             className="primary"
-            disabled={!assistantReady || busy || text.trim().length < 40}
+            disabled={!canGenerate}
             onClick={generate}
           >
             {busy ? (
@@ -2943,9 +2903,11 @@ function SummariesView({
             )}{" "}
             {busy
               ? "A preparar o resumo…"
-              : assistantReady
-                ? "Criar resumo"
-                : "IA indisponível"}
+              : summaryRemaining === 0
+                ? "Limite mensal atingido"
+                : assistantReady
+                  ? "Criar resumo"
+                  : "IA indisponível"}
           </button>
           {output && (
             <div className="summary-output">
@@ -3137,52 +3099,70 @@ function CareerView({
   );
 }
 
-function PremiumView() {
+function PremiumView({ plan }: { plan: "free" | "premium" }) {
+  const isPremium = plan === "premium";
   return (
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Conta</div>
+          <div className="eyebrow">Conta · plano</div>
           <h1 className="view-title">Premium</h1>
           <p className="view-desc">
-            Um plano futuro para quem quiser mais espaço de estudo. Ainda não
-            está disponível.
+            O Free tem limites de utilização da IA. O Premium remove esses
+            limites.
           </p>
         </div>
+        <span className="plan-chip">
+          Plano {isPremium ? "Premium" : "Free"}
+        </span>
       </div>
       <div className="premium-hero">
         <div className="premium-kicker">
           <Sparkles size={13} /> StudyAI Premium
         </div>
-        <h2>Subscrições ainda não disponíveis.</h2>
+        <h2>
+          {isPremium
+            ? "Sem limite de perguntas e resumos."
+            : "Sem limite quando precisares."}
+        </h2>
         <p>
-          O plano Premium e os respetivos recursos ainda estão em
-          desenvolvimento. Esta página não inicia um checkout e não pode cobrar
-          pagamentos.
+          {isPremium
+            ? "A tua conta já tem perguntas à IA e resumos ilimitados. Os restantes limites de utilização não se aplicam."
+            : "O Premium destina-se a quem usa a IA todos os dias. Nesta versão, a ativação é feita pela equipa StudyAI."}
         </p>
         <span className="safe-pill">
-          <ShieldCheck size={12} /> Sem pagamentos ativos
+          <ShieldCheck size={12} />{" "}
+          {isPremium ? "Premium ativo" : "Ativação gerida pela equipa"}
         </span>
       </div>
-      <section className="panel">
-        <h3>O que está confirmado nesta versão</h3>
-        <ul>
-          <li>O Premium não pode ser subscrito neste site.</li>
-          <li>Não há preços de venda confirmados.</li>
-          <li>
-            PDFs, imagens, voz, flashcards, quizzes, entrevistas e relatórios
-            avançados ainda não estão implementados.
-          </li>
-          <li>
-            Os limites previstos só podem ser aplicados depois de ativar contas
-            e quotas no backend.
-          </li>
-        </ul>
-        <p className="legal-note">
-          O Premium está em validação e não é uma oferta comercial ativa. Não
-          são aceites pagamentos nesta versão.
-        </p>
-      </section>
+      <div className="premium-plan-grid">
+        <section className={`panel${!isPremium ? " is-current" : ""}`}>
+          <div className="premium-plan-head">
+            <h3>Free</h3>
+            {!isPremium && <span className="plan-badge">Plano atual</span>}
+          </div>
+          <ul>
+            <li>{Number(freeLimits.questionsPerDay)} perguntas à IA por dia</li>
+            <li>{Number(freeLimits.summariesPerMonth)} resumos por mês</li>
+            <li>Tarefas, calendário, Pomodoro e currículo sem limite</li>
+          </ul>
+        </section>
+        <section className={`panel${isPremium ? " is-current" : ""}`}>
+          <div className="premium-plan-head">
+            <h3>Premium</h3>
+            {isPremium && <span className="plan-badge">Plano atual</span>}
+          </div>
+          <ul>
+            <li>Perguntas à IA sem limite</li>
+            <li>Resumos sem limite</li>
+            <li>Tudo o que está incluído no Free</li>
+          </ul>
+        </section>
+      </div>
+      <p className="legal-note">
+        A subscrição automática ainda não está ativa e não são feitas cobranças
+        neste site. Para ativar o Premium numa conta, contacta a equipa StudyAI.
+      </p>
     </>
   );
 }
@@ -3226,9 +3206,7 @@ function SettingsView({
           <div className="panel-title">
             <h3>Perfil de estudante</h3>
             <span className="plan-chip">
-              {user.real
-                ? `Plano ${plan === "premium" ? "Premium" : "Free"}`
-                : "Demonstração local"}
+              Plano {plan === "premium" ? "Premium" : "Free"}
             </span>
           </div>
           <div className="field">
@@ -3239,12 +3217,10 @@ function SettingsView({
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          {user.real && (
-            <div className="field">
-              <label>Email</label>
-              <input className="input" value={user.email} disabled />
-            </div>
-          )}
+          <div className="field">
+            <label>Email</label>
+            <input className="input" value={user.email} disabled />
+          </div>
           <div className="field">
             <label>Ano escolar</label>
             <select
@@ -3292,29 +3268,24 @@ function SettingsView({
         <section className="panel">
           <h3>Os teus dados</h3>
           <p className="settings-copy">
-            {user.real
-              ? "Os dados online só ficam guardados quando a aplicação confirma a sincronização."
-              : "Os dados desta demonstração ficam no armazenamento local deste navegador. Não estão numa conta e não sincronizam para outros dispositivos."}
+            Os dados online só ficam guardados quando a aplicação confirma a
+            sincronização.
           </p>
           <p className="field-hint" role="status">
-            {user.real
-              ? syncStatus === "saved"
-                ? "Sincronização confirmada."
-                : syncStatus === "saving"
-                  ? "A sincronizar…"
-                  : syncStatus === "error"
-                    ? "Erro de sincronização; as alterações locais não estão confirmadas."
-                    : "Ainda não há sincronização online."
-              : "Modo local; não há sincronização online."}
+            {syncStatus === "saved"
+              ? "Sincronização confirmada."
+              : syncStatus === "saving"
+                ? "A sincronizar…"
+                : syncStatus === "error"
+                  ? "Erro de sincronização; as alterações locais não estão confirmadas."
+                  : "Ainda não há sincronização online."}
           </p>
           <button className="secondary settings-action" onClick={exportData}>
             <FileText size={15} /> Exportar estes dados
           </button>
-          {user.real && (
-            <button className="secondary settings-action" onClick={onBilling}>
-              <Zap size={15} /> Consultar subscrição
-            </button>
-          )}
+          <button className="secondary settings-action" onClick={onBilling}>
+            <Zap size={15} /> Consultar plano
+          </button>
           <div className="privacy-card">
             <ShieldCheck />
             <div>
@@ -3327,28 +3298,18 @@ function SettingsView({
             </div>
           </div>
           <div className="danger-zone">
-            <b>
-              {user.real
-                ? "Eliminar conta online"
-                : "Apagar demonstração local"}
-            </b>
-            <p>
-              {user.real
-                ? "Pede a eliminação da conta e dos dados associados."
-                : "Apaga os dados guardados neste navegador e termina a demonstração."}
-            </p>
+            <b>Eliminar conta online</b>
+            <p>Pede a eliminação da conta e dos dados associados.</p>
             <button className="danger-btn" onClick={deleteAccount}>
-              {user.real
-                ? "Eliminar a minha conta"
-                : "Apagar os meus dados locais"}
+              Eliminar a minha conta
             </button>
           </div>
         </section>
       </div>
       <div className="minor-note">
-        Se és menor de idade, envolve o teu encarregado de educação na
-        utilização e em qualquer compra. A demonstração não recolhe pagamentos
-        nem sincroniza dados.
+        Se és menor de idade, envolve o teu encarregado de educação na criação
+        da conta e na utilização da IA. A StudyAI não recolhe pagamentos nesta
+        versão.
       </div>
     </>
   );

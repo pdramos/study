@@ -24,8 +24,8 @@ O primeiro público são estudantes portugueses do 7.º ao 12.º ano e respetiva
 - Gerador de resumos a partir dos apontamentos do aluno.
 - Calendário, tarefas e sessões Pomodoro com estatísticas.
 - Construtor de CV editável, a partir de dados introduzidos pelo estudante.
-- Modo de demonstração com dados de exemplo, sem necessidade de conta.
-- Contas, sincronização e plano Premium preparados no código.
+- Contas com login e criação de conta, sincronização e dados por utilizador.
+- Plano Free com limites de IA; Premium sem limite de perguntas e resumos.
 
 ## Modelo de negócio
 
@@ -37,7 +37,7 @@ A StudyAI foi pensada para o contexto escolar português e desenhada para apoiar
 
 ## Estado do produto
 
-A aplicação está publicada e funcional. O assistente de IA funciona quando existe chave do fornecedor configurada no servidor; sem chave, a aplicação mantém o modo de demonstração e nunca simula respostas. As contas online, a sincronização e os pagamentos estão implementados no código e dependem de configuração.
+A aplicação está publicada e funcional. O assistente de IA funciona quando existe chave do fornecedor configurada no servidor; sem chave, a funcionalidade fica indisponível e nunca simula respostas. As contas, a sincronização e os limites por conta dependem da configuração do Supabase. O Premium é ativado manualmente nesta versão e ainda não há checkout público.
 
 ## Próximos passos
 

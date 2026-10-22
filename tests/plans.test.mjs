@@ -1,15 +1,18 @@
-import test from 'node:test'
-import assert from 'node:assert/strict'
-import { canUseFeature, getPlanLimits } from '../lib/plans.mjs'
+import test from "node:test";
+import assert from "node:assert/strict";
+import { canUseFeature, getPlanLimits } from "../lib/plans.mjs";
 
-test('plano gratuito e Premium aplicam limites e acesso diferenciados', () => {
-  assert.equal(getPlanLimits('free').questionsPerDay, 10)
-  assert.equal(getPlanLimits('premium').questionsPerDay, 100)
-  assert.equal(getPlanLimits('premium').summariesPerMonth, 30)
-  assert.equal(canUseFeature('free', 'voice'), false)
-  assert.equal(canUseFeature('premium', 'voice'), true)
-})
+test("plano gratuito tem limites e Premium não tem limite de IA", () => {
+  assert.equal(getPlanLimits("free").questionsPerDay, 10);
+  assert.equal(getPlanLimits("free").summariesPerMonth, 12);
+  assert.equal(getPlanLimits("free").unlimited, false);
+  assert.equal(getPlanLimits("premium").questionsPerDay, null);
+  assert.equal(getPlanLimits("premium").summariesPerMonth, null);
+  assert.equal(getPlanLimits("premium").unlimited, true);
+  assert.equal(canUseFeature("free", "voice"), false);
+  assert.equal(canUseFeature("premium", "voice"), true);
+});
 
-test('planos desconhecidos usam limites gratuitos por segurança', () => {
-  assert.deepEqual(getPlanLimits('unknown'), getPlanLimits('free'))
-})
+test("planos desconhecidos usam limites gratuitos por segurança", () => {
+  assert.deepEqual(getPlanLimits("unknown"), getPlanLimits("free"));
+});

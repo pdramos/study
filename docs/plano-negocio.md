@@ -15,7 +15,7 @@ A **StudyAI** é uma plataforma de estudo com inteligência artificial para alun
 
 **Modelo:** freemium. Plano gratuito com limites diários; Premium a **4,99 €/mês** ou **39,99 €/ano** (preço em validação).
 
-**Estado:** produto funcional, publicado, com IA ativa e modo de demonstração sem registo.
+**Estado:** produto funcional e publicado, com contas, IA por conta e limites aplicados no servidor (quando o Supabase está configurado).
 
 ---
 
@@ -39,8 +39,8 @@ A **StudyAI** é uma plataforma de estudo com inteligência artificial para alun
 | Tarefas e calendário | Organiza prazos e testes num só calendário | ✅ Ativo |
 | Pomodoro | Sessões de foco de 25/5 min com estatísticas semanais | ✅ Ativo |
 | Construtor de CV | Primeiro currículo a partir de dados reais do aluno | ✅ Ativo |
-| Contas e sincronização | Dados entre dispositivos (Supabase) | 🔧 Preparado |
-| Premium / pagamentos | Subscrição (Stripe, modo teste) | 🔧 Preparado |
+| Contas e sincronização | Dados entre dispositivos (Supabase) | ✅ Ativo com Supabase |
+| Premium / pagamentos | Ativação manual; checkout automático por ativar | 🔧 Parcial |
 | Flashcards, exames, PDFs, voz | Próximas fases | 📋 Roadmap |
 
 **Diferenciação**
@@ -92,7 +92,7 @@ A **StudyAI** é uma plataforma de estudo com inteligência artificial para alun
 | Plano | Preço | Limites | Objetivo |
 |---|---|---|---|
 | Free | 0 € | 10 perguntas/dia · 12 resumos/mês | Aquisição e hábito |
-| Premium | 4,99 €/mês ou 39,99 €/ano | 100 perguntas/dia · 30 resumos/mês · acesso antecipado | Receita |
+| Premium | 4,99 €/mês ou 39,99 €/ano (preço em validação) | Perguntas e resumos sem limite | Receita |
 
 **Pressupostos de conversão:** 2% no ano 1, 3% no ano 2, 4% no ano 3 (benchmark típico de freemium educativo: 1–5%).
 
@@ -126,7 +126,7 @@ A **StudyAI** é uma plataforma de estudo com inteligência artificial para alun
 
 ## 8. Go-to-market
 
-1. **Lançamento orgânico (0–3 meses)** — TikTok e Instagram com explicações curtas de matéria real; o produto como demonstração.
+1. **Lançamento orgânico (0–3 meses)** — TikTok e Instagram com explicações curtas de matéria real; o produto com conta gratuita.
 2. **Embaixadores (3–9 meses)** — 1 aluno por escola com acesso Premium gratuito e link de convite.
 3. **Professores e direções (9–18 meses)** — licenças de turma; o professor vê relatórios agregados, não dados individuais.
 4. **Famílias (contínuo)** — conteúdo sobre método de estudo e gestão de tempo; parcerias com associações de pais.
@@ -150,7 +150,7 @@ A **StudyAI** é uma plataforma de estudo com inteligência artificial para alun
 
 ## 10. Roadmap
 
-**Agora** — IA ativa, demo sem registo, landing e página Sobre, SEO, deploy.
+**Agora** — IA ativa, contas e quotas por conta, landing e página Sobre, SEO, deploy.
 **3 meses** — Supabase em produção, contas reais, quotas por conta, painel de utilização.
 **6 meses** — Flashcards, quizzes e simuladores de exames nacionais.
 **12 meses** — Leitura de PDF/fotos de apontamentos, voz, planos de estudo gerados por IA.
