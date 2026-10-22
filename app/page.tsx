@@ -635,16 +635,21 @@ export default function Home() {
   }
 
   async function logout() {
-    if (supabase) await supabase.auth.signOut();
-    localStorage.removeItem("studyai_state_v1");
-    setUser(null);
-    setAppState(emptyState);
-    setCanSync(false);
-    setSyncStatus("local");
-    setPlan("free");
-    setAiCount(0);
-    setSummaryCount(0);
-    setView("overview");
+    try {
+      if (supabase) await supabase.auth.signOut();
+    } catch {
+      // Limpar sempre o estado local, mesmo que a rede falhe.
+    } finally {
+      localStorage.removeItem("studyai_state_v1");
+      setUser(null);
+      setAppState(emptyState);
+      setCanSync(false);
+      setSyncStatus("local");
+      setPlan("free");
+      setAiCount(0);
+      setSummaryCount(0);
+      setView("overview");
+    }
   }
 
   function exportData() {
@@ -683,7 +688,11 @@ export default function Home() {
       notify(data.error || "Não foi possível eliminar a conta.");
       return;
     }
-    if (supabase) await supabase.auth.signOut();
+    try {
+      if (supabase) await supabase.auth.signOut();
+    } catch {
+      // A conta já foi eliminada; só falta limpar a sessão local.
+    }
     localStorage.removeItem("studyai_state_v1");
     setUser(null);
     setAppState(emptyState);
