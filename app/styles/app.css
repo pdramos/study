@@ -1400,3 +1400,27 @@
 [data-theme="dark"] .subject-large .subject-icon {
   background: color-mix(in srgb, currentColor 18%, var(--surface)) !important;
 }
+
+/* --- O assistente ocupa a altura do ecrã --------------------------------- */
+
+.main-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-bottom: 24px;
+  overflow-y: auto;
+}
+
+.main-chat > .topbar,
+.main-chat > .notice,
+.main-chat > .view-head { flex: 0 0 auto; }
+
+.main-chat .chat-shell {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 340px;
+}
+
+@media (max-width: 900px) {
+  .main-chat { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
