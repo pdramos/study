@@ -3170,7 +3170,8 @@ function PremiumView({ plan }: { plan: "free" | "premium" }) {
       </div>
       <p className="legal-note">
         A subscrição automática ainda não está ativa e não são feitas cobranças
-        neste site. Para ativar o Premium numa conta, contacta a equipa StudyAI.
+        neste site. A ativação Premium é feita pela equipa StudyAI. Se a tua
+        conta já foi ativada, recarrega a página para atualizar o plano.
       </p>
     </>
   );
