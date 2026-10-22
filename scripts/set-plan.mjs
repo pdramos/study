@@ -48,17 +48,25 @@ if (!user) {
   process.exit(1);
 }
 
-const { error } = await admin
+const { data: updated, error } = await admin
   .from("profiles")
   .update({
     plan,
     subscription_status: plan === "premium" ? "active" : "inactive",
     updated_at: new Date().toISOString(),
   })
-  .eq("id", user.id);
+  .eq("id", user.id)
+  .select("id")
+  .maybeSingle();
 
 if (error) {
   console.error(`Não foi possível atualizar o plano: ${error.message}`);
+  process.exit(1);
+}
+if (!updated) {
+  console.error(
+    "A conta existe, mas não tem perfil. A migração SQL foi aplicada?",
+  );
   process.exit(1);
 }
 
