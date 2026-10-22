@@ -1,5 +1,21 @@
 import type { Metadata } from 'next'
-import './globals.css'
+import { Bricolage_Grotesque, Instrument_Sans } from 'next/font/google'
+import './styles/tokens.css'
+import './styles/base.css'
+import './styles/app.css'
+import './styles/marketing.css'
+
+const display = Bricolage_Grotesque({
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+})
+
+const ui = Instrument_Sans({
+  subsets: ['latin'],
+  variable: '--font-ui',
+  display: 'swap',
+})
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
@@ -32,5 +48,9 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="pt-PT"><body>{children}</body></html>
+  return (
+    <html lang="pt-PT" className={`${display.variable} ${ui.variable}`}>
+      <body>{children}</body>
+    </html>
+  )
 }

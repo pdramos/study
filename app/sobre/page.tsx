@@ -8,7 +8,7 @@ export const metadata = {
 export default function AboutPage() {
   return <main className="legal-page about-page">
     <Link href="/" className="legal-brand">StudyAI</Link>
-    <div className="eyebrow">SOBRE NÓS</div>
+    <div className="eyebrow">Sobre nós</div>
     <h1>A tua IA para estudar, organizar e construir o teu futuro.</h1>
     <p className="legal-lead">A StudyAI é uma plataforma de estudo criada por três estudantes do ensino secundário, em Portugal. Existe por uma razão simples: estudar sozinho é difícil quando ninguém explica o caminho.</p>
 
