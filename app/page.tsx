@@ -764,6 +764,8 @@ export default function Home() {
         }),
       });
       const data = await response.json();
+      if (response.status === 429 && plan === "free")
+        setAiCount(Number(freeLimits.questionsPerDay));
       if (!response.ok)
         throw new Error(data.error || "O assistente está indisponível.");
       setAppState((prev) => ({
@@ -815,6 +817,8 @@ export default function Home() {
         }),
       });
       const data = await response.json();
+      if (response.status === 429 && plan === "free")
+        setSummaryCount(Number(freeLimits.summariesPerMonth));
       if (!response.ok)
         throw new Error(data.error || "Não foi possível gerar o resumo.");
       setSummaryOutput(data.summary);
