@@ -4,7 +4,7 @@
 
 StudyAI é uma aplicação Next.js em português de Portugal para estudantes do 7.º ao 12.º ano. Junta assistente de IA, gerador de resumos, tarefas, calendário, Pomodoro e construtor de CV num só espaço.
 
-- **Site:** em produção na Vercel (adicionar aqui o URL final)
+- **Site:** https://studyai-umber.vercel.app
 - **Equipa:** Pedro Ramos, Martim e Vicente
 - **Contexto:** projeto nascido num trabalho escolar de criação de empresa
 
