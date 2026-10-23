@@ -3376,27 +3376,57 @@ function PomodoroView({
   const [running, setRunning] = useState(false);
   const [seconds, setSeconds] = useState(25 * 60);
   const [kind, setKind] = useState<"focus" | "break">("focus");
+  const deadlineRef = useRef<number | null>(null);
+  const finishedRef = useRef(false);
+  const completeRef = useRef(onComplete);
+  completeRef.current = onComplete;
   useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(
-      () =>
-        setSeconds((s) => {
-          if (s <= 1) {
-            clearInterval(timer);
-            setRunning(false);
-            if (kind === "focus") onComplete();
-            setKind((k) => (k === "focus" ? "break" : "focus"));
-            return kind === "focus" ? 5 * 60 : 25 * 60;
-          }
-          return s - 1;
-        }),
-      1000,
-    );
-    return () => clearInterval(timer);
-  }, [running, kind, onComplete]);
+    if (!running || deadlineRef.current === null) return;
+    const tick = () => {
+      if (deadlineRef.current === null) return;
+      const left = secondsUntil(deadlineRef.current);
+      setSeconds(left);
+      if (left === 0 && !finishedRef.current) {
+        finishedRef.current = true;
+        deadlineRef.current = null;
+        setRunning(false);
+        if (kind === "focus") completeRef.current();
+        setKind(kind === "focus" ? "break" : "focus");
+        setSeconds(kind === "focus" ? 5 * 60 : 25 * 60);
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [running, kind]);
+  const changeKind = (next: "focus" | "break") => {
+    deadlineRef.current = null;
+    finishedRef.current = false;
+    setRunning(false);
+    setKind(next);
+    setSeconds(next === "focus" ? 25 * 60 : 5 * 60);
+  };
   const reset = () => {
+    deadlineRef.current = null;
+    finishedRef.current = false;
     setRunning(false);
     setSeconds(kind === "focus" ? 25 * 60 : 5 * 60);
+  };
+  const toggleRunning = () => {
+    if (running) {
+      if (deadlineRef.current !== null)
+        setSeconds(secondsUntil(deadlineRef.current));
+      deadlineRef.current = null;
+      setRunning(false);
+    } else {
+      deadlineRef.current = Date.now() + seconds * 1000;
+      finishedRef.current = false;
+      setRunning(true);
+    }
   };
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   return (
@@ -3415,21 +3445,13 @@ function PomodoroView({
           <div className="pom-tabs">
             <button
               className={kind === "focus" ? "active" : ""}
-              onClick={() => {
-                setKind("focus");
-                setSeconds(25 * 60);
-                setRunning(false);
-              }}
+              onClick={() => changeKind("focus")}
             >
               Foco · 25 min
             </button>
             <button
               className={kind === "break" ? "active" : ""}
-              onClick={() => {
-                setKind("break");
-                setSeconds(5 * 60);
-                setRunning(false);
-              }}
+              onClick={() => changeKind("break")}
             >
               Pausa · 5 min
             </button>
@@ -3446,7 +3468,7 @@ function PomodoroView({
             </div>
           </div>
           <div className="pom-actions">
-            <button className="primary" onClick={() => setRunning(!running)}>
+            <button className="primary" onClick={toggleRunning}>
               {running ? "Pausar" : "Começar"} <ArrowRight size={14} />
             </button>
             <button className="secondary" onClick={reset}>
