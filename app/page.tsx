@@ -99,6 +99,12 @@ type RuntimeStatus = {
   billingTestConfigured: boolean;
   quotaEnforced: boolean;
 };
+type AuthNotice = {
+  tone: "error" | "success" | "info";
+  message: string;
+  email?: string;
+  canResend?: boolean;
+};
 const freeLimits = getPlanLimits("free");
 type View =
   | "overview"
@@ -150,15 +156,23 @@ function authMessage(message?: string) {
   if (value.includes("invalid login credentials"))
     return "Email ou palavra-passe incorretos.";
   if (value.includes("email not confirmed"))
-    return "Confirma o email antes de iniciares sessão.";
+    return "Confirma o email antes de iniciares sessão. Se não recebeste o link, reenvia abaixo.";
+  if (value.includes("already confirmed"))
+    return "Este email já está confirmado. Podes iniciar sessão.";
   if (value.includes("user already registered"))
     return "Já existe uma conta com este email. Inicia sessão ou repõe a palavra-passe.";
   if (value.includes("password should be at least"))
     return "A palavra-passe tem de ter pelo menos 8 caracteres.";
   if (value.includes("unable to validate email"))
     return "O email indicado não parece válido.";
+  if (value.includes("email address") && value.includes("invalid"))
+    return "O email indicado não parece válido. Usa um email real (Gmail, Outlook ou o email da escola).";
   if (value.includes("rate limit"))
     return "Muitas tentativas. Tenta novamente dentro de alguns minutos.";
+  if (value.includes("security purposes") || value.includes("only request this after"))
+    return "Espera um pouco antes de pedir outro email. O Supabase limita os reenvios.";
+  if (value.includes("email address not authorized"))
+    return "Este projeto ainda não tem o envio de email autorizado. Contacta o responsável.";
   return message || "Não foi possível concluir a operação.";
 }
 
@@ -332,6 +346,9 @@ export default function Home() {
   const [view, setView] = useState<View>("overview");
   const [user, setUser] = useState<User | null>(null);
   const [authView, setAuthView] = useState<"login" | "signup">("login");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [authNotice, setAuthNotice] = useState<AuthNotice | null>(null);
   const [appState, setAppState] = useState<SavedState>(emptyState);
   const [loaded, setLoaded] = useState(false);
   const [toast, setToast] = useState("");
@@ -372,6 +389,11 @@ export default function Home() {
   const notify = useCallback((message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 3000);
+  }, []);
+
+  const changeAuthView = useCallback((next: "login" | "signup") => {
+    setAuthView(next);
+    setAuthNotice(null);
   }, []);
 
   const loadAccount = useCallback(
@@ -605,8 +627,12 @@ export default function Home() {
   }, [appState.chats, chatSubject, chatBusy]);
 
   async function authenticate(form: FormData) {
+    if (authBusy) return;
     if (!supabase) {
-      notify("As contas online ainda não estão configuradas neste servidor.");
+      setAuthNotice({
+        tone: "error",
+        message: "As contas online ainda não estão configuradas neste servidor.",
+      });
       return;
     }
     const email = String(form.get("email") || "").trim();
@@ -619,48 +645,119 @@ export default function Home() {
       .filter(Boolean)
       .slice(0, 12);
     if (!email || password.length < 8) {
-      notify(
-        "Indica um email e uma palavra-passe com pelo menos 8 caracteres.",
-      );
+      setAuthNotice({
+        tone: "error",
+        message:
+          "Indica um email e uma palavra-passe com pelo menos 8 caracteres.",
+      });
       return;
     }
     if (authView === "signup") {
       if (!form.get("guardian") || !form.get("terms")) {
-        notify(
-          "Confirma a autorização e a leitura dos termos para criar a conta.",
-        );
+        setAuthNotice({
+          tone: "error",
+          message:
+            "Confirma a autorização e a leitura dos termos para criar a conta.",
+        });
         return;
       }
-      const { data, error } = await supabase.auth.signUp({
+    }
+
+    setAuthBusy(true);
+    setAuthNotice(null);
+    try {
+      if (authView === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: `${location.origin}/auth/callback`,
+            data: { full_name: name, school_year: year, subjects },
+          },
+        });
+        if (error) {
+          setAuthNotice({ tone: "error", message: authMessage(error.message) });
+          return;
+        }
+        if (!data.session || !data.user) {
+          setAuthNotice({
+            tone: "success",
+            message: `Conta criada. Enviámos um link de confirmação para ${email}. Abre esse link antes de iniciares sessão. Se não chegar em alguns minutos, verifica o spam ou reenvia.`,
+            email,
+            canResend: true,
+          });
+          return;
+        }
+        setAppState((prev) => ({ ...prev, name, year, subjects }));
+        await loadAccount(data.user);
+        setView("overview");
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (error || !data.user) {
+          const raw = error?.message || "";
+          setAuthNotice({
+            tone: "error",
+            message: authMessage(raw),
+            email,
+            canResend: raw.toLowerCase().includes("email not confirmed"),
+          });
+          return;
+        }
+        await loadAccount(data.user);
+        setView("overview");
+      }
+    } catch (error) {
+      setAuthNotice({
+        tone: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Não foi possível concluir a operação.",
+      });
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function resendConfirmation(email: string) {
+    if (!supabase || !email || resendBusy) return;
+    setResendBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
         email,
-        password,
         options: {
           emailRedirectTo: `${location.origin}/auth/callback`,
-          data: { full_name: name, school_year: year, subjects },
         },
       });
       if (error) {
-        notify(authMessage(error.message));
+        setAuthNotice({
+          tone: "error",
+          message: authMessage(error.message),
+          email,
+          canResend: true,
+        });
         return;
       }
-      if (!data.session || !data.user) {
-        notify("Conta criada. Confirma o email para concluir o registo.");
-        return;
-      }
-      setAppState((prev) => ({ ...prev, name, year, subjects }));
-      await loadAccount(data.user);
-      setView("overview");
-    } else {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      setAuthNotice({
+        tone: "success",
+        message: `Email reenviado para ${email}. Verifica a caixa de entrada e o spam.`,
         email,
-        password,
+        canResend: true,
       });
-      if (error || !data.user) {
-        notify(authMessage(error?.message));
-        return;
-      }
-      await loadAccount(data.user);
-      setView("overview");
+      notify("Email de confirmação reenviado.");
+    } catch {
+      setAuthNotice({
+        tone: "error",
+        message: "Não foi possível reenviar o email agora. Tenta novamente.",
+        email,
+        canResend: true,
+      });
+    } finally {
+      setResendBusy(false);
     }
   }
 
@@ -942,17 +1039,26 @@ export default function Home() {
 
   async function recoverPassword(email: string) {
     if (!supabase || !email) {
-      notify("Escreve primeiro o email da tua conta.");
+      setAuthNotice({
+        tone: "error",
+        message: "Escreve primeiro o email da tua conta.",
+      });
       return;
     }
+    setAuthNotice({
+      tone: "info",
+      message: "A enviar instruções de reposição…",
+    });
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${location.origin}/auth/callback?next=/reset-password`,
     });
-    notify(
-      error
+    setAuthNotice({
+      tone: error ? "error" : "success",
+      message: error
         ? authMessage(error.message)
         : "Se o email existir, receberás instruções para repor a palavra-passe.",
-    );
+      email,
+    });
   }
 
   function toggleTheme() {
@@ -974,9 +1080,13 @@ export default function Home() {
     return (
       <AuthOrLanding
         authView={authView}
-        setAuthView={setAuthView}
+        setAuthView={changeAuthView}
         onSubmit={authenticate}
         onRecover={recoverPassword}
+        onResend={resendConfirmation}
+        notice={authNotice}
+        busy={authBusy}
+        resendBusy={resendBusy}
         hasSupabase={Boolean(supabase)}
       />
     );
@@ -1368,17 +1478,57 @@ function AuthOrLanding({
   setAuthView,
   onSubmit,
   onRecover,
+  onResend,
+  notice,
+  busy,
+  resendBusy,
   hasSupabase,
 }: {
   authView: "login" | "signup";
   setAuthView: (view: "login" | "signup") => void;
   onSubmit: (form: FormData) => void;
   onRecover: (email: string) => void;
+  onResend: (email: string) => void;
+  notice: AuthNotice | null;
+  busy: boolean;
+  resendBusy: boolean;
   hasSupabase: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [emailInput, setEmailInput] = useState("");
+  const [linkNotice, setLinkNotice] = useState("");
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => {
+      feedbackRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const auth = params.get("auth");
+    if (auth === "confirm-error") {
+      setLinkNotice(
+        "O link de confirmação expirou ou já foi usado. Pede um novo email ou inicia sessão.",
+      );
+    } else if (auth === "confirmed") {
+      setLinkNotice("Email confirmado. Já podes iniciar sessão.");
+    }
+    if (auth) {
+      params.delete("auth");
+      const query = params.toString();
+      window.history.replaceState(
+        {},
+        "",
+        `${window.location.pathname}${query ? `?${query}` : ""}`,
+      );
+    }
+  }, []);
   if (open && !hasSupabase)
     return (
       <div className="auth-page">
@@ -1447,9 +1597,10 @@ function AuthOrLanding({
         <div className="auth-form">
           <form
             className="auth-box"
+            aria-busy={busy}
             onSubmit={(e) => {
               e.preventDefault();
-              onSubmit(new FormData(e.currentTarget));
+              if (!busy) onSubmit(new FormData(e.currentTarget));
             }}
           >
             <button
@@ -1471,6 +1622,11 @@ function AuthOrLanding({
                 ? "Continua de onde ficaste."
                 : "O teu espaço de estudo começa aqui."}
             </p>
+            {linkNotice && (
+              <div className="auth-feedback info" role="status" aria-live="polite">
+                <p>{linkNotice}</p>
+              </div>
+            )}
             {authView === "signup" && (
               <>
                 <div className="field">
@@ -1554,6 +1710,7 @@ function AuthOrLanding({
                 type="button"
                 className="recover-link"
                 onClick={() => onRecover(emailInput)}
+                disabled={busy}
               >
                 Esqueceste-te da palavra-passe?
               </button>
@@ -1596,9 +1753,40 @@ function AuthOrLanding({
                 </label>
               </div>
             )}
-            <button className="primary" type="submit">
-              {authView === "login" ? "Entrar" : "Criar conta"}{" "}
-              <ArrowRight size={14} />
+            {notice && (
+              <div
+                ref={feedbackRef}
+                className={`auth-feedback ${notice.tone}`}
+                role={notice.tone === "error" ? "alert" : "status"}
+                aria-live="polite"
+              >
+                <p>{notice.message}</p>
+                {notice.canResend && notice.email && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => onResend(notice.email || "")}
+                    disabled={resendBusy || busy}
+                  >
+                    {resendBusy
+                      ? "A reenviar…"
+                      : "Reenviar email de confirmação"}
+                  </button>
+                )}
+              </div>
+            )}
+            <button className="primary" type="submit" disabled={busy}>
+              {busy ? (
+                <LoaderCircle className="spin" size={14} />
+              ) : null}
+              {authView === "login"
+                ? busy
+                  ? "A entrar…"
+                  : "Entrar"
+                : busy
+                  ? "A criar conta…"
+                  : "Criar conta"}{" "}
+              {!busy && <ArrowRight size={14} />}
             </button>
             <p className="small-note" style={{ marginTop: 15 }}>
               {authView === "signup" ? (
@@ -1620,6 +1808,7 @@ function AuthOrLanding({
                 : "Já tens conta?"}{" "}
               <button
                 type="button"
+                disabled={busy}
                 onClick={() =>
                   setAuthView(authView === "login" ? "signup" : "login")
                 }
@@ -1671,6 +1860,25 @@ function AuthOrLanding({
           <Menu />
         </button>
       </header>
+
+      {linkNotice && (
+        <div
+          className="auth-feedback error landing-banner"
+          role="status"
+          aria-live="polite"
+        >
+          <p>{linkNotice}</p>
+          <button
+            className="secondary"
+            onClick={() => {
+              setAuthView("login");
+              setOpen(true);
+            }}
+          >
+            Iniciar sessão
+          </button>
+        </div>
+      )}
 
       <section className="landing-hero">
         <div className="landing-copy">

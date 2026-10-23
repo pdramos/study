@@ -1,12 +1,22 @@
-import { NextResponse, type NextRequest } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
-  const code = request.nextUrl.searchParams.get('code')
-  const next = request.nextUrl.searchParams.get('next') ?? '/'
+  const code = request.nextUrl.searchParams.get("code");
+  const nextParam = request.nextUrl.searchParams.get("next") ?? "/";
+  const next =
+    nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
   if (code) {
-    const supabase = await createClient()
-    if (supabase) await supabase.auth.exchangeCodeForSession(code)
+    const supabase = await createClient();
+    if (supabase) {
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error || !data.session) {
+        return NextResponse.redirect(
+          new URL("/?auth=confirm-error", request.url),
+        );
+      }
+      return NextResponse.redirect(new URL(next, request.url));
+    }
   }
-  return NextResponse.redirect(new URL(next, request.url))
+  return NextResponse.redirect(new URL("/?auth=confirm-error", request.url));
 }

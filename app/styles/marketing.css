@@ -743,6 +743,37 @@
 .auth-box .notice {
   margin: 2px 0;
 }
+.auth-feedback {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.auth-feedback p {
+  margin: 0;
+  color: var(--ink);
+}
+.auth-feedback.error {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+.auth-feedback.success {
+  border-left-color: var(--success);
+  background: var(--success-soft);
+}
+.auth-feedback .secondary {
+  justify-self: start;
+  min-height: 44px;
+}
+.landing-banner {
+  width: min(1100px, calc(100% - 32px));
+  margin: 12px auto 0;
+}
 .auth-box .primary {
   width: 100%;
 }
