@@ -63,7 +63,7 @@ type Task = {
   done: boolean;
   date?: string;
 };
-type ChatLine = { role: "user" | "assistant"; content: string };
+type ChatLine = { role: "user" | "assistant"; content: string; demo?: boolean };
 type CvProfile = {
   name: string;
   email: string;
@@ -2715,12 +2715,14 @@ function TasksView({
   setDraft,
   add,
   toggle,
+  remove,
 }: {
   tasks: Task[];
   draft: string;
   setDraft: (v: string) => void;
   add: (date?: string) => void;
   toggle: (id: string) => void;
+  remove: (id: string) => void;
 }) {
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
   const [dueDate, setDueDate] = useState("");
@@ -2846,6 +2848,7 @@ function SummariesView({
   output,
   generate,
   history,
+  onSelectSummary,
   subject,
   setSubject,
   year,
@@ -2860,6 +2863,7 @@ function SummariesView({
   output: string;
   generate: () => void;
   history: string[];
+  onSelectSummary: (summary: string) => void;
   subject: string;
   setSubject: (v: string) => void;
   year: string;
@@ -3025,20 +3029,8 @@ function CareerView({
   download,
   print,
 }: {
-  form: {
-    name: string;
-    email: string;
-    objective: string;
-    education: string;
-    skills: string;
-  };
-  setForm: (v: {
-    name: string;
-    email: string;
-    objective: string;
-    education: string;
-    skills: string;
-  }) => void;
+  form: CvProfile;
+  setForm: (v: CvProfile) => void;
   cv: string;
   setCv: (v: string) => void;
   create: () => void;
