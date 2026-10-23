@@ -1234,6 +1234,7 @@ export default function Home() {
           <SubjectsView
             subjects={appState.subjects}
             chats={appState.chats}
+            tasks={appState.tasks}
             go={navigate}
             setSubject={setChatSubject}
           />
@@ -1241,7 +1242,7 @@ export default function Home() {
         {view === "calendar" && (
           <CalendarView
             state={appState}
-            onAdd={(title, date) =>
+            onAdd={(title, date, subject) =>
               setAppState((prev) => ({
                 ...prev,
                 tasks: [
@@ -1250,7 +1251,7 @@ export default function Home() {
                     title,
                     due: formatDueDisplay(date),
                     date,
-                    subject: "Evento",
+                    subject: subject || "Evento",
                     done: false,
                   },
                   ...prev.tasks,
@@ -2708,11 +2709,13 @@ function ChatView({
 function SubjectsView({
   subjects,
   chats,
+  tasks,
   go,
   setSubject,
 }: {
   subjects: string[];
   chats: Record<string, ChatLine[]>;
+  tasks: Task[];
   go: (v: View) => void;
   setSubject: (s: string) => void;
 }) {
@@ -2729,34 +2732,45 @@ function SubjectsView({
         </div>
       </div>
       <div className="subject-cards">
-        {subjects.map((s, i) => (
-          <button
-            className="subject-large"
-            key={s}
-            onClick={() => {
-              setSubject(s);
-              go("chat");
-            }}
-          >
-            <div
-              className="subject-icon"
-              style={{
-                color: subjectColors[i % 6],
-                background: `${subjectColors[i % 6]}18`,
+        {subjects.map((s, i) => {
+          const nextProof = tasks
+            .filter((t) => t.subject === s && !t.done)
+            .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))[0];
+          return (
+            <button
+              className="subject-large"
+              key={s}
+              onClick={() => {
+                setSubject(s);
+                go("chat");
               }}
             >
-              <BookOpen />
-            </div>
-            <strong>{s}</strong>
-            <small>
-              {chats[s]?.filter((m) => m.role === "user").length || 0} perguntas
-              guardadas
-            </small>
-            <span className="subject-card-foot">
-              Abrir conversa <ArrowRight size={14} />
-            </span>
-          </button>
-        ))}
+              <div
+                className="subject-icon"
+                style={{
+                  color: subjectColors[i % 6],
+                  background: `${subjectColors[i % 6]}18`,
+                }}
+              >
+                <BookOpen />
+              </div>
+              <strong>{s}</strong>
+              <small>
+                {chats[s]?.filter((m) => m.role === "user").length || 0} perguntas
+                guardadas
+              </small>
+              {nextProof && (
+                <div className="subject-next-proof">
+                  <span className="proof-label">Próxima prova</span>
+                  <span className="proof-date">{nextProof.title} · {nextProof.date}</span>
+                </div>
+              )}
+              <span className="subject-card-foot">
+                Abrir conversa <ArrowRight size={14} />
+              </span>
+            </button>
+          );
+        })}
       </div>
       {subjects.length === 0 && (
         <div className="panel empty">
@@ -2772,12 +2786,13 @@ function CalendarView({
   onAdd,
 }: {
   state: SavedState;
-  onAdd: (title: string, date: string) => void;
+  onAdd: (title: string, date: string, subject?: string) => void;
 }) {
   const [offset, setOffset] = useState(0);
   const [form, setForm] = useState(false);
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
+  const [taskSubject, setTaskSubject] = useState("");
   const days = useMemo(() => {
     const now = new Date();
     const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
@@ -2817,9 +2832,18 @@ function CalendarView({
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim() || !due) return;
-            onAdd(title.trim(), due);
+            const newTask = {
+              id: Date.now().toString(),
+              title: title.trim(),
+              due,
+              subject: taskSubject,
+              done: false,
+              date: due,
+            };
+            onAdd(title.trim(), due, taskSubject);
             setTitle("");
             setDue("");
+            setTaskSubject("");
             setForm(false);
           }}
         >
@@ -2832,6 +2856,19 @@ function CalendarView({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex.: Teste de Matemática"
             />
+          </label>
+            <label className="field">
+            <span>Disciplina (opcional)</span>
+            <select
+              className="input"
+              value={taskSubject}
+              onChange={(e) => setTaskSubject(e.target.value)}
+            >
+              <option value="">Nenhuma</option>
+              {state.subjects.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
           </label>
           <label className="field">
             <span>Data</span>
