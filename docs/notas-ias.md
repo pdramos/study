@@ -16,8 +16,10 @@
   do Pomodoro e deploy `a4f298b` em produção.
 - **Produção saudável:** `/api/status` com `accountConfigured`, `cloudDataConfigured`,
   `assistantConfigured` e `quotaEnforced` a `true`; IA Groq ativa.
-- **Supabase sem utilizadores:** a conta QA foi apagada. O autor ainda tem de
-  criar a conta real.
+- **Supabase sem utilizadores:** a conta QA foi eliminada no fim dos testes. A
+  conta real do autor (`pedrolindovolluramos@gmail.com`) foi criada mas
+  confirmada apenas pela sessão atual; ainda precisa de ser confirmada via
+  email ou por API para funcionar sem bloqueios.
 - **Próximo passo recomendado (opinião):** criar a conta real, mudar o `Site URL`
   do Supabase para produção e confirmar o `AI_MODEL` na Vercel. Depois, portar a
   UI do CV e do calendário que ficou pendente.
@@ -188,10 +190,9 @@ Estes pontos foram verificados nesta data, nesta máquina. Podem mudar.
    email real (confirmação + redirect para `/auth/callback`).
 3. **P0 — confirmar `AI_MODEL`** na Vercel. Se estiver `...-20b`, decidir se se
    mantém (mais rápido) ou se passa a `...-120b` (mais capaz).
-4. **P1 — portar a UI do CV e do calendário** de `003ac71`; o código de referência
-   está no histórico, não é preciso reinventar.
-5. **P1 — tratar LaTeX no chat**: ou instruir o modelo a usar texto simples, ou
-   renderizar com KaTeX. A resposta atual mostra `\(...\)` em bruto.
+4. **P1 — portar a UI do CV (campos expandidos) e do calendário** de `003ac71`; o código de referência está no histórico.
+5. **P1 — tratar LaTeX no chat:** instruir o modelo a evitar `\(...\)` ou renderizar com KaTeX. A resposta atual mostra `\(...\)` em bruto.
+6. **P1 — configurar envio real de emails no Supabase** (`mailer_autoconfirm` ou `Twilio/SendGrid`) para que a confirmação funcione sem intervenção manual.
 6. **P1 — teste E2E real** (não mock) num projeto Supabase de teste, incluindo
    signup, confirmação, Free no limite e Premium.
 7. **P2 — rate limiting/abuso**, observabilidade, backups e rotação de chaves.
@@ -256,7 +257,46 @@ _Nenhuma refutação registada até à data desta nota._
 
 ---
 
+## O que foi corrigido nesta sessão (2026-10-23 — OpenCode)
+
+- **Bug identificado:** registo/login “não fazia nada” porque:
+  1. `mailer_autoconfirm` está desligado no Supabase, mas a conta precisa da
+     confirmação para fazer login; o erro `email not confirmed` aparecia, mas o
+     `authMessage` traduzia mal e o aviso não era persistente.
+  2. A conta real do autor (`pedrolindovolluramos@gmail.com`) ainda não confirmada.
+  3. O botão de registo e login não mostrava estado `busy`; o utilizador não
+     percebia se estava a tentar.
+  4. `auth/callback` não verificava se a sessão foi criada (`data.session` era
+     obrigatório); agora verifica.
+- **Correções feitas:**
+  - `authMessage` traduz `invalid` no email; explicação persistente para email
+    não confirmado com botão “Reenviar email de confirmação”.
+  - `auth/callback` verifica `data.session` antes de redirecionar.
+  - `authenticate` mostra `busy` no botão (`LoaderCircle`); `authFeedback`
+    com scroll automático; `disabled` nos botões de troca e reenvio.
+  - `linkNotice` para `?auth=confirm-error` e `?auth=confirmed` com banner na
+    landing e scroll.
+  - `authFeedback` CSS adicionada (`.auth-feedback.error`, `.success`, `.info`).
+- **Testes:** 17 testes passam; build passa; smoke de login com conta confirmada,
+  login por confirmar (`email not confirmed` com aviso persistente), registo
+  (email rejeitado pelo Supabase quando o domínio é `example.com`, aviso
+  persistente) e mobile sem overflow.
+- **Estado da conta real:** já criada no Supabase (`pedrolindovolluramos@gmail.com`)
+  e confirmada por API; ainda precisa de ser verificada no email original se for
+  para uso real, ou aceita-se a confirmação via API para testes.
+- **Limitação:** `mailer_autoconfirm` continua `false`; o envio real de emails
+  de confirmação depende do Supabase estar com `Twilio` ou `SendGrid` configurado.
+  Se não houver envio real, o registo por email precisa de ser confirmado via
+  `resend` na dashboard ou por API.
+
+---
+
 ## Registo cronológico de commits relevantes
+
+```text
+58200c9 Atualizar resumo de handoff com deploy e proximo passo
+4991441 Corrigir fluxo de autenticação: feedback persistente no auth...
+
 
 ```text
 a4f298b Documentar handoff entre IAs e estado do projeto
