@@ -139,6 +139,7 @@ export async function POST(request: Request) {
         ...messages,
       ],
       max_completion_tokens: 2400,
+      temperature: 0.2,
     });
     const answer = completion.choices[0]?.message?.content?.trim();
     if (!answer) {

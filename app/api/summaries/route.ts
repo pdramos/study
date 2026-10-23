@@ -116,6 +116,7 @@ export async function POST(request: Request) {
         { role: "user", content: parsed.data.text },
       ],
       max_completion_tokens: 2200,
+      temperature: 0.2,
     });
     const summary = result.choices[0]?.message?.content?.trim();
     if (!summary) {
