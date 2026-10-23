@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlanLimits } from "@/lib/plans.mjs";
 import { buildSummarySystemPrompt } from "@/lib/study-prompt.mjs";
+import { normalizeStudyAnswer } from "@/lib/answer-format.mjs";
 
 const schema = z.object({
   text: z.string().min(40).max(18000),
@@ -118,7 +119,7 @@ export async function POST(request: Request) {
       max_completion_tokens: 2200,
       temperature: 0.2,
     });
-    const summary = result.choices[0]?.message?.content?.trim();
+    const summary = normalizeStudyAnswer(result.choices[0]?.message?.content);
     if (!summary) {
       return NextResponse.json(
         {

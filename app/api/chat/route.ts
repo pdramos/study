@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlanLimits } from "@/lib/plans.mjs";
 import { buildStudySystemPrompt } from "@/lib/study-prompt.mjs";
+import { normalizeStudyAnswer } from "@/lib/answer-format.mjs";
 
 const schema = z
   .object({
@@ -141,7 +142,9 @@ export async function POST(request: Request) {
       max_completion_tokens: 2400,
       temperature: 0.2,
     });
-    const answer = completion.choices[0]?.message?.content?.trim();
+    const answer = normalizeStudyAnswer(
+      completion.choices[0]?.message?.content,
+    );
     if (!answer) {
       return NextResponse.json(
         { error: "A IA não produziu uma resposta. Tenta reformular a pergunta." },
