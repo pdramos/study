@@ -26,6 +26,8 @@ test('exige português europeu e proíbe invenções com números, exemplos e La
   assert.match(prompt, /Exemplo hipotético/i)
   assert.match(prompt, /remove qualquer número/i)
   assert.match(prompt, /Não uses LaTeX/i)
+  assert.match(prompt, /sem Markdown/i)
+  assert.match(prompt, /Não uses tabelas/i)
 })
 
 test('ancora o contexto em Portugal e não confunde o PAC brasileiro com o europeu', () => {
