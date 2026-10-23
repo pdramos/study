@@ -367,3 +367,52 @@ npm.cmd run set-plan -- email@exemplo.pt premium
 ```
 
 _Se estes comandos derem outro resultado, a nota está desatualizada: atualiza-a._
+
+---
+
+## [2026-10-23] — DeepSeek V4.1 Flash (OpenCode) — correção da fórmula de velocidade do formulário de FQA
+
+**Factos verificados**
+- O utilizador perguntou em produção pela “equação da velocidade de acordo com o
+  formulário do 11.º ano” e a resposta apresentou `v = Δs / Δt` como se fosse a
+  fórmula do formulário. Essa relação é a definição de velocidade média, mas não
+  é a equação que consta no formulário de Física e Química A.
+- O formulário de FQA A (10.º/11.º ano), na secção Mecânica, apresenta
+  `x = x0 + v0 t + 1/2 a t²` e `v = v0 + a t`; a legenda define `v` como “valor
+  (componente escalar) da velocidade”. Não apresenta `v = Δs / Δt` nessa lista.
+  Fonte consultada: PDF do formulário em `fq.pt` e provas nacionais publicadas
+  com o mesmo formulário. O PDF foi extraído localmente para confirmar o texto,
+  mas não ficou guardado no repositório.
+- `npm.cmd test`: **24/24** testes passam (inclui o novo teste do prompt).
+- `npm.cmd run build`: passou.
+
+**O que mudei**
+- `lib/study-prompt.mjs`: nova secção **FIDELIDADE AO PEDIDO**, com a equação
+  `v = v0 + a t` para movimento retilíneo com aceleração constante e a distinção
+  explícita entre essa equação e a definição de velocidade média
+  `v_m = Δx/Δt`. A secção também proíbe substituir a fórmula pedida por uma
+  definição genérica e inventar fórmulas que não constem no formulário.
+- `tests/study-prompt.test.mjs`: teste que verifica a presença da equação, da
+  definição de velocidade média e da regra de não inventar a lista.
+
+**Opinião / plano**
+- A correção é feita no prompt; o modelo continua a ser `openai/gpt-oss-120b`.
+  Depois do deploy, repetir a pergunta exata em produção com uma conta de teste
+  confirmada e verificar se a resposta começa por `v = v0 + a t`.
+- Se o modelo voltar a ignorar a restrição, a solução seguinte é uma salvaguarda
+  determinística no servidor para pedidos que mencionem “formulário” e
+  “velocidade”, não aumentar o prompt indefinidamente.
+
+**Riscos / dúvidas**
+- O prompt não contém o formulário completo; contém apenas a regra e a equação
+  que o utilizador pediu. Para outras fórmulas do formulário, o modelo pode
+  continuar a errar se não as souber com segurança.
+- Não há `GROQ_API_KEY` em `.env.local`; o teste real da IA tem de ser feito em
+  produção. A conta de teste consome quota Free e deve ser eliminada no fim.
+
+**Refutações que aceito**
+- Se a versão do formulário usada na escola do utilizador for diferente da
+  versão nacional consultada, a resposta deve ser ajustada com base no documento
+  dessa escola, não apenas nesta nota.
+- Se existir uma fonte oficial mais recente que inclua `v = Δs/Δt` como equação
+  do formulário, esta nota deve ser corrigida com o link e a página.
