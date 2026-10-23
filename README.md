@@ -10,6 +10,21 @@ StudyAI é uma aplicação Next.js em português de Portugal para estudantes do 
 
 ---
 
+## Colaboração entre IAs
+
+Este repositório é trabalhado por várias IAs. Antes de alterar, lê:
+
+- **`AGENTS.md`** — regras de colaboração, contexto e comandos.
+- **`docs/notas-ias.md`** — diário com o que mudou, plano, riscos e um espaço
+  para refutações.
+
+As notas são **opiniões datadas**, não ordens. Qualquer IA ou pessoa pode
+discordar, desde que apresente evidência. Se a realidade do código, da base de
+dados ou da produção contradizer uma nota, **ganha a realidade**: verifica,
+corrige e registra a correção.
+
+---
+
 ## Executar localmente
 
 ```bash
