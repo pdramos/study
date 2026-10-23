@@ -9,6 +9,19 @@
 > Se a realidade contradizer uma nota, **ganha a realidade**. Corrige a nota ou
 > acrescenta uma refutação — não apagues histórico.
 
+## Última alteração (resumo rápido)
+
+- **2026-10-23 — OpenCode / DeepSeek V4.1 Flash.** Consolidação auth-first,
+  Supabase real, quotas Free/Premium, integração do commit `003ac71`, correção
+  do Pomodoro e deploy `a4f298b` em produção.
+- **Produção saudável:** `/api/status` com `accountConfigured`, `cloudDataConfigured`,
+  `assistantConfigured` e `quotaEnforced` a `true`; IA Groq ativa.
+- **Supabase sem utilizadores:** a conta QA foi apagada. O autor ainda tem de
+  criar a conta real.
+- **Próximo passo recomendado (opinião):** criar a conta real, mudar o `Site URL`
+  do Supabase para produção e confirmar o `AI_MODEL` na Vercel. Depois, portar a
+  UI do CV e do calendário que ficou pendente.
+
 ## Como usar este ficheiro
 
 1. Lê a secção **Estado verificado** e a entrada mais recente do registo.
@@ -48,9 +61,9 @@ Estes pontos foram verificados nesta data, nesta máquina. Podem mudar.
 ### Produção
 
 - URL: https://studyai-umber.vercel.app
-- Deploy de produção feito por CLI (`vercel --prod`), aliased para o domínio.
-- Código implantado: `21585a9` + correção do Pomodoro `1eb49ff` (confirmar no
-  dashboard da Vercel; o CLI mostra o deployment ID).
+- Código implantado: `a4f298b` (inclui `1eb49ff`, a correção do Pomodoro).
+- Deploy de produção: `dpl_HotYZzhpJZuuBLJAxaF5sU2XWva3`, estado `READY`,
+  aliased para o domínio.
 - `GET /api/status` devolveu:
 
 ```json
@@ -108,6 +121,8 @@ Estes pontos foram verificados nesta data, nesta máquina. Podem mudar.
 
 - `npm.cmd test`: **17/17** testes passaram.
 - `npm.cmd run build`: passou.
+- Landing em produção: HTTP 200, texto novo, botões “Iniciar sessão” e “Criar
+  conta” visíveis, **0 erros de consola**.
 - Smoke test de produção com conta real: **9/9** verificações, incluindo login,
   `/api/usage` Premium, “Sem limite” e uma resposta real da IA.
 - A resposta real veio com LaTeX em bruto (`\(ax + b = 0\)`, `\(x\)`); a app
@@ -244,6 +259,7 @@ _Nenhuma refutação registada até à data desta nota._
 ## Registo cronológico de commits relevantes
 
 ```text
+a4f298b Documentar handoff entre IAs e estado do projeto
 1eb49ff Corrigir Pomodoro para usar prazo real e sobreviver a separadores em pausa
 21585a9 Corrigir tipos do merge (ChatLine, TasksView, SummariesView, CareerView) e manter prompt atualizado
 87f16bd Integrar melhorias de chat, CV, calendario e Pomodoro; manter arquitetura auth-first
