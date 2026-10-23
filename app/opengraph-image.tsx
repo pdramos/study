@@ -33,7 +33,7 @@ export default function Image() {
               fontSize: 30,
             }}
           >
-            ✦
+            S
           </div>
           StudyAI
         </div>

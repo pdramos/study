@@ -49,6 +49,10 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getPlanLimits } from "@/lib/plans.mjs";
+import { cvHasContent, formatCvText } from "@/lib/cv.mjs";
+import { secondsUntil } from "@/lib/timer.mjs";
+import { accountStateFromCloud } from "@/lib/account-state.mjs";
+import { selectConversationContext } from "@/lib/study-prompt.mjs";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 type Task = {
@@ -60,6 +64,19 @@ type Task = {
   date?: string;
 };
 type ChatLine = { role: "user" | "assistant"; content: string };
+type CvProfile = {
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  link: string;
+  objective: string;
+  education: string;
+  experience: string;
+  projects: string;
+  skills: string;
+  languages: string;
+};
 type SavedState = {
   tasks: Task[];
   chats: Record<string, ChatLine[]>;
@@ -71,6 +88,7 @@ type SavedState = {
   year: string;
   subjects: string[];
   cv: string;
+  cvProfile?: CvProfile;
 };
 type User = { email: string; name: string };
 type RuntimeStatus = {
@@ -101,6 +119,19 @@ const dayKey = (date: Date) =>
     month: "2-digit",
     day: "2-digit",
   }).format(date);
+const emptyCvProfile: CvProfile = {
+  name: "",
+  email: "",
+  phone: "",
+  location: "",
+  link: "",
+  objective: "",
+  education: "",
+  experience: "",
+  projects: "",
+  skills: "",
+  languages: "",
+};
 const emptyState: SavedState = {
   tasks: [],
   chats: {},
@@ -112,6 +143,7 @@ const emptyState: SavedState = {
   year: "11.º ano",
   subjects: [],
   cv: "",
+  cvProfile: { ...emptyCvProfile },
 };
 function authMessage(message?: string) {
   const value = (message || "").toLowerCase();
@@ -310,19 +342,16 @@ export default function Home() {
   const [plan, setPlan] = useState<"free" | "premium">("free");
   const [chatSubject, setChatSubject] = useState("Geral");
   const [chatBusy, setChatBusy] = useState(false);
+  const [chatError, setChatError] = useState("");
   const [summaryBusy, setSummaryBusy] = useState(false);
   const [summaryText, setSummaryText] = useState("");
   const [summaryOutput, setSummaryOutput] = useState("");
   const [summarySubject, setSummarySubject] = useState("Geral");
   const [summaryYear, setSummaryYear] = useState("11.º ano");
   const [taskDraft, setTaskDraft] = useState("");
-  const [cvForm, setCvForm] = useState({
-    name: "",
-    email: "",
-    objective: "",
-    education: "",
-    skills: "",
-  });
+  const cvForm = { ...emptyCvProfile, ...appState.cvProfile };
+  const setCvForm = (profile: CvProfile) =>
+    setAppState((prev) => ({ ...prev, cvProfile: profile }));
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus>({
     aiCredentialsPresent: false,
     accountConfigured: false,
@@ -337,83 +366,76 @@ export default function Home() {
   const [canSync, setCanSync] = useState(false);
   const chatScroll = useRef<HTMLDivElement>(null);
   const supabase = useMemo(() => createClient(), []);
+  const activeAccountRef = useRef<string | null>(null);
+  const accountLoadRef = useRef(0);
 
   const notify = useCallback((message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 3000);
   }, []);
 
-  const hydrateAccount = useCallback(
+  const loadAccount = useCallback(
     async (current: SupabaseUser) => {
-      if (!supabase) return;
+      if (!supabase || activeAccountRef.current === current.id) return;
+      activeAccountRef.current = current.id;
+      const requestId = ++accountLoadRef.current;
       setLoaded(false);
+      setCanSync(false);
+      setSyncStatus("saving");
       setUser({
         email: current.email || "",
         name: current.user_metadata?.full_name || "Estudante",
       });
+      setAppState(
+        accountStateFromCloud({
+          empty: emptyState,
+          cloud: null,
+          profile: null,
+          metadata: current.user_metadata,
+        }) as SavedState,
+      );
       try {
-        const [{ data: profile }, stateResponse] = await Promise.all([
+        const [profileResult, stateResponse, usageResponse] = await Promise.all([
           supabase
             .from("profiles")
             .select("plan,subscription_status,full_name,school_year,subjects")
             .eq("id", current.id)
             .maybeSingle(),
           fetch("/api/state", { cache: "no-store" }),
+          fetch("/api/usage", { cache: "no-store" }),
         ]);
-        let savedState: { state?: Partial<SavedState> } = {};
-        if (stateResponse.ok) {
-          savedState = await stateResponse.json();
-          setCanSync(true);
-          setSyncStatus("saved");
-        } else {
-          setCanSync(false);
-          setSyncStatus("error");
-        }
-        const profileName =
-          profile?.full_name || current.user_metadata?.full_name || "Estudante";
-        const profileYear =
-          profile?.school_year ||
-          current.user_metadata?.school_year ||
-          "11.º ano";
-        if (stateResponse.ok) {
-          setAppState({
-            ...emptyState,
-            ...(savedState.state || {}),
-            name: profileName,
-            year: profileYear,
-            subjects: profile?.subjects?.length
-              ? profile.subjects
-              : savedState.state?.subjects || [],
-          });
-        } else {
-          setAppState({
-            ...emptyState,
-            name: profileName,
-            year: profileYear,
-            subjects: profile?.subjects?.length ? profile.subjects : [],
-          });
-        }
-        setSummaryYear(profileYear);
+        const cloud = stateResponse.ok
+          ? (await stateResponse.json()).state
+          : null;
+        if (requestId !== accountLoadRef.current) return;
+        const profile = profileResult.data;
+        const next = accountStateFromCloud({
+          empty: emptyState,
+          cloud,
+          profile,
+          metadata: current.user_metadata,
+        }) as SavedState;
+        setAppState(next);
+        setSummaryYear(next.year);
+        setCanSync(stateResponse.ok);
+        setSyncStatus(stateResponse.ok ? "saved" : "error");
         setPlan(
           profile?.plan === "premium" &&
-            ["active", "trialing"].includes(profile.subscription_status)
+            ["active", "trialing"].includes(profile.subscription_status || "")
             ? "premium"
             : "free",
         );
-
-        const usageResponse = await fetch("/api/usage", {
-          cache: "no-store",
-        });
         if (usageResponse.ok) {
           const usage = await usageResponse.json();
+          if (requestId !== accountLoadRef.current) return;
           setAiCount(usage.questions || 0);
           setSummaryCount(usage.summaries || 0);
           if (usage.plan) setPlan(usage.plan);
         }
       } catch {
-        setSyncStatus("error");
+        if (requestId === accountLoadRef.current) setSyncStatus("error");
       } finally {
-        setLoaded(true);
+        if (requestId === accountLoadRef.current) setLoaded(true);
       }
     },
     [supabase],
@@ -481,19 +503,23 @@ export default function Home() {
     setDark(theme);
     document.documentElement.dataset.theme = theme ? "dark" : "light";
     if (supabase) {
+      let active = true;
       supabase.auth
         .getUser()
-        .then(async ({ data }) => {
-          if (data.user) {
-            await hydrateAccount(data.user);
-          } else {
-            setLoaded(true);
-          }
+        .then(({ data }) => {
+          if (!active) return;
+          if (data.user) void loadAccount(data.user);
+          else setLoaded(true);
         })
-        .catch(() => setLoaded(true));
+        .catch(() => {
+          if (active) setLoaded(true);
+        });
       const { data: listener } = supabase.auth.onAuthStateChange(
-        (_event, session) => {
-          if (!session?.user) {
+        (event, session) => {
+          if (!active) return;
+          if (event === "SIGNED_OUT") {
+            accountLoadRef.current += 1;
+            activeAccountRef.current = null;
             setUser(null);
             setAppState(emptyState);
             localStorage.removeItem("studyai_state_v1");
@@ -502,18 +528,22 @@ export default function Home() {
             setPlan("free");
             setAiCount(0);
             setSummaryCount(0);
-          } else {
-            setUser({
-              email: session.user.email || "",
-              name: session.user.user_metadata?.full_name || "Estudante",
-            });
+            setChatError("");
+            setLoaded(true);
+          } else if (event === "SIGNED_IN" && session?.user) {
+            window.setTimeout(() => {
+              if (active) void loadAccount(session.user);
+            }, 0);
           }
         },
       );
-      return () => listener.subscription.unsubscribe();
+      return () => {
+        active = false;
+        listener.subscription.unsubscribe();
+      };
     }
     setLoaded(true);
-  }, [hydrateAccount, supabase]);
+  }, [loadAccount, supabase]);
 
   useEffect(() => {
     let active = true;
@@ -618,7 +648,7 @@ export default function Home() {
         return;
       }
       setAppState((prev) => ({ ...prev, name, year, subjects }));
-      await hydrateAccount(data.user);
+      await loadAccount(data.user);
       setView("overview");
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -629,7 +659,7 @@ export default function Home() {
         notify(authMessage(error?.message));
         return;
       }
-      await hydrateAccount(data.user);
+      await loadAccount(data.user);
       setView("overview");
     }
   }
@@ -739,18 +769,19 @@ export default function Home() {
     navigate("chat");
   }
 
-  async function sendMessage(text: string) {
+  async function sendMessage(text: string): Promise<boolean> {
     const prompt = text.trim();
-    if (!prompt || chatBusy) return;
+    if (!prompt || chatBusy) return false;
     if (!runtimeStatus.assistantConfigured) {
       notify(
         "O assistente ainda não tem as credenciais necessárias neste servidor.",
       );
-      return;
+      return false;
     }
     const key = chatSubject;
     const current = appState.chats[key] || [];
     const next = [...current, { role: "user" as const, content: prompt }];
+    setChatError("");
     setAppState((prev) => ({ ...prev, chats: { ...prev.chats, [key]: next } }));
     setChatBusy(true);
     try {
@@ -758,7 +789,7 @@ export default function Home() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          messages: next.slice(-12),
+          messages: selectConversationContext(next),
           year: appState.year,
           subject: key,
         }),
@@ -776,22 +807,16 @@ export default function Home() {
         },
       }));
       setAiCount((value) => value + 1);
+      return true;
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Erro inesperado.";
+      setChatError(message);
       setAppState((prev) => ({
         ...prev,
-        chats: {
-          ...prev.chats,
-          [key]: [
-            ...next,
-            {
-              role: "assistant",
-              content: `Não consegui responder agora. ${message}`,
-            },
-          ],
-        },
+        chats: { ...prev.chats, [key]: current },
       }));
+      return false;
     } finally {
       setChatBusy(false);
     }
@@ -872,20 +897,34 @@ export default function Home() {
     }));
   }
 
+  function removeTask(id: string) {
+    if (!confirm("Queres eliminar esta tarefa?")) return;
+    setAppState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.filter((task) => task.id !== id),
+    }));
+    notify("Tarefa eliminada.");
+  }
+
   function createCv() {
-    const cv = `${cvForm.name || appState.name}\n${cvForm.email}\n\nOBJETIVO\n${cvForm.objective || "Preenche o teu objetivo profissional."}\n\nFORMAÇÃO\n${cvForm.education || "Adiciona a tua formação."}\n\nCOMPETÊNCIAS\n${cvForm.skills || "Escreve competências que consigas demonstrar."}\n\nRascunho criado na StudyAI — revê todos os dados antes de enviares.`;
+    if (!cvHasContent(cvForm)) {
+      notify("Indica o teu nome e pelo menos uma secção de formação, projeto ou competências.");
+      return;
+    }
+    const cv = formatCvText(cvForm);
     setAppState((prev) => ({ ...prev, cv }));
-    notify("Rascunho de CV criado. Revê e edita antes de usar.");
+    notify("CV guardado. Revê todos os dados antes de o enviares.");
   }
 
   function downloadCv() {
-    if (!appState.cv) {
-      notify("Cria primeiro o teu rascunho de CV.");
+    const text = cvHasContent(cvForm) ? formatCvText(cvForm) : appState.cv;
+    if (!text) {
+      notify("Preenche o CV antes de o transferires.");
       return;
     }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
-      new Blob([appState.cv], { type: "text/plain;charset=utf-8" }),
+      new Blob([text], { type: "text/plain;charset=utf-8" }),
     );
     a.download = "CV-StudyAI.txt";
     a.click();
@@ -893,32 +932,12 @@ export default function Home() {
   }
 
   function printCv() {
-    if (!appState.cv) {
-      notify("Cria primeiro o teu rascunho de CV.");
+    const text = cvHasContent(cvForm) ? formatCvText(cvForm) : appState.cv;
+    if (!text) {
+      notify("Preenche o CV antes de o guardares em PDF.");
       return;
     }
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) {
-      notify(
-        "Permite a abertura da janela de impressão para guardar o CV em PDF.",
-      );
-      return;
-    }
-    const safeText = appState.cv.replace(
-      /[&<>"']/g,
-      (char) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[char] || char,
-    );
-    printWindow.document.write(
-      `<!doctype html><html lang="pt-PT"><head><title>CV · StudyAI</title><meta charset="utf-8"><style>body{font:15px Arial,sans-serif;color:#25243a;margin:48px auto;max-width:760px;line-height:1.7}h1{font-size:23px;color:#5546a3;border-bottom:2px solid #8270e8;padding-bottom:12px}pre{font:14px/1.8 Arial,sans-serif;white-space:pre-wrap}@media print{body{margin:22mm}}</style></head><body><h1>Curriculum Vitae</h1><pre>${safeText}</pre><script>window.onload=()=>window.print()</script></body></html>`,
-    );
-    printWindow.document.close();
+    window.print();
   }
 
   async function recoverPassword(email: string) {
@@ -1094,6 +1113,7 @@ export default function Home() {
             subject={chatSubject}
             setSubject={setChatSubject}
             busy={chatBusy}
+            error={chatError}
             remaining={remaining}
             send={sendMessage}
             scrollRef={chatScroll}
@@ -1136,6 +1156,7 @@ export default function Home() {
             setDraft={setTaskDraft}
             add={addTask}
             toggle={toggleTask}
+            remove={removeTask}
           />
         )}
         {view === "summaries" && (
@@ -1146,6 +1167,7 @@ export default function Home() {
             output={summaryOutput}
             generate={generateSummary}
             history={appState.summaries}
+            onSelectSummary={setSummaryOutput}
             subject={summarySubject}
             setSubject={setSummarySubject}
             year={summaryYear}
@@ -2298,6 +2320,7 @@ function ChatView({
   subject,
   setSubject,
   busy,
+  error,
   remaining,
   send,
   scrollRef,
@@ -2307,19 +2330,22 @@ function ChatView({
   subject: string;
   setSubject: (s: string) => void;
   busy: boolean;
+  error: string;
   remaining: number | null;
-  send: (text: string) => void;
+  send: (text: string) => Promise<boolean>;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   assistantReady: boolean;
 }) {
   const [draft, setDraft] = useState("");
   const lines = state.chats[subject] || [];
   const canAsk = assistantReady && (remaining === null || remaining > 0);
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.trim() || !canAsk) return;
-    send(draft);
-    setDraft("");
+    if (!draft.trim() || !canAsk || busy) return;
+    const message = draft;
+    if (await send(message)) {
+      setDraft((current) => (current === message ? "" : current));
+    }
   }
   return (
     <>
@@ -2364,7 +2390,13 @@ function ChatView({
             ))}
           </select>
         </div>
-        <div className="chat-messages" ref={scrollRef}>
+        <div
+          className="chat-messages"
+          ref={scrollRef}
+          role="log"
+          aria-label="Conversa com o assistente"
+          aria-live="polite"
+        >
           {lines.length === 0 && (
             <div className="empty">
               {assistantReady
@@ -2379,7 +2411,12 @@ function ChatView({
             >
               {line.content}
               <div className="bubble-meta">
-                {line.role === "assistant" ? "Assistente IA" : "Tu"} · agora
+                {line.demo
+                  ? "Exemplo de conversa"
+                  : line.role === "assistant"
+                    ? "Assistente IA"
+                    : "Tu"}{" "}
+                · agora
               </div>
             </div>
           ))}
@@ -2399,38 +2436,46 @@ function ChatView({
             </div>
           )}
           <div className="suggestions">
-            {[
-              "Explica-me este tema passo a passo.",
-              "Faz-me 3 perguntas para rever esta matéria.",
-              "Ajuda-me a criar um plano de estudo para esta semana.",
-            ].map((s) => (
-              <button key={s} disabled={!canAsk} onClick={() => send(s)}>
-                {s.includes("Explica")
-                  ? "Explica passo a passo"
-                  : s.includes("perguntas")
-                    ? "Faz-me perguntas"
-                    : "Plano de estudo"}
-              </button>
-            ))}
+            {lines.length === 0 && (
+              <>
+                {[
+                  ["Exemplo resolvido", "Resolve uma equação do 2.º grau passo a passo e confirma a solução."],
+                  ["Revisão guiada", "Faz-me 3 perguntas sobre a Revolução Francesa, uma de cada vez, e explica os meus erros."],
+                  ["Plano semanal", "Ajuda-me a organizar 5 sessões para estudar Matemática A esta semana. Pergunta primeiro a data do teste."],
+                ].map((s) => (
+                  <button
+                    key={s[0]}
+                    disabled={!assistantReady || busy}
+                    onClick={() => {
+                      void send(s[1]);
+                    }}
+                  >
+                    {s[0]}
+                  </button>
+                ))}
+              </>
+            )}
           </div>
+          {error && <p className="chat-error" role="alert">{error} Podes tentar novamente.</p>}
           <form className="composer" onSubmit={submit}>
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               disabled={!canAsk}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && !(e.nativeEvent as any)?.isComposing) {
                   e.preventDefault();
-                  submit(e);
+                  void submit(e);
                 }
               }}
               placeholder={
                 !assistantReady
-                  ? "Indisponível até configurar IA, conta online e limites"
+                  ? "Assistente indisponível: falta configurar a IA no servidor"
                   : remaining === 0
                     ? "Limite diário atingido. O Premium não tem limite."
                     : "Escreve a tua pergunta… (Enter para enviar)"
               }
+              maxLength={5000}
               aria-label="Escreve a tua pergunta"
             />
             <button

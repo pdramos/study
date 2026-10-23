@@ -4,6 +4,7 @@ import { getAiConfig } from "@/lib/ai";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlanLimits } from "@/lib/plans.mjs";
+import { buildStudySystemPrompt } from "@/lib/study-prompt.mjs";
 
 const schema = z
   .object({
@@ -134,21 +135,20 @@ export async function POST(request: Request) {
     const completion = await ai.client.chat.completions.create({
       model: ai.model,
       messages: [
-        {
-          role: "system",
-          content: `És a StudyAI, uma explicadora paciente para estudantes em Portugal. Responde sempre em português europeu. Aluno: ${year || "secundário"}; disciplina: ${subject || "geral"}. Ensina raciocínio passo a passo, faz perguntas orientadoras e evita dar apenas a resposta final. Não afirmes que exercícios gerados são exames oficiais. Não peças dados pessoais sensíveis.`,
-        },
+        { role: "system", content: buildStudySystemPrompt({ year, subject }) },
         ...messages,
       ],
-      max_tokens: 900,
+      max_completion_tokens: 2400,
     });
+    const answer = completion.choices[0]?.message?.content?.trim();
+    if (!answer) {
+      return NextResponse.json(
+        { error: "A IA não produziu uma resposta. Tenta reformular a pergunta." },
+        { status: 502 },
+      );
+    }
     return NextResponse.json(
-      {
-        answer:
-          completion.choices[0]?.message?.content ||
-          "Não consegui preparar uma resposta. Tenta reformular a pergunta.",
-        mode: "live",
-      },
+      { answer, mode: "live" },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
