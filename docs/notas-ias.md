@@ -385,6 +385,18 @@ _Se estes comandos derem outro resultado, a nota está desatualizada: atualiza-a
   mas não ficou guardado no repositório.
 - `npm.cmd test`: **24/24** testes passam (inclui o novo teste do prompt).
 - `npm.cmd run build`: passou.
+- Commit `7f4c8ed`, deploy de produção
+  `dpl_5JfBZiTyBFQoVeNkZJTHXeWVE5Zd`, alias
+  `https://studyai-umber.vercel.app`. `GET /api/status` continua a devolver
+  `model: openai/gpt-oss-120b`.
+- QA de produção com conta temporária confirmada (criada por admin API e
+  eliminada no fim): login pela UI, pergunta “Dá-me a fórmula da velocidade que
+  está no formulário de Física e Química A do 11.º ano.”, resposta:
+  `v = v₀ + a t`, com legenda para `v`, `v₀`, `a` e `t`. A resposta não
+  apresentou `v = Δs/Δt`; não tinha LaTeX nem Markdown; 0 erros de consola.
+- Limpeza: os dois utilizadores QA antigos (`qa.login+...` e
+  `qa.unconfirmed+...`) foram eliminados. Ficou apenas a conta real
+  `pedrolindovolluramos@gmail.com`.
 
 **O que mudei**
 - `lib/study-prompt.mjs`: nova secção **FIDELIDADE AO PEDIDO**, com a equação
@@ -397,11 +409,14 @@ _Se estes comandos derem outro resultado, a nota está desatualizada: atualiza-a
 
 **Opinião / plano**
 - A correção é feita no prompt; o modelo continua a ser `openai/gpt-oss-120b`.
-  Depois do deploy, repetir a pergunta exata em produção com uma conta de teste
-  confirmada e verificar se a resposta começa por `v = v0 + a t`.
-- Se o modelo voltar a ignorar a restrição, a solução seguinte é uma salvaguarda
-  determinística no servidor para pedidos que mencionem “formulário” e
-  “velocidade”, não aumentar o prompt indefinidamente.
+  O QA de produção confirmou a equação `v = v0 + a t` e a legenda, sem a
+  definição de velocidade média apresentada como fórmula do formulário.
+- Se o modelo voltar a ignorar a restrição noutras perguntas, a solução seguinte
+  é uma salvaguarda determinística no servidor para pedidos que mencionem
+  “formulário” e “velocidade”, não aumentar o prompt indefinidamente.
+- A resposta de QA tinha uma pequena imprecisão de concordância na legenda
+  (“v é a velocidade final (escalares)”). O conteúdo está correto, mas vale a
+  pena rever a redação se o objetivo for uma demonstração muito polida.
 
 **Riscos / dúvidas**
 - O prompt não contém o formulário completo; contém apenas a regra e a equação
