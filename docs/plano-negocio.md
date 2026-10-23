@@ -15,7 +15,7 @@ A **StudyAI** é uma plataforma de estudo com inteligência artificial para alun
 
 **Modelo:** freemium. Plano gratuito com limites diários; Premium a **4,99 €/mês** ou **39,99 €/ano** (preço em validação).
 
-**Estado:** produto funcional, publicado, com IA ativa e modo de demonstração sem registo.
+**Estado:** aplicação com modo de demonstração sem registo. As respostas de IA dependem de credenciais válidas no servidor; contas sincronizadas e pagamentos exigem configuração adicional.
 
 ---
 
@@ -34,8 +34,8 @@ A **StudyAI** é uma plataforma de estudo com inteligência artificial para alun
 
 | Módulo | O que faz | Estado |
 |---|---|---|
-| Assistente de IA | Explica passo a passo, faz perguntas orientadoras, admite quando não sabe | ✅ Ativo |
-| Resumos | Transforma apontamentos em ideia principal + conceitos-chave + perguntas de revisão | ✅ Ativo |
+| Assistente de IA | Procura explicar passo a passo e sinalizar incertezas; requer API configurada | 🔧 Condicional |
+| Resumos | Transforma apontamentos em ideia principal + conceitos-chave + perguntas de revisão; requer API | 🔧 Condicional |
 | Tarefas e calendário | Organiza prazos e testes num só calendário | ✅ Ativo |
 | Pomodoro | Sessões de foco de 25/5 min com estatísticas semanais | ✅ Ativo |
 | Construtor de CV | Primeiro currículo a partir de dados reais do aluno | ✅ Ativo |
@@ -150,7 +150,7 @@ A **StudyAI** é uma plataforma de estudo com inteligência artificial para alun
 
 ## 10. Roadmap
 
-**Agora** — IA ativa, demo sem registo, landing e página Sobre, SEO, deploy.
+**Agora** — demo sem registo, landing, página Sobre e SEO; ativar e validar a IA no alojamento.
 **3 meses** — Supabase em produção, contas reais, quotas por conta, painel de utilização.
 **6 meses** — Flashcards, quizzes e simuladores de exames nacionais.
 **12 meses** — Leitura de PDF/fotos de apontamentos, voz, planos de estudo gerados por IA.

@@ -48,6 +48,11 @@ import {
   Zap,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { cvHasContent, formatCvText } from "@/lib/cv.mjs";
+import { secondsUntil } from "@/lib/timer.mjs";
+import { accountStateFromCloud } from "@/lib/account-state.mjs";
+import { selectConversationContext } from "@/lib/study-prompt.mjs";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 type Task = {
   id: string;
@@ -57,7 +62,20 @@ type Task = {
   done: boolean;
   date?: string;
 };
-type ChatLine = { role: "user" | "assistant"; content: string };
+type ChatLine = { role: "user" | "assistant"; content: string; demo?: boolean };
+type CvProfile = {
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  link: string;
+  objective: string;
+  education: string;
+  experience: string;
+  projects: string;
+  skills: string;
+  languages: string;
+};
 type SavedState = {
   tasks: Task[];
   chats: Record<string, ChatLine[]>;
@@ -69,6 +87,7 @@ type SavedState = {
   year: string;
   subjects: string[];
   cv: string;
+  cvProfile?: CvProfile;
 };
 type User = { email: string; name: string; real: boolean };
 type RuntimeStatus = {
@@ -111,6 +130,10 @@ const emptyState: SavedState = {
   year: "11.º ano",
   subjects: [],
   cv: "",
+};
+const emptyCvProfile: CvProfile = {
+  name: "", email: "", phone: "", location: "", link: "", objective: "",
+  education: "", experience: "", projects: "", skills: "", languages: "",
 };
 const demoSubjects = [
   "Matemática A",
@@ -309,11 +332,13 @@ function createDemoState(): SavedState {
         {
           role: "user",
           content: "Não percebo como encontro o vértice de uma parábola.",
+          demo: true,
         },
         {
           role: "assistant",
           content:
             "Vamos por partes. Numa função quadrática y = ax² + bx + c, o vértice fica em x = −b / (2a). Primeiro, identifica a, b e c na tua expressão. Consegues dizer-me quais são?",
+          demo: true,
         },
       ],
     },
@@ -383,19 +408,15 @@ export default function Home() {
   const [plan, setPlan] = useState<"free" | "premium">("free");
   const [chatSubject, setChatSubject] = useState("Geral");
   const [chatBusy, setChatBusy] = useState(false);
+  const [chatError, setChatError] = useState("");
   const [summaryBusy, setSummaryBusy] = useState(false);
   const [summaryText, setSummaryText] = useState("");
   const [summaryOutput, setSummaryOutput] = useState("");
   const [summarySubject, setSummarySubject] = useState("Geral");
   const [summaryYear, setSummaryYear] = useState("11.º ano");
   const [taskDraft, setTaskDraft] = useState("");
-  const [cvForm, setCvForm] = useState({
-    name: "",
-    email: "",
-    objective: "",
-    education: "",
-    skills: "",
-  });
+  const cvForm = { ...emptyCvProfile, ...appState.cvProfile };
+  const setCvForm = (profile: CvProfile) => setAppState((prev) => ({ ...prev, cvProfile: profile }));
   const [billingBusy, setBillingBusy] = useState(false);
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus>({
     aiCredentialsPresent: false,
@@ -413,11 +434,51 @@ export default function Home() {
   const [canSync, setCanSync] = useState(false);
   const chatScroll = useRef<HTMLDivElement>(null);
   const supabase = useMemo(() => createClient(), []);
+  const activeAccountRef = useRef<string | null>(null);
+  const accountLoadRef = useRef(0);
 
   const notify = useCallback((message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 3000);
   }, []);
+
+  const loadAccount = useCallback(async (current: SupabaseUser) => {
+    if (!supabase || activeAccountRef.current === current.id) return;
+    activeAccountRef.current = current.id;
+    const requestId = ++accountLoadRef.current;
+    setLoaded(false);
+    localStorage.removeItem("studyai_demo_user");
+    setCanSync(false);
+    setSyncStatus("saving");
+    setAppState(accountStateFromCloud({ empty: emptyState, cloud: null, profile: null, metadata: current.user_metadata }) as SavedState);
+    setUser({ email: current.email || "", name: current.user_metadata?.full_name || "Estudante", real: true });
+    try {
+      const [profileResult, stateResponse, usageResponse] = await Promise.all([
+        supabase.from("profiles").select("plan,subscription_status,full_name,school_year,subjects").eq("id", current.id).maybeSingle(),
+        fetch("/api/state", { cache: "no-store" }),
+        fetch("/api/usage", { cache: "no-store" }),
+      ]);
+      const cloud = stateResponse.ok ? (await stateResponse.json()).state : null;
+      if (requestId !== accountLoadRef.current) return;
+      const profile = profileResult.data;
+      const next = accountStateFromCloud({ empty: emptyState, cloud, profile, metadata: current.user_metadata }) as SavedState;
+      setAppState(next);
+      setSummaryYear(next.year);
+      setCanSync(stateResponse.ok);
+      setSyncStatus(stateResponse.ok ? "saved" : "error");
+      setPlan(profile?.plan === "premium" && ["active", "trialing"].includes(profile.subscription_status || "") ? "premium" : "free");
+      if (usageResponse.ok) {
+        const usage = await usageResponse.json();
+        if (requestId !== accountLoadRef.current) return;
+        setAiCount(usage.questions || 0);
+        if (usage.plan) setPlan(usage.plan);
+      }
+    } catch {
+      if (requestId === accountLoadRef.current) setSyncStatus("error");
+    } finally {
+      if (requestId === accountLoadRef.current) setLoaded(true);
+    }
+  }, [supabase]);
 
   useEffect(() => {
     const raw = localStorage.getItem("studyai_state_v1");
@@ -487,96 +548,35 @@ export default function Home() {
       } catch {}
     }
     if (supabase) {
-      supabase.auth.getUser().then(async ({ data }) => {
-        const current = data.user;
-        if (current) {
-          setUser({
-            email: current.email || "",
-            name: current.user_metadata?.full_name || "Estudante",
-            real: true,
-          });
-          const [{ data: profile }, stateResponse] = await Promise.all([
-            supabase
-              .from("profiles")
-              .select("plan,subscription_status,full_name,school_year,subjects")
-              .eq("id", current.id)
-              .maybeSingle(),
-            fetch("/api/state", { cache: "no-store" }),
-          ]);
-          let savedState: { state?: Partial<SavedState> } = {};
-          if (stateResponse.ok) {
-            savedState = await stateResponse.json();
-            setCanSync(true);
-            setSyncStatus("saved");
-          } else {
-            setSyncStatus("error");
-          }
-          const profileName =
-            profile?.full_name ||
-            current.user_metadata?.full_name ||
-            "Estudante";
-          const profileYear =
-            profile?.school_year ||
-            current.user_metadata?.school_year ||
-            "11.º ano";
-          if (stateResponse.ok)
-            setAppState({
-              ...emptyState,
-              ...(savedState.state || {}),
-              name: profileName,
-              year: profileYear,
-              subjects: profile?.subjects?.length
-                ? profile.subjects
-                : savedState.state?.subjects || [],
-            });
-          else
-            setAppState((prev) => ({
-              ...prev,
-              name: profileName,
-              year: profileYear,
-              subjects: profile?.subjects?.length
-                ? profile.subjects
-                : prev.subjects,
-            }));
-          if (
-            profile?.plan === "premium" &&
-            ["active", "trialing"].includes(profile.subscription_status)
-          )
-            setPlan("premium");
-          setSummaryYear(
-            profile?.school_year ||
-              current.user_metadata?.school_year ||
-              "11.º ano",
-          );
-          const usageResponse = await fetch("/api/usage");
-          if (usageResponse.ok) {
-            const usage = await usageResponse.json();
-            setAiCount(usage.questions || 0);
-            if (usage.plan) setPlan(usage.plan);
-          }
-        } else {
-          localStorage.removeItem("studyai_demo_user");
+      let active = true;
+      supabase.auth.getUser().then(({ data }) => {
+        if (!active) return;
+        if (data.user) void loadAccount(data.user);
+        else if (!activeAccountRef.current) {
+          if (demo) { try { setUser({ ...JSON.parse(demo), real: false }); } catch {} }
+          setLoaded(true);
         }
-        setLoaded(true);
-      });
+      }).catch(() => { if (active) setLoaded(true); });
       const { data: listener } = supabase.auth.onAuthStateChange(
-        (_event, session) => {
-          if (!session?.user) {
+        (event, session) => {
+          if (!active) return;
+          if (event === "SIGNED_OUT") {
+            accountLoadRef.current += 1;
+            activeAccountRef.current = null;
             setUser(null);
+            setAppState(emptyState);
             setCanSync(false);
             setSyncStatus("local");
-          } else
-            setUser({
-              email: session.user.email || "",
-              name: session.user.user_metadata?.full_name || "Estudante",
-              real: true,
-            });
+            setLoaded(true);
+          } else if (event === "SIGNED_IN" && session?.user) {
+            window.setTimeout(() => { if (active) void loadAccount(session.user); }, 0);
+          }
         },
       );
-      return () => listener.subscription.unsubscribe();
+      return () => { active = false; listener.subscription.unsubscribe(); };
     }
     setLoaded(true);
-  }, [supabase]);
+  }, [supabase, loadAccount]);
 
   useEffect(() => {
     let active = true;
@@ -677,8 +677,7 @@ export default function Home() {
         notify("Conta criada. Confirma o email para concluir o registo.");
         return;
       }
-      setUser({ email, name, real: true });
-      setAppState((prev) => ({ ...prev, name, year, subjects }));
+      void loadAccount(data.session.user);
       setView("overview");
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -689,11 +688,7 @@ export default function Home() {
         notify(error?.message || "Não foi possível iniciar sessão.");
         return;
       }
-      setUser({
-        email,
-        name: data.user.user_metadata?.full_name || name,
-        real: true,
-      });
+      void loadAccount(data.user);
       setView("overview");
     }
   }
@@ -802,18 +797,19 @@ export default function Home() {
     navigate("chat");
   }
 
-  async function sendMessage(text: string) {
+  async function sendMessage(text: string): Promise<boolean> {
     const prompt = text.trim();
-    if (!prompt || chatBusy) return;
+    if (!prompt || chatBusy) return false;
     if (!runtimeStatus.assistantConfigured) {
       notify(
         "O assistente ainda não tem as credenciais necessárias neste servidor.",
       );
-      return;
+      return false;
     }
     const key = chatSubject;
-    const current = appState.chats[key] || [];
+    const current = (appState.chats[key] || []).filter((line) => !line.demo);
     const next = [...current, { role: "user" as const, content: prompt }];
+    setChatError("");
     setAppState((prev) => ({ ...prev, chats: { ...prev.chats, [key]: next } }));
     setChatBusy(true);
     try {
@@ -821,7 +817,7 @@ export default function Home() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          messages: next.slice(-12),
+          messages: selectConversationContext(next),
           year: appState.year,
           subject: key,
         }),
@@ -837,22 +833,13 @@ export default function Home() {
         },
       }));
       setAiCount((value) => value + 1);
+      return true;
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Erro inesperado.";
-      setAppState((prev) => ({
-        ...prev,
-        chats: {
-          ...prev.chats,
-          [key]: [
-            ...next,
-            {
-              role: "assistant",
-              content: `Não consegui responder agora. ${message}`,
-            },
-          ],
-        },
-      }));
+      setChatError(message);
+      setAppState((prev) => ({ ...prev, chats: { ...prev.chats, [key]: current } }));
+      return false;
     } finally {
       setChatBusy(false);
     }
@@ -930,6 +917,12 @@ export default function Home() {
     }));
   }
 
+  function removeTask(id: string) {
+    if (!confirm("Queres eliminar esta tarefa?")) return;
+    setAppState((prev) => ({ ...prev, tasks: prev.tasks.filter((task) => task.id !== id) }));
+    notify("Tarefa eliminada.");
+  }
+
   async function checkout(interval: "monthly" | "yearly") {
     if (!user?.real) {
       notify("Inicia sessão numa conta configurada para continuar.");
@@ -969,19 +962,24 @@ export default function Home() {
   }
 
   function createCv() {
-    const cv = `${cvForm.name || appState.name}\n${cvForm.email}\n\nOBJETIVO\n${cvForm.objective || "Preenche o teu objetivo profissional."}\n\nFORMAÇÃO\n${cvForm.education || "Adiciona a tua formação."}\n\nCOMPETÊNCIAS\n${cvForm.skills || "Escreve competências que consigas demonstrar."}\n\nRascunho criado na StudyAI — revê todos os dados antes de enviares.`;
+    if (!cvHasContent(cvForm)) {
+      notify("Indica o teu nome e pelo menos uma secção de formação, projeto ou competências.");
+      return;
+    }
+    const cv = formatCvText(cvForm);
     setAppState((prev) => ({ ...prev, cv }));
-    notify("Rascunho de CV criado. Revê e edita antes de usar.");
+    notify("CV guardado. Revê todos os dados antes de o enviares.");
   }
 
   function downloadCv() {
-    if (!appState.cv) {
-      notify("Cria primeiro o teu rascunho de CV.");
+    const text = cvHasContent(cvForm) ? formatCvText(cvForm) : appState.cv;
+    if (!text) {
+      notify("Preenche o CV antes de o transferires.");
       return;
     }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
-      new Blob([appState.cv], { type: "text/plain;charset=utf-8" }),
+      new Blob([text], { type: "text/plain;charset=utf-8" }),
     );
     a.download = "CV-StudyAI.txt";
     a.click();
@@ -989,32 +987,11 @@ export default function Home() {
   }
 
   function printCv() {
-    if (!appState.cv) {
-      notify("Cria primeiro o teu rascunho de CV.");
+    if (!cvHasContent(cvForm) && !appState.cv) {
+      notify("Preenche o CV antes de o guardares em PDF.");
       return;
     }
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) {
-      notify(
-        "Permite a abertura da janela de impressão para guardar o CV em PDF.",
-      );
-      return;
-    }
-    const safeText = appState.cv.replace(
-      /[&<>"']/g,
-      (char) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[char] || char,
-    );
-    printWindow.document.write(
-      `<!doctype html><html lang="pt-PT"><head><title>CV · StudyAI</title><meta charset="utf-8"><style>body{font:15px Arial,sans-serif;color:#25243a;margin:48px auto;max-width:760px;line-height:1.7}h1{font-size:23px;color:#5546a3;border-bottom:2px solid #8270e8;padding-bottom:12px}pre{font:14px/1.8 Arial,sans-serif;white-space:pre-wrap}@media print{body{margin:22mm}}</style></head><body><h1>Curriculum Vitae</h1><pre>${safeText}</pre><script>window.onload=()=>window.print()</script></body></html>`,
-    );
-    printWindow.document.close();
+    window.print();
   }
 
   async function recoverPassword(email: string) {
@@ -1056,6 +1033,7 @@ export default function Home() {
         onDemo={enterDemo}
         onRecover={recoverPassword}
         hasSupabase={Boolean(supabase)}
+        assistantReady={runtimeStatus.assistantConfigured}
       />
     );
 
@@ -1197,7 +1175,9 @@ export default function Home() {
             subject={chatSubject}
             setSubject={setChatSubject}
             busy={chatBusy}
+            error={chatError}
             remaining={remaining}
+            demoMode={!user.real}
             send={sendMessage}
             scrollRef={chatScroll}
             assistantReady={runtimeStatus.assistantConfigured}
@@ -1239,6 +1219,7 @@ export default function Home() {
             setDraft={setTaskDraft}
             add={addTask}
             toggle={toggleTask}
+            remove={removeTask}
           />
         )}
         {view === "summaries" && (
@@ -1249,6 +1230,7 @@ export default function Home() {
             output={summaryOutput}
             generate={generateSummary}
             history={appState.summaries}
+            onSelectSummary={setSummaryOutput}
             subject={summarySubject}
             setSubject={setSummarySubject}
             year={summaryYear}
@@ -1452,6 +1434,7 @@ function AuthOrLanding({
   onDemo,
   onRecover,
   hasSupabase,
+  assistantReady,
 }: {
   authView: "login" | "signup";
   setAuthView: (view: "login" | "signup") => void;
@@ -1459,6 +1442,7 @@ function AuthOrLanding({
   onDemo: () => void;
   onRecover: (email: string) => void;
   hasSupabase: boolean;
+  assistantReady: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -1473,8 +1457,8 @@ function AuthOrLanding({
             <h1>Explora o espaço de estudo.</h1>
             <p>
               Esta versão não tem contas online configuradas. Podes testar o
-              assistente, a organização e o Pomodoro; os dados ficam apenas
-              neste dispositivo. A IA tem um limite diário por visitante.
+              organização e o Pomodoro; os dados ficam apenas
+              neste dispositivo. {assistantReady ? "Se usares a IA, aplica-se um limite diário." : "A IA pode ser ativada pelo responsável do site."}
             </p>
           </div>
           <div className="small-note" style={{ color: "#c4bfd9" }}>
@@ -1498,9 +1482,7 @@ function AuthOrLanding({
               uma conta.
             </p>
             <div className="notice">
-              A IA está disponível com um limite diário por visitante. A
-              sincronização entre dispositivos e as subscrições ainda não estão
-              ativas.
+              {assistantReady ? "A IA está configurada com um limite diário por visitante." : "A IA ainda não está configurada neste servidor."} A sincronização entre dispositivos e as subscrições ainda não estão ativas.
             </div>
             <button type="button" className="primary" onClick={onDemo}>
               Entrar na demonstração local <ArrowRight size={14} />
@@ -1936,9 +1918,9 @@ function AuthOrLanding({
           <div className="privacy-item">
             <Target />
             <div>
-              <b>Sem respostas inventadas</b>
+              <b>Aprender com espírito crítico</b>
               <small>
-                A IA admite quando não sabe. Revê sempre com os teus materiais.
+                A IA é instruída a admitir dúvidas. Confirma os factos com os teus materiais.
               </small>
             </div>
           </div>
@@ -2348,7 +2330,9 @@ function ChatView({
   subject,
   setSubject,
   busy,
+  error,
   remaining,
+  demoMode,
   send,
   scrollRef,
   assistantReady,
@@ -2357,18 +2341,20 @@ function ChatView({
   subject: string;
   setSubject: (s: string) => void;
   busy: boolean;
+  error: string;
   remaining: number;
-  send: (text: string) => void;
+  demoMode: boolean;
+  send: (text: string) => Promise<boolean>;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   assistantReady: boolean;
 }) {
   const [draft, setDraft] = useState("");
   const lines = state.chats[subject] || [];
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.trim()) return;
-    send(draft);
-    setDraft("");
+    if (!draft.trim() || busy) return;
+    const message = draft;
+    if (await send(message)) setDraft((current) => current === message ? "" : current);
   }
   return (
     <>
@@ -2382,7 +2368,7 @@ function ChatView({
         </div>
         {assistantReady && (
           <span className="quota">
-            <Zap size={12} /> {remaining} perguntas hoje
+            <Zap size={12} /> {demoMode ? "Demonstração · uso limitado" : `${remaining} perguntas hoje`}
           </span>
         )}
       </div>
@@ -2412,7 +2398,7 @@ function ChatView({
             ))}
           </select>
         </div>
-        <div className="chat-messages" ref={scrollRef}>
+        <div className="chat-messages" ref={scrollRef} role="log" aria-label="Conversa com o assistente" aria-live="polite">
           {lines.length === 0 && (
             <div className="empty">
               {assistantReady
@@ -2427,7 +2413,7 @@ function ChatView({
             >
               {line.content}
               <div className="bubble-meta">
-                {line.role === "assistant" ? "Assistente IA" : "Tu"} · agora
+                {line.demo ? "Exemplo de conversa" : line.role === "assistant" ? "Assistente IA" : "Tu"}
               </div>
             </div>
           ))}
@@ -2440,40 +2426,38 @@ function ChatView({
           )}
         </div>
         <div className="chat-compose">
-          <div className="suggestions">
+          {lines.length === 0 && <div className="suggestions">
             {[
-              "Explica-me este tema passo a passo.",
-              "Faz-me 3 perguntas para rever esta matéria.",
-              "Ajuda-me a criar um plano de estudo para esta semana.",
+              ["Exemplo resolvido", "Resolve uma equação do 2.º grau passo a passo e confirma a solução."],
+              ["Revisão guiada", "Faz-me 3 perguntas sobre a Revolução Francesa, uma de cada vez, e explica os meus erros."],
+              ["Plano semanal", "Ajuda-me a organizar 5 sessões para estudar Matemática A esta semana. Pergunta primeiro a data do teste."],
             ].map((s) => (
               <button
-                key={s}
-                disabled={!assistantReady}
-                onClick={() => send(s)}
+                key={s[0]}
+                disabled={!assistantReady || busy}
+                onClick={() => { void send(s[1]); }}
               >
-                {s.includes("Explica")
-                  ? "Explica passo a passo"
-                  : s.includes("perguntas")
-                    ? "Faz-me perguntas"
-                    : "Plano de estudo"}
+                {s[0]}
               </button>
             ))}
-          </div>
+          </div>}
+          {error && <p className="chat-error" role="alert">{error} Podes tentar novamente.</p>}
           <form className="composer" onSubmit={submit}>
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               disabled={!assistantReady}
+              maxLength={5000}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  submit(e);
+                  void submit(e);
                 }
               }}
               placeholder={
                 assistantReady
                   ? "Escreve a tua pergunta… (Enter para enviar)"
-                  : "Indisponível até configurar IA, conta online e limites"
+                  : "Assistente indisponível: falta configurar a IA no servidor"
               }
               aria-label="Escreve a tua pergunta"
             />
@@ -2569,6 +2553,7 @@ function CalendarView({
   const [form, setForm] = useState(false);
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const days = useMemo(() => {
     const now = new Date();
     const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
@@ -2588,6 +2573,7 @@ function CalendarView({
       entries.push({ n: 0, key: `f${entries.length}` });
     return { month, entries };
   }, [offset]);
+  const datedTasks = state.tasks.filter((task) => !task.done && (!selectedDate || task.date === selectedDate));
   return (
     <>
       <div className="view-head">
@@ -2598,7 +2584,7 @@ function CalendarView({
             Um olhar tranquilo à tua semana e ao que aí vem.
           </p>
         </div>
-        <button className="primary" onClick={() => setForm(!form)}>
+        <button className="primary" onClick={() => { if (!form && selectedDate) setDue(selectedDate); setForm(!form); }}>
           {form ? "Fechar" : "+"} Novo evento
         </button>
       </div>
@@ -2639,7 +2625,7 @@ function CalendarView({
       )}
       <section className="panel calendar-panel">
         <div className="calendar-controls">
-          <button className="icon-btn" onClick={() => setOffset((o) => o - 1)}>
+          <button className="icon-btn" onClick={() => { setOffset((o) => o - 1); setSelectedDate(null); }} aria-label="Mês anterior">
             <ChevronLeft />
           </button>
           <strong>
@@ -2648,10 +2634,10 @@ function CalendarView({
               year: "numeric",
             })}
           </strong>
-          <button className="icon-btn" onClick={() => setOffset((o) => o + 1)}>
+          <button className="icon-btn" onClick={() => { setOffset((o) => o + 1); setSelectedDate(null); }} aria-label="Mês seguinte">
             <ChevronRight />
           </button>
-          <button className="secondary" onClick={() => setOffset(0)}>
+          <button className="secondary" onClick={() => { setOffset(0); setSelectedDate(null); }}>
             Hoje
           </button>
         </div>
@@ -2661,31 +2647,24 @@ function CalendarView({
           ))}
         </div>
         <div className="calendar-grid">
-          {days.entries.map((day) => (
-            <div
-              className={`calendar-day ${!day.n ? "muted" : ""} ${day.n === new Date().getDate() && offset === 0 ? "today" : ""}`}
-              key={day.key}
-            >
-              {day.n || ""}
-              {day.n > 0 &&
-                state.tasks.some(
-                  (t) =>
-                    t.date ===
-                    `${days.month.getFullYear()}-${String(days.month.getMonth() + 1).padStart(2, "0")}-${String(day.n).padStart(2, "0")}`,
-                ) && <i className="event-dot" />}
-            </div>
-          ))}
+          {days.entries.map((day) => {
+            if (!day.n) return <span className="calendar-day muted" key={day.key} aria-hidden="true" />;
+            const date = `${days.month.getFullYear()}-${String(days.month.getMonth() + 1).padStart(2, "0")}-${String(day.n).padStart(2, "0")}`;
+            return <button type="button" className={`calendar-day ${date === dayKey(new Date()) ? "today" : ""} ${selectedDate === date ? "selected" : ""}`} key={day.key} onClick={() => setSelectedDate(selectedDate === date ? null : date)} aria-label={`${day.n} de ${days.month.toLocaleDateString("pt-PT", { month: "long" })}: ver tarefas`} aria-pressed={selectedDate === date}>
+              {day.n}{state.tasks.some((task) => task.date === date) && <i className="event-dot" />}
+            </button>;
+          })}
         </div>
       </section>
       <div className="section-head">
-        <h2>Próximos prazos</h2>
+        <h2>{selectedDate ? `Prazos de ${selectedDate.split("-").reverse().join("/")}` : "Próximos prazos"}</h2>
         <span className="subtle">
-          {state.tasks.filter((task) => !task.done).length} tarefas
+          {datedTasks.length} tarefas{selectedDate && <button className="calendar-clear" onClick={() => setSelectedDate(null)}>Ver todos</button>}
         </span>
       </div>
       <section className="panel">
-        {state.tasks.filter((task) => !task.done).length ? (
-          orderedTasks(state.tasks.filter((task) => !task.done)).map((task) => (
+        {datedTasks.length ? (
+          orderedTasks(datedTasks).map((task) => (
             <div key={task.id} className="task-full calendar-task">
               <div className="agenda-line" />
               <div className="task-content">
@@ -2700,7 +2679,7 @@ function CalendarView({
           ))
         ) : (
           <div className="empty">
-            Ainda não há prazos. Cria um evento para começares.
+            {selectedDate ? "Não há prazos neste dia. Podes criar um evento para esta data." : "Ainda não há prazos. Cria um evento para começares."}
           </div>
         )}
       </section>
@@ -2714,12 +2693,14 @@ function TasksView({
   setDraft,
   add,
   toggle,
+  remove,
 }: {
   tasks: Task[];
   draft: string;
   setDraft: (v: string) => void;
   add: (date?: string) => void;
   toggle: (id: string) => void;
+  remove: (id: string) => void;
 }) {
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
   const [dueDate, setDueDate] = useState("");
@@ -2824,6 +2805,7 @@ function TasksView({
                 <Clock3 />
                 {dueLabel(task)}
               </span>
+              <button className="task-remove" onClick={() => remove(task.id)} aria-label={`Eliminar tarefa: ${task.title}`} title="Eliminar tarefa"><X size={16} /></button>
             </div>
           ))
         ) : (
@@ -2845,6 +2827,7 @@ function SummariesView({
   output,
   generate,
   history,
+  onSelectSummary,
   subject,
   setSubject,
   year,
@@ -2858,6 +2841,7 @@ function SummariesView({
   output: string;
   generate: () => void;
   history: string[];
+  onSelectSummary: (summary: string) => void;
   subject: string;
   setSubject: (v: string) => void;
   year: string;
@@ -2982,11 +2966,11 @@ function SummariesView({
           {history.length > 0 && (
             <div className="history">
               <h4>Resumos recentes</h4>
-              {history.slice(0, 3).map((s, i) => (
-                <div key={i}>
+              {history.slice(0, 5).map((s, i) => (
+                <button className="history-item" key={i} onClick={() => onSelectSummary(s)}>
                   <FileText size={13} />
-                  <span>Resumo {history.length - i}</span>
-                </div>
+                  <span>{s.split("\n").find((line) => line.trim())?.slice(0, 64) || `Resumo ${history.length - i}`}</span>
+                </button>
               ))}
             </div>
           )}
@@ -3005,28 +2989,25 @@ function CareerView({
   download,
   print,
 }: {
-  form: {
-    name: string;
-    email: string;
-    objective: string;
-    education: string;
-    skills: string;
-  };
-  setForm: (v: {
-    name: string;
-    email: string;
-    objective: string;
-    education: string;
-    skills: string;
-  }) => void;
+  form: CvProfile;
+  setForm: (v: CvProfile) => void;
   cv: string;
   setCv: (v: string) => void;
   create: () => void;
   download: () => void;
   print: () => void;
 }) {
-  const update = (k: keyof typeof form, v: string) =>
-    setForm({ ...form, [k]: v });
+  const update = (k: keyof CvProfile, v: string) => setForm({ ...form, [k]: v });
+  const structured = cvHasContent(form);
+  const contact = [form.location, form.phone, form.email, form.link].map((v) => v.trim()).filter(Boolean);
+  const sections: { title: string; value: string; bullets?: boolean }[] = [
+    { title: "Perfil", value: form.objective },
+    { title: "Formação", value: form.education, bullets: true },
+    { title: "Experiência", value: form.experience, bullets: true },
+    { title: "Projetos e atividades", value: form.projects, bullets: true },
+    { title: "Competências", value: form.skills, bullets: true },
+    { title: "Idiomas", value: form.languages, bullets: true },
+  ];
   return (
     <>
       <div className="view-head">
@@ -3034,99 +3015,118 @@ function CareerView({
           <div className="eyebrow">Preparar</div>
           <h1 className="view-title">Currículo</h1>
           <p className="view-desc">
-            Cria um primeiro rascunho com as tuas próprias informações. Este
-            construtor não usa IA.
+            Faz um CV claro, mesmo sem experiência profissional. O documento usa apenas os dados que escreveres.
           </p>
         </div>
       </div>
       <div className="career-grid">
         <section className="panel">
           <div className="panel-title">
-            <h3>Construtor de CV</h3>
+            <h3>Os teus dados</h3>
             <span className="draft-status">RASCUNHO</span>
           </div>
           <div className="field">
-            <label>Nome</label>
+            <label htmlFor="cv-name">Nome completo</label>
             <input
+              id="cv-name"
               className="input"
               value={form.name}
               onChange={(e) => update("name", e.target.value)}
               placeholder="O teu nome"
+              maxLength={100}
             />
           </div>
-          <div className="field">
-            <label>Email de contacto</label>
-            <input
-              className="input"
-              value={form.email}
-              onChange={(e) => update("email", e.target.value)}
-              placeholder="tu@exemplo.pt"
-            />
+          <div className="cv-field-pair">
+            <div className="field"><label htmlFor="cv-email">Email</label><input id="cv-email" className="input" type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="tu@exemplo.pt" maxLength={120} /></div>
+            <div className="field"><label htmlFor="cv-phone">Telemóvel (opcional)</label><input id="cv-phone" className="input" type="tel" value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="9xx xxx xxx" maxLength={30} /></div>
+          </div>
+          <div className="cv-field-pair">
+            <div className="field"><label htmlFor="cv-location">Localidade</label><input id="cv-location" className="input" value={form.location} onChange={(e) => update("location", e.target.value)} placeholder="Ex.: Porto" maxLength={80} /></div>
+            <div className="field"><label htmlFor="cv-link">Portefólio ou LinkedIn (opcional)</label><input id="cv-link" className="input" value={form.link} onChange={(e) => update("link", e.target.value)} placeholder="Endereço do perfil" maxLength={180} /></div>
           </div>
           <div className="field">
-            <label>Objetivo ou área de interesse</label>
+            <label htmlFor="cv-objective">Perfil e objetivo</label>
             <textarea
+              id="cv-objective"
               className="input"
               value={form.objective}
               onChange={(e) => update("objective", e.target.value)}
-              placeholder="Que tipo de oportunidade procuras?"
+              placeholder="Que oportunidade procuras e o que gostarias de aprender?"
+              maxLength={500}
             />
           </div>
           <div className="field">
-            <label>Formação</label>
+            <label htmlFor="cv-education">Formação</label>
             <textarea
+              id="cv-education"
               className="input"
               value={form.education}
               onChange={(e) => update("education", e.target.value)}
-              placeholder="Escola, ano, cursos ou formação que concluíste…"
+              placeholder="Ano, escola, curso ou formação concluída. Uma entrada por linha."
+              maxLength={1200}
             />
           </div>
           <div className="field">
-            <label>Competências que consegues demonstrar</label>
+            <label htmlFor="cv-experience">Experiência (opcional)</label>
+            <textarea id="cv-experience" className="input" value={form.experience} onChange={(e) => update("experience", e.target.value)} placeholder="Trabalho, estágio ou voluntariado que realizaste. Se não tens, deixa vazio." maxLength={1200} />
+          </div>
+          <div className="field">
+            <label htmlFor="cv-projects">Projetos e atividades</label>
+            <textarea id="cv-projects" className="input" value={form.projects} onChange={(e) => update("projects", e.target.value)} placeholder="Clubes, trabalhos ou atividades concretas em que participaste. Uma por linha." maxLength={1200} />
+          </div>
+          <div className="field">
+            <label htmlFor="cv-skills">Competências</label>
             <textarea
+              id="cv-skills"
               className="input"
               value={form.skills}
               onChange={(e) => update("skills", e.target.value)}
-              placeholder="Ex.: trabalho em equipa, Excel…"
+              placeholder="Ferramentas e competências que consegues demonstrar. Uma por linha."
+              maxLength={800}
             />
           </div>
+          <div className="field"><label htmlFor="cv-languages">Idiomas (opcional)</label><textarea id="cv-languages" className="input" value={form.languages} onChange={(e) => update("languages", e.target.value)} placeholder="Ex.: Inglês — B2 (apenas se souberes o nível)" maxLength={400} /></div>
           <div className="notice">
-            Confirma cada detalhe. Este construtor organiza apenas o que
-            escreveres — não cria experiências, competências ou qualificações
-            fictícias.
+            A pré-visualização atualiza enquanto escreves. Inclui apenas informação verdadeira e confirma a sincronização antes de mudares de dispositivo.
           </div>
           <button className="primary" onClick={create}>
-            <WandSparkles size={14} /> Criar rascunho
+            <Check size={14} /> Guardar versão de texto
           </button>
         </section>
         <section className="panel cv-preview">
           <div className="panel-title">
-            <h3>Pré-visualização</h3>
+            <h3>Pré-visualização em direto</h3>
             <div className="cv-actions">
               <button className="secondary" onClick={download}>
-                <FileText size={13} /> .txt
+                <FileText size={13} /> Transferir .txt
               </button>
               <button className="secondary" onClick={print}>
                 <FileText size={13} /> Guardar como PDF
               </button>
             </div>
           </div>
-          {cv ? (
-            <textarea
-              aria-label="Editar CV"
-              className="input cv-edit"
-              value={cv}
-              onChange={(e) => setCv(e.target.value)}
-            />
+          {structured ? (
+            <article className="cv-sheet" aria-label="Pré-visualização do currículo">
+              <div className="cv-sheet-head"><span>Curriculum Vitae</span><h2>{form.name.trim()}</h2>{contact.length > 0 && <p>{contact.join(" · ")}</p>}</div>
+              {sections.filter((section) => section.value.trim()).map((section) => (
+                <section className="cv-sheet-section" key={section.title}>
+                  <h3>{section.title}</h3>
+                  {section.bullets ? <ul>{section.value.split(/[\n;]/).map((v) => v.trim().replace(/^[•*-]\s*/, "")).filter(Boolean).map((v, i) => <li key={`${section.title}-${i}`}>{v}</li>)}</ul> : <p>{section.value.trim()}</p>}
+                </section>
+              ))}
+            </article>
+          ) : cv ? (
+            <div className="cv-sheet cv-legacy"><h2>Rascunho anterior</h2><pre>{cv}</pre></div>
           ) : (
             <div className="cv-empty">
               <div>
                 <BriefcaseBusiness />
               </div>
               <b>O teu CV vai aparecer aqui</b>
-              <small>Preenche os campos e cria o primeiro rascunho.</small>
+              <small>Escreve o teu nome e pelo menos uma secção com conteúdo real.</small>
             </div>
           )}
+          {cv && !structured && <details className="cv-old-edit"><summary>Editar o rascunho anterior</summary><textarea aria-label="Editar rascunho anterior" className="input cv-edit" value={cv} onChange={(e) => setCv(e.target.value)} /></details>}
           <div className="coming-soon">
             <Sparkles size={14} /> Modelos, cartas de motivação e entrevistas
             estão planeados para a Fase 2.
@@ -3364,27 +3364,53 @@ function PomodoroView({
   const [running, setRunning] = useState(false);
   const [seconds, setSeconds] = useState(25 * 60);
   const [kind, setKind] = useState<"focus" | "break">("focus");
+  const deadlineRef = useRef<number | null>(null);
+  const finishedRef = useRef(false);
+  const completeRef = useRef(onComplete);
+  completeRef.current = onComplete;
   useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(
-      () =>
-        setSeconds((s) => {
-          if (s <= 1) {
-            clearInterval(timer);
-            setRunning(false);
-            if (kind === "focus") onComplete();
-            setKind((k) => (k === "focus" ? "break" : "focus"));
-            return kind === "focus" ? 5 * 60 : 25 * 60;
-          }
-          return s - 1;
-        }),
-      1000,
-    );
-    return () => clearInterval(timer);
-  }, [running, kind, onComplete]);
+    if (!running || deadlineRef.current === null) return;
+    const tick = () => {
+      if (deadlineRef.current === null) return;
+      const left = secondsUntil(deadlineRef.current);
+      setSeconds(left);
+      if (left === 0 && !finishedRef.current) {
+        finishedRef.current = true;
+        deadlineRef.current = null;
+        setRunning(false);
+        if (kind === "focus") completeRef.current();
+        setKind(kind === "focus" ? "break" : "focus");
+        setSeconds(kind === "focus" ? 5 * 60 : 25 * 60);
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
+  }, [running, kind]);
+  const changeKind = (next: "focus" | "break") => {
+    deadlineRef.current = null;
+    finishedRef.current = false;
+    setRunning(false);
+    setKind(next);
+    setSeconds(next === "focus" ? 25 * 60 : 5 * 60);
+  };
   const reset = () => {
+    deadlineRef.current = null;
+    finishedRef.current = false;
     setRunning(false);
     setSeconds(kind === "focus" ? 25 * 60 : 5 * 60);
+  };
+  const toggleRunning = () => {
+    if (running) {
+      if (deadlineRef.current !== null) setSeconds(secondsUntil(deadlineRef.current));
+      deadlineRef.current = null;
+      setRunning(false);
+    } else {
+      deadlineRef.current = Date.now() + seconds * 1000;
+      finishedRef.current = false;
+      setRunning(true);
+    }
   };
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   return (
@@ -3403,21 +3429,13 @@ function PomodoroView({
           <div className="pom-tabs">
             <button
               className={kind === "focus" ? "active" : ""}
-              onClick={() => {
-                setKind("focus");
-                setSeconds(25 * 60);
-                setRunning(false);
-              }}
+              onClick={() => changeKind("focus")}
             >
               Foco · 25 min
             </button>
             <button
               className={kind === "break" ? "active" : ""}
-              onClick={() => {
-                setKind("break");
-                setSeconds(5 * 60);
-                setRunning(false);
-              }}
+              onClick={() => changeKind("break")}
             >
               Pausa · 5 min
             </button>
@@ -3434,7 +3452,7 @@ function PomodoroView({
             </div>
           </div>
           <div className="pom-actions">
-            <button className="primary" onClick={() => setRunning(!running)}>
+            <button className="primary" onClick={toggleRunning}>
               {running ? "Pausar" : "Começar"} <ArrowRight size={14} />
             </button>
             <button className="secondary" onClick={reset}>

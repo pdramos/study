@@ -30,7 +30,8 @@ test('quotas por conta só existem com Supabase público e chave administrativa'
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'public',
   })
   assert.equal(partial.quotaEnforced, false)
-  assert.equal(partial.demoMode, true)
+  assert.equal(partial.demoMode, false)
+  assert.equal(partial.assistantConfigured, false)
 
   const complete = getRuntimeReadiness({
     AI_PROVIDER: 'groq', GROQ_API_KEY: 'server-secret',

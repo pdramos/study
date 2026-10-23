@@ -14,7 +14,7 @@ export default function AboutPage() {
 
     <section>
       <h2>O problema</h2>
-      <p>Um aluno do 7.º ao 12.º ano usa, em média, cinco ferramentas diferentes para estudar: o caderno, o grupo de turma, motores de busca, vídeos e uma aplicação de tarefas. A informação existe, mas está espalhada. Quando a matéria aperta ou os prazos se acumulam, a pergunta que fica é sempre a mesma: <b>por onde começo?</b></p>
+      <p>Um aluno pode alternar entre o caderno, o grupo de turma, motores de busca, vídeos e aplicações de tarefas para estudar. A informação fica espalhada. Quando a matéria aperta ou os prazos se acumulam, é difícil perceber <b>por onde começar</b>.</p>
     </section>
 
     <section>

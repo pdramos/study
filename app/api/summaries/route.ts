@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getPlanLimits } from '@/lib/plans.mjs'
 import { clientKey, consumeDemoQuota } from '@/lib/demo-limit'
+import { buildSummarySystemPrompt } from '@/lib/study-prompt.mjs'
 
 const schema = z.object({ text: z.string().min(40).max(18000), year: z.string().max(30).optional(), subject: z.string().max(50).optional() })
 
@@ -30,10 +31,12 @@ export async function POST(request: Request) {
   try {
     const result = await ai.client.chat.completions.create({
       model: ai.model,
-      messages: [{ role: 'system', content: `Cria um resumo de estudo rigoroso, claro e adequado a um aluno do ${parsed.data.year || 'secundário'} ano, em português europeu, para ${parsed.data.subject || 'a disciplina indicada'}. Organiza em: ideia principal, conceitos-chave e 3 perguntas de revisão. Não inventes factos.` }, { role: 'user', content: parsed.data.text }],
-      max_tokens: 1200,
+      messages: [{ role: 'system', content: buildSummarySystemPrompt(parsed.data) }, { role: 'user', content: parsed.data.text }],
+      max_completion_tokens: 2200,
     })
-    return NextResponse.json({ summary: result.choices[0]?.message?.content || 'Não foi possível gerar o resumo.', mode: 'live' })
+    const summary = result.choices[0]?.message?.content?.trim()
+    if (!summary) return NextResponse.json({ error: 'A IA não produziu um resumo. Tenta novamente com apontamentos mais completos.' }, { status: 502 })
+    return NextResponse.json({ summary, mode: 'live' }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error('StudyAI summary error', error)
     return NextResponse.json({ error: 'Não foi possível criar o resumo agora.' }, { status: 502 })

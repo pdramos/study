@@ -32,12 +32,12 @@ Sem credenciais, a aplicação entra em **modo demonstração**: mostra dados de
 ```bash
 AI_PROVIDER=groq
 GROQ_API_KEY=a_tua_chave
-AI_MODEL=openai/gpt-oss-20b
+AI_MODEL=openai/gpt-oss-120b
 ```
 
 3. Reinicia o servidor.
 
-O nível gratuito da Groq permite **30 pedidos/minuto, 1 000/dia e 200 mil tokens/dia** — suficiente para desenvolvimento e para uma demonstração pública pequena. Sem `GROQ_API_KEY`, o assistente devolve um erro explícito e nunca inventa uma resposta.
+O modelo recomendado para explicações é `openai/gpt-oss-120b`; a versão de 20B responde mais depressa, mas pode ser menos capaz. Confirma o modelo e os limites efetivos em **Limits** na tua conta Groq: os valores variam por conta e podem mudar. Se a Vercel já tiver `AI_MODEL=openai/gpt-oss-20b`, altera também essa variável para usar o modelo novo. Sem `GROQ_API_KEY`, o assistente devolve um erro explícito.
 
 > A chave é lida **só no servidor**. Nunca a coloques numa variável `NEXT_PUBLIC_` nem no repositório.
 
@@ -112,11 +112,11 @@ Os testes unitários cobrem os limites dos planos e o estado de configuração d
 
 - Landing page responsiva com tema claro/escuro.
 - Modo demonstração sem registo, com dados de exemplo.
-- Assistente de IA com Groq/OpenAI (passo a passo, em pt-PT) e limites por plano ou por visitante.
+- Assistente de IA com Groq/OpenAI (explicações adaptadas ao ano em pt-PT) e limites por plano ou por visitante; respostas reais exigem credenciais válidas.
 - Gerador de resumos a partir de apontamentos.
 - Dashboard com tempo de estudo, tarefas e progresso semanal.
-- Calendário mensal, tarefas persistentes e temporizador Pomodoro.
-- Construtor de CV a partir dos dados do estudante, com exportação `.txt` e impressão/PDF.
+- Calendário com seleção de dia, tarefas com remoção e temporizador Pomodoro que acompanha o relógio após o separador ficar em segundo plano.
+- Construtor de CV estruturado a partir dos dados do estudante, pré-visualização A4, exportação `.txt` e impressão/guardar como PDF. Não usa IA para inventar dados.
 - Registo, início de sessão, confirmação de email e reposição de palavra-passe via Supabase, quando configurado.
 - Perfil de estudante, exportação e eliminação de dados.
 - Backend preparado para Stripe de teste e painel administrativo básico.

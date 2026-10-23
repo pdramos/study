@@ -13,7 +13,7 @@ export function getAiConfig() {
     apiKey,
     ...(provider === 'groq' ? { baseURL: 'https://api.groq.com/openai/v1' } : {}),
   })
-  const model = process.env.AI_MODEL || (provider === 'groq' ? 'openai/gpt-oss-20b' : process.env.OPENAI_MODEL || 'gpt-4.1-mini')
+  const model = process.env.AI_MODEL || (provider === 'groq' ? 'openai/gpt-oss-120b' : process.env.OPENAI_MODEL || 'gpt-4.1-mini')
 
   return { client, model }
 }
