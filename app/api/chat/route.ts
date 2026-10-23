@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlanLimits } from "@/lib/plans.mjs";
 import { buildStudySystemPrompt } from "@/lib/study-prompt.mjs";
 import { normalizeStudyAnswer } from "@/lib/answer-format.mjs";
+import { buildGuardReply } from "@/lib/answer-guards.mjs";
 
 const schema = z
   .object({
@@ -132,6 +133,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   const { messages, year, subject } = parsed.data;
+  const guard = buildGuardReply(messages);
+  if (guard) {
+    return NextResponse.json(
+      { answer: normalizeStudyAnswer(guard), mode: "guard" },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   try {
     const completion = await ai.client.chat.completions.create({
       model: ai.model,
