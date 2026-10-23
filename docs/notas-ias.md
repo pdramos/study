@@ -20,9 +20,8 @@
   conta real do autor (`pedrolindovolluramos@gmail.com`) foi criada mas
   confirmada apenas pela sessão atual; ainda precisa de ser confirmada via
   email ou por API para funcionar sem bloqueios.
-- **Próximo passo recomendado (opinião):** criar a conta real, mudar o `Site URL`
-  do Supabase para produção e confirmar o `AI_MODEL` na Vercel. Depois, portar a
-  UI do CV e do calendário que ficou pendente.
+- **2026-10-24 — DeepSeek V4.1 Flash.** Fatos verificados: prompt `study/lib/study-prompt.mjs` reescrito com contexto português, referência estável do sistema educativo, distinção `v = v0 + a t` (formulário FQA) vs `v_m = Δx/Δt` (definição), verdade/limites reforçados, formato sem Markdown/LaTeX; `lib/subject-prompts.mjs` criado com contextos específicos por disciplina; salvaguarda `lib/answer-guards.mjs` adicionada (`tests/` 14 casos); `Task.subject` já existia; `CalendarView` atualizado com campo disciplina; cartão `SubjectView` mostra próxima prova; deploy `dpl_ExwBuPSxqZeNY6idFG1JrFMaFz6A` (`studyai-umber.vercel.app`) verde; testes 33/33; `build` verde. Opinião/plano: a salvaguarda resolve os casos de citação inventada e razão inventada para falta de dados; ainda falta confirmar se a conta real (`pedrolindovolluramos@gmail.com`) funciona sem bloqueios de SMTP e se o `Site URL` do Supabase está atualizado; a UI de calendário/disciplinas precisa ser validada no dispositivo real.
+- **Próximo passo recomendado (opinião):** validar a conta real no Supabase, confirmar `Site URL`, testar a nova UI no telemóvel (320–414 px) e, se necessário, ajustar o cartão da disciplina quando não há próximas provas.
 
 ## Como usar este ficheiro
 
