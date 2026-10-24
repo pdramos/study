@@ -139,7 +139,16 @@ const emptyCvProfile: CvProfile = {
   languages: "",
 };
 const emptyState: SavedState = {
-  tasks: [],
+  tasks: [
+    {
+      id: "demo-prova-geografia",
+      title: "Prova de Geografia",
+      due: "14/11",
+      date: `${new Date().getFullYear()}-11-14`,
+      subject: "Geografia",
+      done: false,
+    },
+  ],
   chats: {},
   summaries: [],
   pomodoroSessions: 0,
