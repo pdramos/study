@@ -13,7 +13,7 @@
 - **Disciplina:** `subjectPrompts.mjs` criado; `Task.subject` usado; `CalendarView` com campo disciplina; `SubjectView` mostra próxima prova.
 - **Salvaguarda:** `answer-guards.mjs` (+14 testes) bloqueia citações inventadas e dados atuais inventados.
 - **Documentação:** `docs/notas-ias.md` atualizado com entrada 2026-10-24 (factos verificados + opinião).
-- **Segredos:** `.env.local` local; Vercel vars configuradas (AGENTS.md); `Site URL` do Supabase ainda `http://localhost:3000` (não corrigido ainda — ver abaixo).
+- **Segredos:** `.env.local` atualizado (`NEXT_PUBLIC_APP_URL=https://studyai-umber.vercel.app`); `Site URL` do Supabase ainda precisa ser confirmado no painel (não alterado via `.env.local` diretamente — ver abaixo).
 
 ---
 
