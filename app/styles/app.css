@@ -1102,7 +1102,23 @@
   color: var(--ink-2);
 }
 
-/* --- Tarefas -------------------------------------------------------------- */
+@media (max-width: 414px) {
+  .subject-cards {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .sidebar {
+    overflow-y: visible;
+  }
+  .nav button,
+  .mobile-drawer > button:not(.drawer-close) {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+  .subject-large {
+    padding: 14px;
+  }
+}
 
 .task-add {
   display: flex;
