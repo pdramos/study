@@ -1565,6 +1565,37 @@
   text-align: center;
 }
 
+.timer-ring > div {
+  position: relative;
+  z-index: 1;
+}
+
+.timer-progress {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.timer-track {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 6;
+}
+
+.timer-bar {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s linear;
+}
+
+.timer-ring.is-running .timer-bar {
+  stroke: var(--accent);
+}
+
 .pom-actions {
   display: flex;
   gap: 8px;
@@ -2342,6 +2373,14 @@
   flex: 0 0 auto;
 }
 
+.priority-date {
+  margin: 0 0 6px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
 .due-pill {
   padding: 2px 7px;
   border-radius: var(--r-pill);
@@ -2811,9 +2850,78 @@
   color: var(--warning);
   font-weight: 600;
 }
-.task-date.is-soon {
-  color: var(--warning);
+.next-proof {
+  display: block;
+  margin-top: 10px;
+  padding: 8px 11px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--brand);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--surface-2);
+  line-height: 1.35;
+}
+.next-proof strong {
+  display: block;
+  color: var(--brand);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.next-proof span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink);
+  font-size: 12.5px;
   font-weight: 600;
+}
+.next-proof small {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.next-proof.is-overdue {
+  border-left-color: var(--danger);
+}
+.next-proof.is-overdue strong {
+  color: var(--danger);
+}
+.next-proof.is-today {
+  border-left-color: var(--warning);
+}
+.next-proof.is-today strong {
+  color: var(--warning);
+}
+
+.task-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin-left: 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-3);
+  opacity: 0.6;
+  cursor: pointer;
+  transition:
+    color var(--t-fast) var(--ease),
+    background var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+.task-delete:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+  opacity: 1;
+}
+.task-delete:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+  opacity: 1;
 }
 
 .calendar-task .agenda-line {

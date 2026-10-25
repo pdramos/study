@@ -296,6 +296,17 @@ function dueLabel(task: Task) {
   return "Sem prazo";
 }
 
+function formatFullDate(key: string) {
+  const parts = dateKeyParts(key);
+  if (!parts) return "";
+  return new Intl.DateTimeFormat("pt-PT", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Europe/Lisbon",
+  }).format(new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12)));
+}
+
 function dueClass(task: Task, base: string) {
   if (task.done) return base;
   const tone = taskDueTone(task);
@@ -1304,6 +1315,7 @@ export default function Home() {
         {view === "pomodoro" && (
           <PomodoroView
             sessions={appState.pomodoroSessions}
+            studyLog={appState.studyLog}
             onComplete={() => {
               const today = dayKey(new Date());
               setAppState((prev) => ({
@@ -2289,6 +2301,9 @@ function Dashboard({
               {priorityLabel}
               <span className="due-pill">{dueLabel(priority)}</span>
             </div>
+            {priorityKey && (
+              <p className="priority-date">{formatFullDate(priorityKey)}</p>
+            )}
             <h2 id="priority-title">{priority.title}</h2>
             <p className="priority-meta">
               <span
@@ -2737,6 +2752,8 @@ function SubjectsView({
           const nextProof = tasks
             .filter((t) => t.subject === s && !t.done)
             .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))[0];
+          const proofs = tasks.filter((t) => t.subject === s && !t.done).length;
+          const nextProofTone = nextProof ? taskDueTone(nextProof) : "";
           return (
             <button
               className="subject-large"
@@ -2761,9 +2778,19 @@ function SubjectsView({
                 guardadas
               </small>
               {nextProof && (
-                <div className="subject-next-proof">
-                  <span className="proof-label">Próxima prova</span>
-                  <span className="proof-date">{nextProof.title} · {nextProof.date}</span>
+                <div className={`next-proof${nextProofTone ? ` is-${nextProofTone}` : ""}`}>
+                  <strong>
+                    {nextProofTone === "overdue"
+                      ? "Prova atrasada"
+                      : nextProofTone === "today"
+                        ? "Prova hoje"
+                        : "Próxima prova"}
+                  </strong>
+                  <span>{nextProof.title}</span>
+                  <small>
+                    {dueLabel(nextProof)}
+                    {proofs > 1 ? ` · +${proofs - 1} por fazer` : ""}
+                  </small>
                 </div>
               )}
               <span className="subject-card-foot">
@@ -2986,6 +3013,28 @@ function TasksView({
           </p>
         </div>
       </div>
+      <div className="head-meta" aria-label="Resumo das tarefas">
+        <strong>{tasks.filter((t) => !t.done).length}</strong>{" "}
+        {tasks.filter((t) => !t.done).length === 1 ? "tarefa aberta" : "tarefas abertas"}
+        <span className="dot">·</span>
+        <strong>
+          {
+            tasks.filter(
+              (t) => !t.done && taskDateKey(t) && daysBetweenKeys(dayKey(new Date()), taskDateKey(t) as string) < 0,
+            ).length
+          }
+        </strong>{" "}
+        atrasadas
+        <span className="dot">·</span>
+        <strong>
+          {
+            tasks.filter(
+              (t) => !t.done && taskDateKey(t) === dayKey(new Date()),
+            ).length
+          }
+        </strong>{" "}
+        hoje
+      </div>
       <section className="panel">
         <form
           className="task-add"
@@ -3070,6 +3119,14 @@ function TasksView({
                 <Clock3 />
                 {dueLabel(task)}
               </span>
+              <button
+                className="task-delete"
+                onClick={() => remove(task.id)}
+                aria-label={`Eliminar tarefa: ${task.title}`}
+                title="Eliminar tarefa"
+              >
+                <X size={14} />
+              </button>
             </div>
           ))
         ) : (
@@ -3612,12 +3669,15 @@ function SettingsView({
 function PomodoroView({
   onComplete,
   sessions,
+  studyLog,
 }: {
   onComplete: () => void;
   sessions: number;
+  studyLog: Record<string, number>;
 }) {
   const [running, setRunning] = useState(false);
   const [seconds, setSeconds] = useState(25 * 60);
+  const [total, setTotal] = useState(25 * 60);
   const [kind, setKind] = useState<"focus" | "break">("focus");
   const deadlineRef = useRef<number | null>(null);
   const finishedRef = useRef(false);
@@ -3635,7 +3695,9 @@ function PomodoroView({
         setRunning(false);
         if (kind === "focus") completeRef.current();
         setKind(kind === "focus" ? "break" : "focus");
-        setSeconds(kind === "focus" ? 5 * 60 : 25 * 60);
+        const nextSeconds = kind === "focus" ? 5 * 60 : 25 * 60;
+        setSeconds(nextSeconds);
+        setTotal(nextSeconds);
       }
     };
     tick();
@@ -3651,13 +3713,17 @@ function PomodoroView({
     finishedRef.current = false;
     setRunning(false);
     setKind(next);
-    setSeconds(next === "focus" ? 25 * 60 : 5 * 60);
+    const nextSeconds = next === "focus" ? 25 * 60 : 5 * 60;
+    setSeconds(nextSeconds);
+    setTotal(nextSeconds);
   };
   const reset = () => {
     deadlineRef.current = null;
     finishedRef.current = false;
     setRunning(false);
-    setSeconds(kind === "focus" ? 25 * 60 : 5 * 60);
+    const nextSeconds = kind === "focus" ? 25 * 60 : 5 * 60;
+    setSeconds(nextSeconds);
+    setTotal(nextSeconds);
   };
   const toggleRunning = () => {
     if (running) {
@@ -3672,6 +3738,9 @@ function PomodoroView({
     }
   };
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const progress = total > 0 ? Math.min(1, Math.max(0, 1 - seconds / total)) : 0;
+  const ringRadius = 88;
+  const ringLength = 2 * Math.PI * ringRadius;
   return (
     <>
       <div className="view-head">
@@ -3699,14 +3768,36 @@ function PomodoroView({
               Pausa · 5 min
             </button>
           </div>
-          <div className="timer-ring">
+          <div
+            className={`timer-ring${running ? " is-running" : ""}`}
+            role="timer"
+            aria-live="off"
+            aria-label={`${kind === "focus" ? "Sessão de foco" : "Pausa"}: ${clock} restantes`}
+          >
+            <svg
+              className="timer-progress"
+              viewBox="0 0 200 200"
+              aria-hidden="true"
+            >
+              <circle className="timer-track" cx="100" cy="100" r={ringRadius} />
+              <circle
+                className="timer-bar"
+                cx="100"
+                cy="100"
+                r={ringRadius}
+                strokeDasharray={ringLength}
+                strokeDashoffset={ringLength * (1 - progress)}
+              />
+            </svg>
             <div>
               <small>{kind === "focus" ? "Sessão de foco" : "Pausa"}</small>
               <strong>{clock}</strong>
               <span>
                 {running
                   ? "Estás a fazer um bom trabalho."
-                  : "Pronta quando estiveres."}
+                  : seconds === 0
+                    ? "Sessão concluída."
+                    : "Pronta quando estiveres."}
               </span>
             </div>
           </div>
@@ -3731,9 +3822,14 @@ function PomodoroView({
           </div>
           <div className="pom-summary">
             <b>Hoje</b>
-            <span>{sessions} sessões</span>
+            <span>
+              {sessions} {sessions === 1 ? "sessão" : "sessões"} ·{" "}
+              {Math.round((studyLog[dayKey(new Date())] || 0))} min
+            </span>
             <small>
-              Continua ao teu ritmo — não há uma forma única de estudar.
+              {sessions === 0
+                ? "Ainda não concluíste sessões. Começa com 25 minutos."
+                : "Continua ao teu ritmo — não há uma forma única de estudar."}
             </small>
           </div>
         </section>
