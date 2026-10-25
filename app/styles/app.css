@@ -1080,6 +1080,28 @@
   height: 13px;
 }
 
+.subject-next-proof {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+}
+.subject-next-proof .proof-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand);
+}
+.subject-next-proof .proof-date {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
 /* --- Tarefas -------------------------------------------------------------- */
 
 .task-add {
