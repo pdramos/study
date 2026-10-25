@@ -227,23 +227,22 @@ function formatDueDisplay(key: string) {
   if (!parts) return "Sem prazo";
   const today = dayKey(new Date());
   const difference = daysBetweenKeys(today, key);
-  if (difference === 0) {
-    return `Hoje, ${parts.day} ${MONTHS_SHORT[parts.month - 1]}`;
-  }
-  if (difference === 1) {
-    return `Amanhã, ${parts.day} ${MONTHS_SHORT[parts.month - 1]}`;
-  }
-  if (difference === -1) {
-    return `Ontem, ${parts.day} ${MONTHS_SHORT[parts.month - 1]}`;
+  const shortDate = `${parts.day} ${MONTHS_SHORT[parts.month - 1]}`;
+  if (difference === 0) return "Hoje, " + shortDate;
+  if (difference === 1) return "Amanhã, " + shortDate;
+  if (difference === -1) return "Ontem, " + shortDate;
+  if (difference < 0) {
+    const late = Math.abs(difference);
+    return "Atrasada " + late + (late === 1 ? " dia" : " dias") + " · " + shortDate;
   }
   const weekday = new Date(
     Date.UTC(parts.year, parts.month - 1, parts.day, 12),
   ).getUTCDay();
-  return `${WEEKDAYS_SHORT[weekday]}, ${parts.day} ${MONTHS_SHORT[parts.month - 1]}`;
+  return `${WEEKDAYS_SHORT[weekday]}, ${shortDate}`;
 }
 
 function parseLegacyDue(value: string): string | null {
-  if (!value || /sem prazo/i.test(value)) return null;
+  if (!value || /sem prazo|atrasad/i.test(value)) return null;
   const today = dayKey(new Date());
   if (/^hoje\b/i.test(value)) return today;
   if (/^amanh/i.test(value)) return addDaysToKey(today, 1);
@@ -292,7 +291,9 @@ function orderedTasks(tasks: Task[]) {
 }
 
 function dueLabel(task: Task) {
-  return task.due || (task.date ? formatDueDisplay(task.date) : "Sem prazo");
+  if (task.date && dateKeyParts(task.date)) return formatDueDisplay(task.date);
+  if (task.due) return task.due;
+  return "Sem prazo";
 }
 
 function dueClass(task: Task, base: string) {
@@ -2812,6 +2813,10 @@ function CalendarView({
       entries.push({ n: 0, key: `f${entries.length}` });
     return { month, entries };
   }, [offset]);
+  const todayKey = dayKey(new Date());
+  const monthPrefix = `${days.month.getFullYear()}-${String(
+    days.month.getMonth() + 1,
+  ).padStart(2, "0")}`;
   return (
     <>
       <div className="view-head">
@@ -2832,14 +2837,6 @@ function CalendarView({
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim() || !due) return;
-            const newTask = {
-              id: Date.now().toString(),
-              title: title.trim(),
-              due,
-              subject: taskSubject,
-              done: false,
-              date: due,
-            };
             onAdd(title.trim(), due, taskSubject);
             setTitle("");
             setDue("");
@@ -2857,7 +2854,7 @@ function CalendarView({
               placeholder="Ex.: Teste de Matemática"
             />
           </label>
-            <label className="field">
+          <label className="field">
             <span>Disciplina (opcional)</span>
             <select
               className="input"
@@ -2909,15 +2906,16 @@ function CalendarView({
         <div className="calendar-grid">
           {days.entries.map((day) => (
             <div
-              className={`calendar-day ${!day.n ? "muted" : ""} ${day.n === new Date().getDate() && offset === 0 ? "today" : ""}`}
+              className={`calendar-day ${!day.n ? "muted" : ""} ${day.n > 0 && `${monthPrefix}-${String(day.n).padStart(2, "0")}` === todayKey ? "today" : ""}`}
               key={day.key}
             >
               {day.n || ""}
               {day.n > 0 &&
                 state.tasks.some(
                   (t) =>
-                    t.date ===
-                    `${days.month.getFullYear()}-${String(days.month.getMonth() + 1).padStart(2, "0")}-${String(day.n).padStart(2, "0")}`,
+                    !t.done &&
+                    taskDateKey(t) ===
+                      `${monthPrefix}-${String(day.n).padStart(2, "0")}`,
                 ) && <i className="event-dot" />}
             </div>
           ))}
