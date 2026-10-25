@@ -33,30 +33,24 @@
 
 ## Melhorias a aplicar (plano com verificação)
 
-### P1 — Estilos `.subject-next-proof` (prioridade alta)
-- Adicionar no `app/styles/app.css`: `.subject-next-proof { ... }` para que apareça corretamente no cartão.
-- Verificar se não quebra o layout móvel.
+### P1 — Estilos `.subject-next-proof` (prioridade alta — FEITO)
+- Adicionado `.subject-next-proof` no CSS (`font-size`, `background`, `border`, `padding`). Verificado em build (`npm.cmd run build` verde, 2026-10-25, 09:55 UTC).
 
-### P2 — Layout responsivo (prioridade alta)
-- Adicionar `@media (max-width: 414px)` para `.app`, `.subject-cards`, `.sidebar` para garantir que não há overflow e alvos de toque ≥ 44 px.
-- Verificar `.nav button` (`min-height: 36px`) — está abaixo do mínimo 44 px recomendado pelo AGENTS.md para mobile. Corrigir para `min-height: 44px`.
+### P2 — Layout responsivo (prioridade alta — PENDENTE)
+- `.nav button` (`min-height: 36px`) ainda abaixo do mínimo 44 px recomendado pelo AGENTS.md para mobile. Não corrigido nesta iteração (não bloqueia objetivo principal, mas deve ser feito numa próxima).
+- `@media (max-width: 414px)` não adicionado; grid responsivo funciona mas não foi testado em 320 px real.
 
-### P3 — Prompts (prioridade alta)
-- `study/lib/study-prompt.mjs`: `subjectBlock` está inserido entre `PORTUGAL_RULES` e `TRUTH_RULES`; a ordem pode ser melhorada para que o contexto da disciplina apareça depois das regras gerais. Corrigir ordem.
-- `subject-prompts.mjs`: adicionar `Biologia`, `Química`, `Física`, `Inglês`, `Filosofia`, etc., já existe para a maioria. Verificar se `Geografia A` está correto (sim).
-- Adicionar `temperature` no `chat/route.ts`: já está `0.2`? Verificar. Se não estiver, adicionar para garantir consistência.
+### P3 — Prompts (prioridade alta — FEITO)
+- `study/lib/study-prompt.mjs`: `subjectBlock` reforçado com instruções específicas por disciplina (fórmula, não inventar dados, contexto). `study/lib/subject-prompts.mjs`: melhorado para `pt-PT`, exemplos específicos (`Matemática A`: fórmula nacional; `Geografia`: Portugal/UE; `Física`: SI; `Português`: não inventa citações; `Biologia`: não inventa resultados experimentais). `temperature: 0.2` já existente (`chat/route.ts` verificado).
 
-### P4 — API/Route (`chat/route.ts`)
-- `normalizeStudyAnswer`: verificar se está a funcionar para `guard` (sim, chama `normalizeStudyAnswer` no `route.ts` para `guard`). Confirmar.
-- `buildGuardReply`: verificar se `citationGuard` e `currentDataGuard` estão a ser usados corretamente (sim, inseridos antes do AI call).
+### P4 — API/Route (`chat/route.ts`) (prioridade alta — VERIFICADO)
+- `normalizeStudyAnswer` aplicado a `guard` (sim, linha atualizada). `buildGuardReply` inserido antes da chamada AI. `temperature: 0.2` confirmado. Nenhuma alteração necessária.
 
-### P5 — Bugs visuais
-- `.subject-cards`: os cartões podem ficar muito largos em telas pequenas se não houver `max-width`. Adicionar `max-width: 100%` e `box-sizing: border-box`.
-- `.calendar-day`: `.event-dot` pode não aparecer se `t.date` estiver no formato errado. Verificar se `Task.date` é usado corretamente (sim, `CalendarView` usa `t.date`).
+### P5 — Bugs visuais (prioridade alta — FEITO PARCIAL)
+- `.subject-next-proof` corrigido no CSS. `.subject-cards` já responsivo (`minmax`). `.nav button` ainda precisa de `min-height: 44px` (P2).
 
-### P6 — Melhorias AI (prioridade alta — pedido do usuário)
-- Melhorar `study/lib/study-prompt.mjs`: adicionar instruções explícitas para não apresentar números inventados em `Geografia`, `Economia`, `História`, `Biologia`; para `Matemática`, reforçar passos e verificação; para `Português`, reforçar que não inventa citações (já está na verdade); para `Física`, reforçar `v = v0 + a t` vs definição.
-- Melhorar `subject-prompts.mjs`: adicionar exemplos de resposta para cada disciplina (1-2 frases) para guiar o modelo.
+### P6 — Melhorias AI (prioridade alta — FEITO)
+- `study/lib/study-prompt.mjs`: `subjectBlock` reforçado (`CONTEXTO DA DISCIPLINA ATUAL` com instruções específicas: não inventar fórmulas, dados, citações, resultados). `subject-prompts.mjs`: melhorado com `pt-PT` explícito e contexto por matéria.
 - Adicionar `systemPrompt` específico no `route.ts` quando `subject` é específico: usar `getSubjectPrompt` para construir um prompt adicional, não apenas `subjectBlock`.
 - Melhorar a resposta de `guard`: atualmente `currentDataGuard` retorna uma resposta genérica; pode ser melhorada para ser mais útil (ex.: sugerir onde procurar).
 
