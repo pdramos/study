@@ -230,10 +230,16 @@ function formatDueDisplay(key: string) {
   const shortDate = `${parts.day} ${MONTHS_SHORT[parts.month - 1]}`;
   if (difference === 0) return "Hoje, " + shortDate;
   if (difference === 1) return "Amanhã, " + shortDate;
-  if (difference === -1) return "Ontem, " + shortDate;
   if (difference < 0) {
     const late = Math.abs(difference);
-    return "Atrasada " + late + (late === 1 ? " dia" : " dias") + " · " + shortDate;
+    return (
+      "Atrasada " +
+      late +
+      (late === 1 ? " dia" : " dias") +
+      " (" +
+      shortDate +
+      ")"
+    );
   }
   const weekday = new Date(
     Date.UTC(parts.year, parts.month - 1, parts.day, 12),

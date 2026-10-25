@@ -38,11 +38,11 @@ function formatDueDisplay(key, now = new Date()) {
   const today = dayKey(now)
   const difference = daysBetweenKeys(today, key)
   const shortDate = `${parts.day} ${MONTHS_SHORT[parts.month - 1]}`
-  if (difference === 0) return `Hoje, ${shortDate}`
-  if (difference === 1) return `Amanhã, ${shortDate}`
+  if (difference === 0) return 'Hoje, ' + shortDate
+  if (difference === 1) return 'Amanhã, ' + shortDate
   if (difference < 0) {
     const late = Math.abs(difference)
-    return `Atrasada ${late} ${late === 1 ? 'dia' : 'dias'} · ${shortDate}`
+    return 'Atrasada ' + late + (late === 1 ? ' dia' : ' dias') + ' (' + shortDate + ')'
   }
   const weekday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12)).getUTCDay()
   return `${WEEKDAYS_SHORT[weekday]}, ${shortDate}`
@@ -57,7 +57,7 @@ function dueLabel(task, now = new Date()) {
 test('tarefa atrasada mostra "Atrasada" e nao o texto antigo gravado', () => {
   const task = { id: '1', title: 'Prova', due: 'Sex, 24 out', date: '2026-10-24', subject: 'X', done: false }
   const label = dueLabel(task, new Date('2026-10-25T12:00:00Z'))
-  assert.equal(label, 'Atrasada 1 dia · 24 out')
+  assert.equal(label, 'Atrasada 1 dia (24 out)')
   assert.ok(!label.includes('Sex, 24 out'))
 })
 
