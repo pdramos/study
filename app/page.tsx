@@ -1947,9 +1947,9 @@ function AuthOrLanding({
               <small>Pré-visualização</small>
             </div>
             <div className="mock-content">
-              <div className="mock-greet">
-                Hoje, Inês <small>O teu plano por prioridade</small>
-              </div>
+          <div className="mock-greet">
+            Hoje, Inês <small>O teu plano por prioridade</small>
+          </div>
               <div className="mock-priority">
                 <div className="mock-kicker">
                   Prioridade de hoje <span>Hoje, 22 out</span>
