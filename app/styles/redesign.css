@@ -985,6 +985,75 @@
   overflow-wrap: anywhere;
 }
 
+/* --- Assistente: conversa centrada, sem esticar em ecrãs largos -------- */
+
+.chat-layout {
+  max-width: 1240px;
+}
+
+.chat-history {
+  height: calc(100dvh - 190px);
+}
+
+.chat-shell {
+  height: calc(100dvh - 190px);
+}
+
+.chat-messages > * {
+  width: 100%;
+  max-width: 860px;
+  margin-inline: auto;
+}
+
+.chat-welcome {
+  max-width: 660px;
+}
+
+/* --- Disciplinas: grelha estável e igual altura ---------------------- */
+
+.subject-cards {
+  grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
+  align-items: stretch;
+}
+
+.subject-large {
+  gap: 8px;
+}
+
+.subject-large .next-proof {
+  width: 100%;
+}
+
+.subject-large .subject-last {
+  margin-top: 0;
+}
+
+.subject-blank {
+  flex: 1;
+}
+
+/* --- Resumos: colunas equilibradas ---------------------------------- */
+
+.summary-layout {
+  max-width: 1240px;
+}
+
+.summary-placeholder {
+  min-height: 230px;
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .chat-history {
+    height: auto;
+  }
+
+  .chat-shell {
+    height: calc(100dvh - 340px);
+  }
+}
+
+
 /* --- Responsivo ---------------------------------------------------------- */
 
 @media (max-width: 1180px) {
