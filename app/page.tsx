@@ -876,12 +876,14 @@ export default function Home() {
     if (!loaded || !user) return;
     if (activeChatId && conversationFor(activeChatId)) return;
     const latest = sortConversations(appState.conversations)[0];
+    // Uma nova conversa por sessão de entrada, sem apagar as anteriores.
     if (!startedRef.current) {
       startedRef.current = true;
+      const previous = latest ? appState.conversations : [];
       const conversation = newConversation(chatSubject);
       setAppState((prev) => ({
         ...prev,
-        conversations: [conversation, ...prev.conversations],
+        conversations: [conversation, ...previous],
       }));
       setActiveChatId(conversation.id);
       return;
