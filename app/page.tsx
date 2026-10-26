@@ -53,6 +53,14 @@ import { cvHasContent, formatCvText } from "@/lib/cv.mjs";
 import { secondsUntil } from "@/lib/timer.mjs";
 import { accountStateFromCloud } from "@/lib/account-state.mjs";
 import { selectConversationContext } from "@/lib/study-prompt.mjs";
+import {
+  conversationCount,
+  conversationPreview,
+  conversationTitle,
+  migrateChatsToConversations,
+  newConversation,
+  sortConversations,
+} from "@/lib/chat-sessions.mjs";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 type Task = {
@@ -64,6 +72,14 @@ type Task = {
   date?: string;
 };
 type ChatLine = { role: "user" | "assistant"; content: string; demo?: boolean };
+type Conversation = {
+  id: string;
+  title: string;
+  subject: string;
+  messages: ChatLine[];
+  createdAt: string;
+  updatedAt: string;
+};
 type CvProfile = {
   name: string;
   email: string;
@@ -80,6 +96,7 @@ type CvProfile = {
 type SavedState = {
   tasks: Task[];
   chats: Record<string, ChatLine[]>;
+  conversations: Conversation[];
   summaries: string[];
   pomodoroSessions: number;
   streak: number;
@@ -141,6 +158,7 @@ const emptyCvProfile: CvProfile = {
 const emptyState: SavedState = {
   tasks: [],
   chats: {},
+  conversations: [],
   summaries: [],
   pomodoroSessions: 0,
   streak: 0,
@@ -376,6 +394,8 @@ export default function Home() {
   const [summaryCount, setSummaryCount] = useState(0);
   const [plan, setPlan] = useState<"free" | "premium">("free");
   const [chatSubject, setChatSubject] = useState("Geral");
+  const [activeChatId, setActiveChatId] = useState("");
+  const startedRef = useRef(false);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatError, setChatError] = useState("");
   const [summaryBusy, setSummaryBusy] = useState(false);
@@ -455,7 +475,7 @@ export default function Home() {
           profile,
           metadata: current.user_metadata,
         }) as SavedState;
-        setAppState(next);
+        setAppState(migrateChatsToConversations(next) as SavedState);
         setSummaryYear(next.year);
         setCanSync(stateResponse.ok);
         setSyncStatus(stateResponse.ok ? "saved" : "error");
@@ -535,7 +555,7 @@ export default function Home() {
             ]),
           );
         }
-        setAppState(clean);
+        setAppState(migrateChatsToConversations(clean));
         setSummaryYear(clean.year || "11.º ano");
       } catch {}
     }
@@ -562,6 +582,8 @@ export default function Home() {
             activeAccountRef.current = null;
             setUser(null);
             setAppState(emptyState);
+            setActiveChatId("");
+            startedRef.current = false;
             localStorage.removeItem("studyai_state_v1");
             setCanSync(false);
             setSyncStatus("local");
@@ -683,6 +705,7 @@ export default function Home() {
 
     setAuthBusy(true);
     setAuthNotice(null);
+    startedRef.current = false;
     try {
       if (authView === "signup") {
         const { data, error } = await supabase.auth.signUp({
@@ -797,6 +820,75 @@ export default function Home() {
     }
   }
 
+  function conversationFor(id: string): Conversation | undefined {
+    return appState.conversations.find((conversation) => conversation.id === id);
+  }
+
+  const currentConversation = conversationFor(activeChatId);
+  const chatLines = currentConversation?.messages || [];
+
+  const patchConversation = useCallback(
+    (id: string, update: (conversation: Conversation) => Conversation) => {
+      setAppState((prev) => ({
+        ...prev,
+        conversations: prev.conversations.map((conversation) =>
+          conversation.id === id ? update(conversation) : conversation,
+        ),
+      }));
+    },
+    [],
+  );
+
+  function openConversation(id: string) {
+    setActiveChatId(id);
+    navigate("chat");
+  }
+
+  function newChat(subject?: string) {
+    const conversation = newConversation(subject || chatSubject);
+    setAppState((prev) => ({
+      ...prev,
+      conversations: [conversation, ...prev.conversations],
+    }));
+    setActiveChatId(conversation.id);
+    setChatError("");
+    return conversation;
+  }
+
+  function removeConversation(id: string) {
+    if (!confirm("Queres eliminar esta conversa? Não pode ser recuperada.")) return;
+    setAppState((prev) => ({
+      ...prev,
+      conversations: prev.conversations.filter((conversation) => conversation.id !== id),
+    }));
+    if (activeChatId === id) setActiveChatId("");
+  }
+
+  function renameConversation(id: string, title: string) {
+    patchConversation(id, (conversation) => ({
+      ...conversation,
+      title: title.trim().slice(0, 80),
+      updatedAt: new Date().toISOString(),
+    }));
+  }
+
+  useEffect(() => {
+    if (!loaded || !user) return;
+    if (activeChatId && conversationFor(activeChatId)) return;
+    const latest = sortConversations(appState.conversations)[0];
+    if (!startedRef.current) {
+      startedRef.current = true;
+      const conversation = newConversation(chatSubject);
+      setAppState((prev) => ({
+        ...prev,
+        conversations: [conversation, ...prev.conversations],
+      }));
+      setActiveChatId(conversation.id);
+      return;
+    }
+    if (latest && !activeChatId) setActiveChatId(latest.id);
+  }, [loaded, user, appState.conversations, activeChatId, chatSubject]);
+
   function exportData() {
     const payload = {
       profile: {
@@ -881,6 +973,17 @@ export default function Home() {
 
   function startStudy(subject?: string) {
     if (subject) setChatSubject(subject);
+    const existing = sortConversations(
+      appState.conversations.filter(
+        (conversation) => (conversation.subject || "Geral") === (subject || "Geral"),
+      ),
+    )[0];
+    if (existing) {
+      setActiveChatId(existing.id);
+      navigate("chat");
+      return;
+    }
+    newChat(subject);
     navigate("chat");
   }
 
@@ -893,11 +996,26 @@ export default function Home() {
       );
       return false;
     }
-    const key = chatSubject;
-    const current = appState.chats[key] || [];
+    const conversation =
+      conversationFor(activeChatId) || newConversation(chatSubject);
+    if (!conversationFor(activeChatId)) {
+      setAppState((prev) => ({
+        ...prev,
+        conversations: [conversation, ...prev.conversations],
+      }));
+      setActiveChatId(conversation.id);
+    }
+    const key = conversation.subject || chatSubject;
+    const current = conversation.messages || [];
     const next = [...current, { role: "user" as const, content: prompt }];
+    const stamp = new Date().toISOString();
     setChatError("");
-    setAppState((prev) => ({ ...prev, chats: { ...prev.chats, [key]: next } }));
+    patchConversation(conversation.id, (item) => ({
+      ...item,
+      subject: key,
+      messages: next,
+      updatedAt: stamp,
+    }));
     setChatBusy(true);
     try {
       const response = await fetch("/api/chat", {
@@ -914,12 +1032,10 @@ export default function Home() {
         setAiCount(Number(freeLimits.questionsPerDay));
       if (!response.ok)
         throw new Error(data.error || "O assistente está indisponível.");
-      setAppState((prev) => ({
-        ...prev,
-        chats: {
-          ...prev.chats,
-          [key]: [...next, { role: "assistant", content: data.answer }],
-        },
+      patchConversation(conversation.id, (item) => ({
+        ...item,
+        messages: [...next, { role: "assistant", content: data.answer }],
+        updatedAt: new Date().toISOString(),
       }));
       setAiCount((value) => value + 1);
       return true;
@@ -927,9 +1043,9 @@ export default function Home() {
       const message =
         error instanceof Error ? error.message : "Erro inesperado.";
       setChatError(message);
-      setAppState((prev) => ({
-        ...prev,
-        chats: { ...prev.chats, [key]: current },
+      patchConversation(conversation.id, (item) => ({
+        ...item,
+        messages: current,
       }));
       return false;
     } finally {
@@ -1237,8 +1353,11 @@ export default function Home() {
         )}
         {view === "chat" && (
           <ChatView
-            state={appState}
-            subject={chatSubject}
+            conversations={appState.conversations}
+            subjects={appState.subjects}
+            activeId={activeChatId}
+            lines={chatLines}
+            subject={currentConversation?.subject || chatSubject}
             setSubject={setChatSubject}
             busy={chatBusy}
             error={chatError}
@@ -1246,15 +1365,20 @@ export default function Home() {
             send={sendMessage}
             scrollRef={chatScroll}
             assistantReady={runtimeStatus.assistantConfigured}
+            onNewChat={newChat}
+            onOpenConversation={openConversation}
+            onDeleteConversation={removeConversation}
+            onRenameConversation={renameConversation}
           />
         )}
         {view === "subjects" && (
           <SubjectsView
             subjects={appState.subjects}
-            chats={appState.chats}
+            conversations={appState.conversations}
             tasks={appState.tasks}
             go={navigate}
-            setSubject={setChatSubject}
+            onOpenConversation={openConversation}
+            onNewChat={newChat}
           />
         )}
         {view === "calendar" && (
@@ -2547,7 +2671,10 @@ function StudyBars({ log }: { log: Record<string, number> }) {
 }
 
 function ChatView({
-  state,
+  conversations,
+  subjects,
+  activeId,
+  lines,
   subject,
   setSubject,
   busy,
@@ -2556,8 +2683,15 @@ function ChatView({
   send,
   scrollRef,
   assistantReady,
+  onNewChat,
+  onOpenConversation,
+  onDeleteConversation,
+  onRenameConversation,
 }: {
-  state: SavedState;
+  conversations: Conversation[];
+  subjects: string[];
+  activeId: string;
+  lines: ChatLine[];
   subject: string;
   setSubject: (s: string) => void;
   busy: boolean;
@@ -2566,10 +2700,29 @@ function ChatView({
   send: (text: string) => Promise<boolean>;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   assistantReady: boolean;
+  onNewChat: (subject?: string) => void;
+  onOpenConversation: (id: string) => void;
+  onDeleteConversation: (id: string) => void;
+  onRenameConversation: (id: string, title: string) => void;
 }) {
   const [draft, setDraft] = useState("");
-  const lines = state.chats[subject] || [];
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [editingId, setEditingId] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const active = conversations.find((item) => item.id === activeId);
   const canAsk = assistantReady && (remaining === null || remaining > 0);
+  const ordered = sortConversations(conversations);
+  const filtered = search.trim()
+    ? ordered.filter((item) => {
+        const query = search.trim().toLowerCase();
+        return (
+          conversationTitle(item).toLowerCase().includes(query) ||
+          conversationPreview(item).toLowerCase().includes(query) ||
+          (item.subject || "").toLowerCase().includes(query)
+        );
+      })
+    : ordered;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!draft.trim() || !canAsk || busy) return;
@@ -2588,39 +2741,155 @@ function ChatView({
             Uma explicação de cada vez. O importante é perceberes o caminho.
           </p>
         </div>
-        {assistantReady && (
-          <span className={`quota${remaining === 0 ? " is-empty" : ""}`}>
-            <Zap size={12} />{" "}
-            {remaining === null ? "Sem limite" : `${remaining} perguntas hoje`}
-          </span>
-        )}
-      </div>
-      <section className="chat-shell">
-        <div className="chat-head">
-          <div className="ai-avatar">
-            <Sparkles />
-          </div>
-          <div>
-            <strong>Assistente de estudo</strong>
-            <small>
-              <i className={assistantReady ? "online" : ""} />{" "}
-              {assistantReady
-                ? "IA configurada"
-                : "Assistente indisponível de momento"}
-            </small>
-          </div>
-          <select
-            className="select"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            aria-label="Escolher disciplina"
+        <div className="chat-actions">
+          {assistantReady && (
+            <span className={`quota${remaining === 0 ? " is-empty" : ""}`}>
+              <Zap size={12} />{" "}
+              {remaining === null ? "Sem limite" : `${remaining} perguntas hoje`}
+            </span>
+          )}
+          <button
+            className="secondary chat-new"
+            onClick={() => onNewChat(subject)}
+            disabled={busy}
           >
-            <option>Geral</option>
-            {state.subjects.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+            <Plus size={14} /> Nova conversa
+          </button>
         </div>
+      </div>
+      <div className="chat-layout">
+        <aside className="chat-history" aria-label="Histórico de conversas">
+          <div className="chat-history-head">
+            <div>
+              <strong>Conversas</strong>
+              <small>{conversations.length} guardadas</small>
+            </div>
+            <button
+              className="icon-btn icon-btn-sm"
+              onClick={() => setHistoryOpen(!historyOpen)}
+              aria-label={historyOpen ? "Fechar histórico" : "Abrir histórico"}
+              aria-expanded={historyOpen}
+              aria-controls="chat-history-list"
+            >
+              <ChevronDown className={historyOpen ? "flip" : ""} />
+            </button>
+          </div>
+          <div className="chat-search">
+            <input
+              className="input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Procurar conversa…"
+              aria-label="Procurar conversa"
+            />
+          </div>
+          <div
+            id="chat-history-list"
+            className={`chat-history-list${historyOpen ? " is-open" : ""}`}
+          >
+            {filtered.length === 0 && (
+              <p className="chat-history-empty">
+                Ainda não há conversas. Começa uma nova.
+              </p>
+            )}
+            {filtered.map((conversation) => {
+              const isActive = conversation.id === activeId;
+              return (
+                <div
+                  key={conversation.id}
+                  className={`chat-history-item${isActive ? " is-active" : ""}`}
+                >
+                  {editingId === conversation.id ? (
+                    <form
+                      className="chat-rename"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        onRenameConversation(conversation.id, editTitle);
+                        setEditingId("");
+                      }}
+                    >
+                      <input
+                        className="input"
+                        value={editTitle}
+                        onChange={(event) => setEditTitle(event.target.value)}
+                        maxLength={80}
+                        autoFocus
+                        aria-label="Novo título da conversa"
+                      />
+                      <button className="icon-btn icon-btn-sm" type="submit" aria-label="Guardar título">
+                        <Check size={14} />
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      className="chat-history-open"
+                      onClick={() => onOpenConversation(conversation.id)}
+                      aria-current={isActive ? "true" : undefined}
+                    >
+                      <span className="chat-history-title">
+                        {conversationTitle(conversation)}
+                      </span>
+                      <span className="chat-history-preview">
+                        {conversationPreview(conversation)}
+                      </span>
+                      <span className="chat-history-meta">
+                        {conversation.subject || "Geral"} ·{" "}
+                        {conversationCount(conversation)} perguntas
+                      </span>
+                    </button>
+                  )}
+                  <div className="chat-history-tools">
+                    <button
+                      className="chat-tool"
+                      onClick={() => {
+                        setEditingId(conversation.id);
+                        setEditTitle(conversationTitle(conversation));
+                      }}
+                      aria-label={`Mudar o nome da conversa ${conversationTitle(conversation)}`}
+                      title="Mudar o nome"
+                    >
+                      <NotebookPen size={13} />
+                    </button>
+                    <button
+                      className="chat-tool"
+                      onClick={() => onDeleteConversation(conversation.id)}
+                      aria-label={`Eliminar a conversa ${conversationTitle(conversation)}`}
+                      title="Eliminar conversa"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </aside>
+        <section className="chat-shell">
+          <div className="chat-head">
+            <div className="ai-avatar">
+              <Sparkles />
+            </div>
+            <div>
+              <strong>{active ? conversationTitle(active) : "Assistente de estudo"}</strong>
+              <small>
+                <i className={assistantReady ? "online" : ""} />{" "}
+                {assistantReady
+                  ? "IA configurada"
+                  : "Assistente indisponível de momento"}
+              </small>
+            </div>
+            <select
+              className="select"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              aria-label="Escolher disciplina"
+            >
+              <option>Geral</option>
+              {subjects.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </div>
         <div
           className="chat-messages"
           ref={scrollRef}
@@ -2723,23 +2992,26 @@ function ChatView({
             os teus materiais e professores.
           </div>
         </div>
-      </section>
+        </section>
+      </div>
     </>
   );
 }
 
 function SubjectsView({
   subjects,
-  chats,
+  conversations,
   tasks,
   go,
-  setSubject,
+  onOpenConversation,
+  onNewChat,
 }: {
   subjects: string[];
-  chats: Record<string, ChatLine[]>;
+  conversations: Conversation[];
   tasks: Task[];
   go: (v: View) => void;
-  setSubject: (s: string) => void;
+  onOpenConversation: (id: string) => void;
+  onNewChat: (subject?: string) => void;
 }) {
   return (
     <>
@@ -2760,15 +3032,16 @@ function SubjectsView({
             .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))[0];
           const proofs = tasks.filter((t) => t.subject === s && !t.done).length;
           const nextProofTone = nextProof ? taskDueTone(nextProof) : "";
+          const subjectConversations = sortConversations(
+            conversations.filter((conversation) => (conversation.subject || "Geral") === s),
+          );
+          const lastConversation = subjectConversations[0];
+          const askedCount = subjectConversations.reduce(
+            (total, conversation) => total + conversationCount(conversation),
+            0,
+          );
           return (
-            <button
-              className="subject-large"
-              key={s}
-              onClick={() => {
-                setSubject(s);
-                go("chat");
-              }}
-            >
+            <article className="subject-large" key={s}>
               <div
                 className="subject-icon"
                 style={{
@@ -2780,8 +3053,9 @@ function SubjectsView({
               </div>
               <strong>{s}</strong>
               <small>
-                {chats[s]?.filter((m) => m.role === "user").length || 0} perguntas
-                guardadas
+                {askedCount} {askedCount === 1 ? "pergunta" : "perguntas"} em{" "}
+                {subjectConversations.length}{" "}
+                {subjectConversations.length === 1 ? "conversa" : "conversas"}
               </small>
               {nextProof && (
                 <div className={`next-proof${nextProofTone ? ` is-${nextProofTone}` : ""}`}>
@@ -2799,10 +3073,27 @@ function SubjectsView({
                   </small>
                 </div>
               )}
-              <span className="subject-card-foot">
-                Abrir conversa <ArrowRight size={14} />
-              </span>
-            </button>
+              <div className="subject-actions">
+                <button
+                  className="subject-open"
+                  onClick={() => onNewChat(s)}
+                >
+                  <Plus size={13} /> Nova conversa
+                </button>
+                {lastConversation ? (
+                  <button
+                    className="subject-resume"
+                    onClick={() => onOpenConversation(lastConversation.id)}
+                  >
+                    <ArrowRight size={13} /> Continuar
+                  </button>
+                ) : (
+                  <button className="subject-resume" onClick={() => go("chat")}>
+                    <ArrowRight size={13} /> Abrir chat
+                  </button>
+                )}
+              </div>
+            </article>
           );
         })}
       </div>
