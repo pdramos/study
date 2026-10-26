@@ -1258,6 +1258,9 @@ export default function Home() {
       : Math.max(0, Number(freeLimits.summariesPerMonth) - summaryCount);
   return (
     <div className="app">
+      <a className="skip-link" href="#main-content">
+        Saltar para o conteúdo
+      </a>
       <aside className="sidebar">
         <Brand />
         {navGroups.map((group) => (
@@ -1309,12 +1312,12 @@ export default function Home() {
         </div>
       </aside>
 
-      <main className={`main${view === "chat" ? " main-chat" : ""}`}>
+      <main id="main-content" tabIndex={-1} className={`main${view === "chat" ? " main-chat" : ""}`}>
         <header className="topbar">
           <button
             className="icon-btn mobile-menu"
             onClick={() => setMobileMenu(!mobileMenu)}
-            aria-label="Abrir menu"
+            aria-label={mobileMenu ? "Fechar menu" : "Abrir menu"}
             aria-expanded={mobileMenu}
             aria-controls="more-drawer"
           >
@@ -1337,7 +1340,8 @@ export default function Home() {
             </button>
             <button
               className="icon-btn"
-              aria-label="Lembretes"
+              aria-label="Lembretes indisponíveis"
+              title="Os lembretes automáticos ainda não estão disponíveis."
               onClick={() =>
                 notify("Os lembretes automáticos ainda não estão disponíveis.")
               }
@@ -1465,6 +1469,10 @@ export default function Home() {
           <PomodoroView
             sessions={appState.pomodoroSessions}
             studyLog={appState.studyLog}
+            streak={appState.streak}
+            weeklyMinutes={Object.entries(appState.studyLog)
+              .filter(([date]) => date >= dayKey(new Date(Date.now() - 6 * 86400000)))
+              .reduce((total, [, minutes]) => total + minutes, 0)}
             onComplete={() => {
               const today = dayKey(new Date());
               setAppState((prev) => ({
@@ -2510,7 +2518,7 @@ function Dashboard({
           <h2 id="quick-title">Estudar agora</h2>
         </div>
         <div className="quick-grid">
-          <button className="quick-card" onClick={() => go("chat")}>
+          <button className="quick-card" onClick={() => go("chat")} aria-label="Abrir o assistente de estudo">
             <span className="quick-icon">
               <Sparkles />
             </span>
@@ -2520,7 +2528,7 @@ function Dashboard({
             </span>
             <ChevronRight className="quick-arrow" />
           </button>
-          <button className="quick-card" onClick={() => go("summaries")}>
+          <button className="quick-card" onClick={() => go("summaries")} aria-label="Abrir os resumos">
             <span className="quick-icon green">
               <FileText />
             </span>
@@ -2530,7 +2538,7 @@ function Dashboard({
             </span>
             <ChevronRight className="quick-arrow" />
           </button>
-          <button className="quick-card" onClick={() => go("subjects")}>
+          <button className="quick-card" onClick={() => go("subjects")} aria-label="Abrir as disciplinas">
             <span className="quick-icon yellow">
               <BookOpen />
             </span>
@@ -4027,10 +4035,14 @@ function PomodoroView({
   onComplete,
   sessions,
   studyLog,
+  streak,
+  weeklyMinutes,
 }: {
   onComplete: () => void;
   sessions: number;
   studyLog: Record<string, number>;
+  streak: number;
+  weeklyMinutes: number;
 }) {
   const [running, setRunning] = useState(false);
   const [seconds, setSeconds] = useState(25 * 60);
@@ -4159,8 +4171,13 @@ function PomodoroView({
             </div>
           </div>
           <div className="pom-actions">
-            <button className="primary" onClick={toggleRunning}>
-              {running ? "Pausar" : "Começar"} <ArrowRight size={14} />
+            <button
+              className={`primary pom-start${running ? " is-running" : ""}`}
+              onClick={toggleRunning}
+              aria-label={running ? "Pausar sessão" : "Começar sessão"}
+            >
+              {running ? "Pausar" : seconds === 0 ? "Começar de novo" : "Começar"}{" "}
+              <ArrowRight size={14} />
             </button>
             <button className="secondary" onClick={reset}>
               Reiniciar
@@ -4173,9 +4190,24 @@ function PomodoroView({
           <div className="tip-card">
             <Lightbulb />
             <p>
-              Escolhe uma tarefa pequena para esta sessão. Se a matéria parecer
-              difícil, começa por escrever o que já sabes.
+              {running
+                ? "Mantém o telemóvel longe e escreve num papel as distrações que te aparecerem. Voltam depois."
+                : "Escolhe uma tarefa pequena para esta sessão. Se a matéria parecer difícil, começa por escrever o que já sabes."}
             </p>
+          </div>
+          <div className="pom-stats">
+            <div>
+              <strong>{weeklyMinutes} min</strong>
+              <span>esta semana</span>
+            </div>
+            <div>
+              <strong>{sessions}</strong>
+              <span>{sessions === 1 ? "sessão" : "sessões"}</span>
+            </div>
+            <div>
+              <strong>{streak}</strong>
+              <span>{streak === 1 ? "dia seguido" : "dias seguidos"}</span>
+            </div>
           </div>
           <div className="pom-summary">
             <b>Hoje</b>
