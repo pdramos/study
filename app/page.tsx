@@ -320,6 +320,23 @@ function dueLabel(task: Task) {
   return "Sem prazo";
 }
 
+function nextTaskFor(tasks: Task[], subject: string) {
+  return tasks
+    .filter((task) => task.subject === subject && !task.done)
+    .sort((a, b) =>
+      (taskDateKey(a) || "9999-12-31").localeCompare(taskDateKey(b) || "9999-12-31"),
+    )[0];
+}
+
+function sortByNextProof(entries: { s: string; proof?: Task }[]) {
+  return [...entries].sort((a, b) => {
+    const aKey = a.proof ? taskDateKey(a.proof) || "9999-12-31" : "9999-12-31";
+    const bKey = b.proof ? taskDateKey(b.proof) || "9999-12-31" : "9999-12-31";
+    const byDate = aKey.localeCompare(bKey);
+    return byDate !== 0 ? byDate : a.s.localeCompare(b.s, "pt-PT");
+  });
+}
+
 function formatFullDate(key: string) {
   const parts = dateKeyParts(key);
   if (!parts) return "";
@@ -3015,6 +3032,9 @@ function SubjectsView({
   onOpenConversation: (id: string) => void;
   onNewChat: (subject?: string) => void;
 }) {
+  const orderedSubjects = sortByNextProof(
+    subjects.map((s) => ({ s, proof: nextTaskFor(tasks, s) })),
+  );
   return (
     <>
       <div className="view-head">
@@ -3022,86 +3042,120 @@ function SubjectsView({
           <div className="eyebrow">Estudar</div>
           <h1 className="view-title">Disciplinas</h1>
           <p className="view-desc">
-            Escolhe uma matéria para conversar com a IA e retomar uma conversa
-            guardada.
+            Cada disciplina tem as suas conversas e as suas provas.
           </p>
         </div>
+        <button className="secondary" onClick={() => go("settings")}>
+          <Settings2 size={14} /> Editar disciplinas
+        </button>
       </div>
+      {orderedSubjects.length > 0 && (
+        <div className="head-meta" aria-label="Resumo das disciplinas">
+          <strong>{subjects.length}</strong>{" "}
+          {subjects.length === 1 ? "disciplina" : "disciplinas"}
+          <span className="dot">·</span>
+          <strong>
+            {subjects.filter((s) => nextTaskFor(tasks, s)).length}
+          </strong>{" "}
+          com prova marcada
+          <span className="dot">·</span>
+          <strong>
+            {conversations.filter((conversation) =>
+              subjects.includes(conversation.subject || "Geral"),
+            ).length}
+          </strong>{" "}
+          conversas
+        </div>
+      )}
       <div className="subject-cards">
-        {subjects.map((s, i) => {
-          const nextProof = tasks
-            .filter((t) => t.subject === s && !t.done)
-            .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))[0];
-          const proofs = tasks.filter((t) => t.subject === s && !t.done).length;
-          const nextProofTone = nextProof ? taskDueTone(nextProof) : "";
-          const subjectConversations = sortConversations(
-            conversations.filter((conversation) => (conversation.subject || "Geral") === s),
-          );
-          const lastConversation = subjectConversations[0];
-          const askedCount = subjectConversations.reduce(
-            (total, conversation) => total + conversationCount(conversation),
-            0,
-          );
-          return (
-            <article className="subject-large" key={s}>
-              <div
-                className="subject-icon"
-                style={{
-                  color: subjectColors[i % 6],
-                  background: `${subjectColors[i % 6]}18`,
-                }}
-              >
-                <BookOpen />
-              </div>
-              <strong>{s}</strong>
-              <small>
-                {askedCount} {askedCount === 1 ? "pergunta" : "perguntas"} em{" "}
-                {subjectConversations.length}{" "}
-                {subjectConversations.length === 1 ? "conversa" : "conversas"}
-              </small>
-              {nextProof && (
-                <div className={`next-proof${nextProofTone ? ` is-${nextProofTone}` : ""}`}>
-                  <strong>
-                    {nextProofTone === "overdue"
-                      ? "Prova atrasada"
-                      : nextProofTone === "today"
-                        ? "Prova hoje"
-                        : "Próxima prova"}
-                  </strong>
-                  <span>{nextProof.title}</span>
-                  <small>
-                    {dueLabel(nextProof)}
-                    {proofs > 1 ? ` · +${proofs - 1} por fazer` : ""}
-                  </small>
-                </div>
-              )}
-              <div className="subject-actions">
-                <button
-                  className="subject-open"
-                  onClick={() => onNewChat(s)}
-                >
-                  <Plus size={13} /> Nova conversa
-                </button>
-                {lastConversation ? (
+        {orderedSubjects.map(({ s, proof }, i) => {
+          const nextProof = proof;
+            const proofs = tasks.filter((t) => t.subject === s && !t.done).length;
+            const nextProofTone = nextProof ? taskDueTone(nextProof) : "";
+            const subjectConversations = sortConversations(
+              conversations.filter((conversation) => (conversation.subject || "Geral") === s),
+            );
+            const lastConversation = subjectConversations[0];
+            const total = subjectConversations.reduce(
+              (count, conversation) => count + conversationCount(conversation),
+              0,
+            );
+            const color = subjectColors[i % subjectColors.length];
+            return (
+              <article className="subject-large" key={s}>
+                <header className="subject-top">
+                  <div
+                    className="subject-icon"
+                    style={{ color, background: `${color}18` }}
+                  >
+                    <BookOpen />
+                  </div>
+                  <div className="subject-title">
+                    <strong>{s}</strong>
+                    <small>
+                      {subjectConversations.length === 0
+                        ? "Ainda sem conversas"
+                        : `${subjectConversations.length} ${subjectConversations.length === 1 ? "conversa" : "conversas"} · ${total} ${total === 1 ? "pergunta" : "perguntas"}`}
+                    </small>
+                  </div>
+                </header>
+
+                {nextProof ? (
+                  <div className={`next-proof${nextProofTone ? ` is-${nextProofTone}` : ""}`}>
+                    <strong>
+                      {nextProofTone === "overdue"
+                        ? "Prova atrasada"
+                        : nextProofTone === "today"
+                          ? "Prova hoje"
+                          : nextProofTone === "soon"
+                            ? "Prova amanhã"
+                            : "Próxima prova"}
+                    </strong>
+                    <span>{nextProof.title}</span>
+                    <small>
+                      {dueLabel(nextProof)}
+                      {proofs > 1 ? ` · +${proofs - 1} por fazer` : ""}
+                    </small>
+                  </div>
+                ) : (
+                  <p className="subject-no-proof">
+                    Sem provas marcadas. Adiciona no calendário.
+                  </p>
+                )}
+
+                {lastConversation && (
                   <button
-                    className="subject-resume"
+                    className="subject-last"
                     onClick={() => onOpenConversation(lastConversation.id)}
                   >
-                    <ArrowRight size={13} /> Continuar
-                  </button>
-                ) : (
-                  <button className="subject-resume" onClick={() => go("chat")}>
-                    <ArrowRight size={13} /> Abrir chat
+                    <MessageCircle size={13} />
+                    <span>
+                      <b>{conversationTitle(lastConversation)}</b>
+                      <small>{conversationPreview(lastConversation)}</small>
+                    </span>
+                    <ChevronRight size={14} />
                   </button>
                 )}
-              </div>
-            </article>
-          );
+
+                <div className="subject-actions">
+                  <button className="subject-open" onClick={() => onNewChat(s)}>
+                    <Plus size={13} /> Nova conversa
+                  </button>
+                  <button className="subject-add-proof" onClick={() => go("calendar")}>
+                    <CalendarDays size={13} /> Marcar prova
+                  </button>
+                </div>
+              </article>
+            );
         })}
       </div>
       {subjects.length === 0 && (
         <div className="panel empty">
-          Adiciona as tuas disciplinas em Perfil para começares.
+          Ainda não tens disciplinas. Adiciona-as no Perfil para começares.
+          <br />
+          <button className="secondary" style={{ marginTop: 10 }} onClick={() => go("settings")}>
+            Ir para o Perfil
+          </button>
         </div>
       )}
     </>
