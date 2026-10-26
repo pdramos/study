@@ -2947,13 +2947,12 @@ function ChatView({
               </div>
             </div>
           ))}
-          {busy && (
-            <div className="bubble ai-thinking">
-              <span />
-              <span />
-              <span /> A pensar nos passos…
-            </div>
-          )}
+            {busy && (
+              <div className="ai-thinking" role="status">
+                <span className="dot" />
+                <span>A pensar nos próximos passos…</span>
+              </div>
+            )}
         </div>
         <div className="chat-compose">
           {assistantReady && remaining === 0 && (
@@ -3484,14 +3483,36 @@ function TasksView({
                 <Clock3 />
                 {dueLabel(task)}
               </span>
-              <button
-                className="task-delete"
-                onClick={() => remove(task.id)}
-                aria-label={`Eliminar tarefa: ${task.title}`}
-                title="Eliminar tarefa"
-              >
-                <X size={14} />
-              </button>
+              {task.done && (
+                <button
+                  className="task-delete"
+                  onClick={() => remove(task.id)}
+                  aria-label={`Eliminar tarefa: ${task.title}`}
+                  title="Eliminar tarefa"
+                >
+                  <X size={14} />
+                </button>
+              )}
+              {!task.done && (
+                <>
+                  <button
+                    className="task-quick-done"
+                    onClick={() => toggle(task.id)}
+                    aria-label={`Concluir tarefa: ${task.title}`}
+                    title="Concluir"
+                  >
+                    <Check size={14} />
+                  </button>
+                  <button
+                    className="task-delete"
+                    onClick={() => remove(task.id)}
+                    aria-label={`Eliminar tarefa: ${task.title}`}
+                    title="Eliminar tarefa"
+                  >
+                    <X size={14} />
+                  </button>
+                </>
+              )}
             </div>
           ))
         ) : (

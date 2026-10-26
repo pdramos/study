@@ -233,6 +233,19 @@
   padding: 0 clamp(20px, 4vw, 44px) 64px;
 }
 
+.main > * {
+  max-width: var(--page-max);
+}
+
+.main > .topbar {
+  max-width: none;
+}
+
+.main:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -4px;
+}
+
 .topbar {
   position: sticky;
   top: 0;
@@ -3345,6 +3358,36 @@
   opacity: 1;
 }
 .task-delete:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+.task-quick-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin-left: 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-3);
+  opacity: 0.6;
+  cursor: pointer;
+  transition:
+    color var(--t-fast) var(--ease),
+    background var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+.task-quick-done:hover {
+  color: var(--success);
+  background: var(--success-soft);
+  opacity: 1;
+}
+.task-quick-done:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 1px;
   opacity: 1;
