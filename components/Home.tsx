@@ -1097,6 +1097,8 @@ export default function Home() {
             subjects={appState.subjects}
             assistantReady={runtimeStatus.assistantConfigured}
             summaryRemaining={summaryRemaining}
+            conversations={appState.conversations}
+            onOpenConversation={openConversation}
           />
         )}
         {view === "career" && (

@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Instrument_Sans } from 'next/font/google'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/app.css'
+import './styles/redesign.css'
 import './styles/marketing.css'
 
 const display = Bricolage_Grotesque({
