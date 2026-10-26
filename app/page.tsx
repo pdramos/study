@@ -3064,7 +3064,11 @@ function SubjectsView({
               subjects.includes(conversation.subject || "Geral"),
             ).length}
           </strong>{" "}
-          conversas
+          {conversations.filter((conversation) =>
+            subjects.includes(conversation.subject || "Geral"),
+          ).length === 1
+            ? "conversa"
+            : "conversas"}
         </div>
       )}
       <div className="subject-cards">
@@ -3101,7 +3105,7 @@ function SubjectsView({
                 </header>
 
                 {nextProof ? (
-                  <div className={`next-proof${nextProofTone ? ` is-${nextProofTone}` : ""}`}>
+              <div className={`next-proof${nextProofTone ? ` is-${nextProofTone}` : ""}`}>
                     <strong>
                       {nextProofTone === "overdue"
                         ? "Prova atrasada"
