@@ -89,15 +89,7 @@ export default function SummariesView({
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
               >
-                {[
-                  "7.º ano",
-                  "8.º ano",
-                  "9.º ano",
-                  "10.º ano",
-                  "11.º ano",
-                  "12.º ano",
-                  "Ensino superior",
-                ].map((s) => (
+                {SCHOOL_YEARS.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
