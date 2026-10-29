@@ -494,3 +494,35 @@ _Se estes comandos derem outro resultado, a nota está desatualizada: atualiza-a
 **Refutações que aceito**
 - Se o autor preferir que mudar de disciplina mude a conversa atual em vez de
   abrir uma nova, é uma linha em `changeChatSubject`.
+
+---
+
+## [2026-10-29] — Claude Opus 5.5 (Claude Code) — redesign `307c3eb`
+
+**Factos verificados**
+- Pedido do autor: "muita informação ao mesmo tempo, não consigo ver bem os
+  títulos", em todas as abas; quer algo organizado, pessoal, profissional e
+  inspirador. Entre três modelos escolheu o "Foco" com o cartão do objetivo.
+- `npx tsc --noEmit`, `npm.cmd test` (58/58) e `npm.cmd run build` verdes.
+- Revisto numa pré-visualização local com dados de exemplo (não publicada):
+  todas as abas a 375 px sem overflow e com alvos ≥ 44 px; Hoje, Assistente e
+  Perfil também a 1280 px, em tema claro e escuro.
+
+**O que mudei**
+- Sistema visual "Caderno pessoal" (`tokens.css`): texto base 16 px, título de
+  página único (`--text-page`), papel mais frio, 6 cores pessoais
+  (`[data-color]`, contraste ≥ 5,3:1) que substituem a marca na app inteira.
+- `components/AppShell.tsx` + `shell.css`: menu, topo e navegação móvel saíram
+  do `Home.tsx`. 171 regras antigas removidas de `app.css` com um script
+  postcss (só regras feitas exclusivamente de classes do esqueleto/Hoje).
+- `Dashboard.tsx` + `today.css`: saudação, cartão do objetivo (`GoalCard`,
+  editável no sítio), tarefa "Agora", três seguintes e uma linha de progresso.
+  O gráfico de 7 dias e o bloco "Estudar agora" saíram da página Hoje.
+- `SavedState` ganhou `goal`, `motto` e `themeColor` (sincronizam como o resto).
+- Perfil tem a secção "O meu caderno". Disciplinas sem barra de estatísticas.
+  Etiquetas repetidas acima dos títulos removidas em todas as abas.
+
+**Opinião / plano**
+- Rever no telemóvel real com sessão iniciada (a pré-visualização usou dados de
+  exemplo). Ainda há CSS antigo em `app.css`/`redesign.css` para as outras
+  vistas; pode ser consolidado por vista, como foi feito para Hoje.
