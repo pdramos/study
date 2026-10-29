@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-// Replica das funções de data de app/page.tsx (mantidas em sincronia).
+// Réplica antiga das funções de lib/date-utils.ts. Os testes novos de datas
+// importam o código real: ver tests/date-utils.test.mjs.
 const MONTHS_SHORT = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']
 const WEEKDAYS_SHORT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 

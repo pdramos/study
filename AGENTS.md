@@ -61,7 +61,10 @@ npm.cmd run set-plan -- email@exemplo.pt premium
 
 ## Onde está o quê
 
-- `app/page.tsx` — landing, autenticação, shell da app e vistas.
+- `app/page.tsx` — só reexporta `components/Home.tsx`.
+- `components/Home.tsx` — estado global, sessão e sincronização.
+- `components/views/*` — uma vista por ficheiro.
+- `lib/state-sync.mjs` — fusão do estado entre dispositivos (409 + merge).
 - `app/api/chat/route.ts` — IA + quota diária.
 - `app/api/summaries/route.ts` — resumos + quota mensal.
 - `app/api/usage/route.ts` — plano e consumo da conta.
