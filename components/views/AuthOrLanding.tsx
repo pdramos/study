@@ -43,6 +43,7 @@ export default function AuthOrLanding({
   const [menu, setMenu] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [linkNotice, setLinkNotice] = useState("");
+  const [linkTone, setLinkTone] = useState<"error" | "success">("error");
   const feedbackRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!notice) return;
@@ -58,10 +59,12 @@ export default function AuthOrLanding({
     const params = new URLSearchParams(window.location.search);
     const auth = params.get("auth");
     if (auth === "confirm-error") {
+      setLinkTone("error");
       setLinkNotice(
         "O link de confirmação expirou ou já foi usado. Pede um novo email ou inicia sessão.",
       );
     } else if (auth === "confirmed") {
+      setLinkTone("success");
       setLinkNotice("Email confirmado. Já podes iniciar sessão.");
     }
     if (auth) {
@@ -88,7 +91,7 @@ export default function AuthOrLanding({
               utilizador — por isso não há modo de demonstração.
             </p>
           </div>
-          <div className="small-note" style={{ color: "#c4bfd9" }}>
+          <div className="small-note">
             StudyAI · autenticação e dados por conta
           </div>
         </div>
@@ -106,7 +109,7 @@ export default function AuthOrLanding({
             <h2>Contas ainda não disponíveis.</h2>
             <p>
               O proprietário do projeto tem de configurar as variáveis do
-              Supabase antes de ativar o login e o registo.
+              Supabase antes de ativar o início de sessão e o registo.
             </p>
             <div className="notice">
               São necessárias as chaves públicas e a chave administrativa do
@@ -135,7 +138,7 @@ export default function AuthOrLanding({
               Free inclui limites diários de IA; o Premium não tem limite.
             </p>
           </div>
-          <div className="small-note" style={{ color: "#c4bfd9" }}>
+          <div className="small-note">
             StudyAI · contas protegidas e dados sincronizados
           </div>
         </div>
@@ -168,7 +171,11 @@ export default function AuthOrLanding({
                 : "O teu espaço de estudo começa aqui."}
             </p>
             {linkNotice && (
-              <div className="auth-feedback info" role="status" aria-live="polite">
+              <div
+                className={`auth-feedback ${linkTone}`}
+                role={linkTone === "error" ? "alert" : "status"}
+                aria-live="polite"
+              >
                 <p>{linkNotice}</p>
               </div>
             )}
@@ -193,15 +200,7 @@ export default function AuthOrLanding({
                     className="select-input"
                     defaultValue="11.º ano"
                   >
-                    {[
-                      "7.º ano",
-                      "8.º ano",
-                      "9.º ano",
-                      "10.º ano",
-                      "11.º ano",
-                      "12.º ano",
-                      "Ensino superior",
-                    ].map((year) => (
+                    {SCHOOL_YEARS.map((year) => (
                       <option key={year}>{year}</option>
                     ))}
                   </select>
@@ -274,7 +273,6 @@ export default function AuthOrLanding({
                     type="checkbox"
                     name="terms"
                     required
-                    style={{ marginTop: 2 }}
                   />
                   <span>
                     Li e aceito os <a href="/terms">Termos de utilização</a> e a{" "}
@@ -288,7 +286,6 @@ export default function AuthOrLanding({
                     type="checkbox"
                     name="guardian"
                     required
-                    style={{ marginTop: 2 }}
                   />
                   <span>
                     Confirmo que tenho autorização para criar uma conta. Se sou
@@ -370,7 +367,12 @@ export default function AuthOrLanding({
     <div className="landing">
       <header className="landing-nav">
         <Brand />
-        <nav className={menu ? "open" : ""} onClick={() => setMenu(false)}>
+        <nav
+          id="landing-nav-links"
+          aria-label="Principal"
+          className={menu ? "open" : ""}
+          onClick={() => setMenu(false)}
+        >
           <a href="#como-funciona">Como funciona</a>
           <a href="#ferramentas">Ferramentas</a>
           <a href="#precos">Planos</a>
@@ -399,7 +401,9 @@ export default function AuthOrLanding({
         <button
           className="icon-btn landing-menu"
           onClick={() => setMenu(!menu)}
+          type="button"
           aria-label={menu ? "Fechar menu" : "Abrir menu"}
+          aria-controls="landing-nav-links"
           aria-expanded={menu}
         >
           <Menu />
@@ -408,8 +412,8 @@ export default function AuthOrLanding({
 
       {linkNotice && (
         <div
-          className="auth-feedback error landing-banner"
-          role="status"
+          className={`auth-feedback ${linkTone} landing-banner`}
+          role={linkTone === "error" ? "alert" : "status"}
           aria-live="polite"
         >
           <p>{linkNotice}</p>
@@ -464,7 +468,7 @@ export default function AuthOrLanding({
         </div>
         <div className="landing-visual">
           <div className="visual-glow" />
-          <div className="mock-window">
+          <div className="mock-window" aria-hidden="true">
             <div className="mock-top">
               <span />
               <span />
@@ -477,7 +481,7 @@ export default function AuthOrLanding({
           </div>
               <div className="mock-priority">
                 <div className="mock-kicker">
-                  Prioridade de hoje <span>Hoje, 22 out</span>
+                  Prioridade de hoje <span>Hoje</span>
                 </div>
                 <b>Acabar o resumo de Biologia</b>
                 <small>Biologia e Geologia · Abre o assistente</small>
@@ -491,7 +495,7 @@ export default function AuthOrLanding({
               </div>
               <div className="mock-event">
                 <i style={{ background: "#1e7a52" }} />{" "}
-                <span>Rever funções quadráticas · Sex, 24 out</span>
+                <span>Rever funções quadráticas · Esta semana</span>
               </div>
             </div>
           </div>
@@ -568,7 +572,6 @@ export default function AuthOrLanding({
             </span>
             <b>Estudar</b>
             <small>Assistente, resumos e disciplinas</small>
-            <ArrowRight />
           </div>
           <div>
             <span className="tool-badge green">
@@ -576,7 +579,6 @@ export default function AuthOrLanding({
             </span>
             <b>Organizar</b>
             <small>Tarefas, calendário e Pomodoro</small>
-            <ArrowRight />
           </div>
           <div>
             <span className="tool-badge orange">
@@ -584,7 +586,6 @@ export default function AuthOrLanding({
             </span>
             <b>Preparar</b>
             <small>Currículo e próximos passos</small>
-            <ArrowRight />
           </div>
         </div>
       </section>
@@ -614,16 +615,19 @@ export default function AuthOrLanding({
             <div>
               <b>Pensado para famílias</b>
               <small>
-                O registo pede autorização do encarregado de educação.
+                No registo, quem é menor confirma que tem autorização do
+                encarregado de educação. Ainda não verificamos essa
+                autorização.
               </small>
             </div>
           </div>
           <div className="privacy-item">
             <Target />
             <div>
-              <b>Sem respostas inventadas</b>
+              <b>Usa a IA com espírito crítico</b>
               <small>
-                A IA admite quando não sabe. Revê sempre com os teus materiais.
+                A IA pode errar — confirma sempre com os teus materiais e
+                professores.
               </small>
             </div>
           </div>

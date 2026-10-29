@@ -31,10 +31,10 @@ import {
 } from "@/lib/date-utils";
 
 const PROOF_LABEL: Record<string, string> = {
-  overdue: "Prova atrasada",
-  today: "Prova hoje",
-  soon: "Prova amanhã",
-  "": "Próxima prova",
+  overdue: "Teste atrasado",
+  today: "Teste hoje",
+  soon: "Teste amanhã",
+  "": "Próximo teste",
 };
 
 export default function SubjectsView({
@@ -98,7 +98,7 @@ export default function SubjectsView({
           <div className="eyebrow">Estudar</div>
           <h1 className="view-title">Disciplinas</h1>
           <p className="view-desc">
-            Cada disciplina reúne as tuas conversas e as provas que tens pela frente.
+            Cada disciplina reúne as tuas conversas e os testes que tens pela frente.
           </p>
         </div>
         <button className="secondary" onClick={() => go("settings")}>
@@ -114,7 +114,7 @@ export default function SubjectsView({
               {subjects.length === 1 ? "disciplina" : "disciplinas"}
             </span>
             <span>
-              <strong>{withProof}</strong> com prova
+              <strong>{withProof}</strong> com teste
             </span>
             <span>
               <strong>{totalConversations}</strong>{" "}
@@ -170,8 +170,8 @@ export default function SubjectsView({
                 </div>
               ) : (
                 <div className="next-proof is-empty">
-                  <strong>Sem provas marcadas</strong>
-                  <span>Adiciona a próxima prova no calendário.</span>
+                  <strong>Sem testes marcados</strong>
+                  <span>Adiciona o próximo teste no calendário.</span>
                 </div>
               )}
 
@@ -198,7 +198,7 @@ export default function SubjectsView({
                   <Plus size={13} /> Nova conversa
                 </button>
                 <button className="subject-add-proof" onClick={() => go("calendar")}>
-                  <CalendarDays size={13} /> Marcar prova
+                  <CalendarDays size={13} /> Marcar teste
                 </button>
               </div>
             </article>

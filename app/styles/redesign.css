@@ -1043,17 +1043,6 @@
   justify-content: center;
 }
 
-@media (max-width: 900px) {
-  .chat-history {
-    height: auto;
-  }
-
-  .chat-shell {
-    height: calc(100dvh - 340px);
-  }
-}
-
-
 /* --- Responsivo ---------------------------------------------------------- */
 
 @media (max-width: 1180px) {
@@ -1113,5 +1102,37 @@
 
   .summary-writer .summary-textarea {
     min-height: 200px;
+  }
+}
+
+/* --- Ecrãs tácteis: ferramentas visíveis sem hover ---------------------- */
+
+@media (hover: none) {
+  .chat-history-tools,
+  .chat-row-tools {
+    opacity: 1;
+  }
+}
+
+/* --- Mobile: alvos de toque com pelo menos 44px ------------------------- */
+
+@media (max-width: 900px) {
+  .chat-row-tools button,
+  .chat-search button,
+  .chat-tool,
+  .composer .send-btn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .summary-help-row .text-btn,
+  .summary-actions .secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
   }
 }

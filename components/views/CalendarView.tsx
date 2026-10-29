@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 import type { SavedState } from "@/lib/app-types";
 import { dayKey, dueClass, dueLabel, formatDueDisplay, orderedTasks, taskDateKey } from "@/lib/date-utils";
@@ -18,10 +18,24 @@ export default function CalendarView({
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
   const [taskSubject, setTaskSubject] = useState("");
+  // Chave do dia atual; atualiza ao voltar à página (ex.: depois da meia-noite).
+  const [todayKey, setTodayKey] = useState(() => dayKey(new Date()));
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") setTodayKey(dayKey(new Date()));
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
   const days = useMemo(() => {
     const now = new Date();
     const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-    const first = month.getDay();
+    // A semana começa à segunda-feira (Portugal).
+    const first = (month.getDay() + 6) % 7;
     const count = new Date(
       month.getFullYear(),
       month.getMonth() + 1,
@@ -36,8 +50,8 @@ export default function CalendarView({
     while (entries.length % 7)
       entries.push({ n: 0, key: `f${entries.length}` });
     return { month, entries };
-  }, [offset]);
-  const todayKey = dayKey(new Date());
+    // todayKey força o recálculo quando muda o dia.
+  }, [offset, todayKey]);
   const monthPrefix = `${days.month.getFullYear()}-${String(
     days.month.getMonth() + 1,
   ).padStart(2, "0")}`;
@@ -106,7 +120,12 @@ export default function CalendarView({
       )}
       <section className="panel calendar-panel">
         <div className="calendar-controls">
-          <button className="icon-btn" onClick={() => setOffset((o) => o - 1)}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Mês anterior"
+            onClick={() => setOffset((o) => o - 1)}
+          >
             <ChevronLeft />
           </button>
           <strong>
@@ -115,7 +134,12 @@ export default function CalendarView({
               year: "numeric",
             })}
           </strong>
-          <button className="icon-btn" onClick={() => setOffset((o) => o + 1)}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Mês seguinte"
+            onClick={() => setOffset((o) => o + 1)}
+          >
             <ChevronRight />
           </button>
           <button className="secondary" onClick={() => setOffset(0)}>
@@ -123,7 +147,7 @@ export default function CalendarView({
           </button>
         </div>
         <div className="calendar-grid weekdays">
-          {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => (
+          {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => (
             <span key={d}>{d}</span>
           ))}
         </div>

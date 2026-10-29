@@ -28,6 +28,7 @@
   --accent: #ffc53d;
   --accent-soft: #fff4d6;
   --accent-ink: #3d2c00;
+  --accent-soft-ink: #3d2c00;
 
   /* Cor — estados */
   --success: #1e7a52;
@@ -107,7 +108,8 @@
   --brand-soft: #1e2742;
   --accent: #ffc53d;
   --accent-soft: #33290f;
-  --accent-ink: #3d2c00;
+  --accent-ink: #3d2c00; /* sobre --accent (amarelo) */
+  --accent-soft-ink: #f5d77a; /* sobre --accent-soft */
 
   --success: #5fc79b;
   --success-soft: #122b22;
@@ -176,11 +178,4 @@ img, svg { display: block; max-width: 100%; }
   border-radius: var(--r-sm);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+/* prefers-reduced-motion: definido uma única vez em base.css */

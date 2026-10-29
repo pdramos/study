@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { getPlanLimits } from "@/lib/plans.mjs";
+
+const freeLimits = getPlanLimits("free");
 
 export default function TermsPage() {
   return (
@@ -50,7 +53,8 @@ export default function TermsPage() {
       <section>
         <h2>Planos e limites</h2>
         <p>
-          O plano Free inclui 10 perguntas à IA por dia e 12 resumos por mês. O
+          O plano Free inclui {freeLimits.questionsPerDay} perguntas à IA por dia
+          e {freeLimits.summariesPerMonth} resumos por mês. O
           plano Premium não tem limite de perguntas nem de resumos. Os limites
           são aplicados no servidor. A ativação Premium é gerida pela equipa
           nesta versão e não existe checkout público.
