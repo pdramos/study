@@ -6,20 +6,22 @@ export default function PrivacyPage() {
       <Link href="/" className="legal-brand">
         StudyAI
       </Link>
-      <div className="eyebrow">Rascunho para revisão</div>
+      <div className="eyebrow">Projeto escolar</div>
       <h1>Privacidade e dados pessoais</h1>
       <p className="legal-lead">
-        Esta minuta não é uma política jurídica pronta para lançamento. Os dados
-        do responsável, contactos, prazos de retenção e acordos com fornecedores
-        têm de ser revistos e preenchidos pela entidade responsável.
+        A StudyAI é um trabalho escolar, sem fins comerciais e sem empresa por
+        trás. Esta página explica, de forma simples e honesta, que dados a
+        aplicação guarda e o que podes fazer com eles.
       </p>
 
       <section>
         <h2>Quem é responsável</h2>
         <p>
-          A StudyAI é um projeto em desenvolvimento. Antes de recolher dados
-          reais, identifica aqui a entidade responsável pelo tratamento, morada
-          e contacto de privacidade: <b>[preencher antes do lançamento]</b>.
+          A aplicação foi criada por um estudante no âmbito de um trabalho escolar.
+          Não existe uma entidade registada responsável pelo tratamento de
+          dados. Por isso, não uses a StudyAI para guardar informação sensível
+          e, se fores menor, cria conta apenas com conhecimento do teu
+          encarregado de educação.
         </p>
       </section>
 
@@ -27,26 +29,25 @@ export default function PrivacyPage() {
         <h2>Que dados usa a aplicação</h2>
         <p>
           Com uma conta, são guardados o email, o nome, o ano escolar, as
-          disciplinas, as tarefas, as conversas com o assistente, os resumos e
-          os contadores de utilização. Estes dados ficam associados à conta na
-          base de dados Supabase configurada pelo responsável do projeto.
+          disciplinas, as tarefas, as conversas com o assistente, os resumos, o
+          CV e os contadores de utilização. Estes dados ficam associados à tua
+          conta numa base de dados Supabase alojada na União Europeia
+          (Irlanda).
         </p>
         <p>
-          O navegador guarda uma cópia local para melhorar a utilização e evitar
-          perdas de ligação. Podes exportar os dados ou eliminar a conta na área
-          de perfil.
+          O navegador guarda apenas a preferência de tema e o temporizador
+          Pomodoro em curso. Os dados da conta não ficam guardados no
+          navegador.
         </p>
       </section>
 
       <section>
         <h2>Utilização de IA</h2>
         <p>
-          Quando o servidor tem uma chave de fornecedor configurada, cada
-          pergunta ou texto de resumo é enviado a esse fornecedor (por exemplo
-          Groq) para gerar a resposta. Sem chave configurada, a funcionalidade
-          fica indisponível e nenhum texto é enviado para fora. Não incluas
-          nomes completos, moradas, dados de saúde ou outros dados pessoais nos
-          apontamentos.
+          Cada pergunta ou texto de resumo é enviado ao fornecedor de IA (Groq)
+          para gerar a resposta. Esse fornecedor pode processar os pedidos fora
+          da União Europeia. Não incluas nomes completos, moradas, dados de
+          saúde ou outros dados pessoais nas perguntas e nos apontamentos.
         </p>
         <p>
           Existem limites por conta no plano Free. O plano Premium não tem
@@ -58,11 +59,9 @@ export default function PrivacyPage() {
       <section>
         <h2>Menores</h2>
         <p>
-          A StudyAI destina-se em grande parte a menores. O registo pede uma
-          confirmação de autorização do encarregado de educação, mas esta versão
-          não verifica idade nem essa autorização de forma independente. Antes
-          de disponibilizar contas a menores em produção, é necessário definir e
-          validar um fluxo apropriado de consentimento e autorização.
+          A StudyAI destina-se em grande parte a alunos menores. O registo pede
+          que confirmes ter autorização do encarregado de educação, mas a
+          aplicação não verifica a idade nem essa autorização.
         </p>
       </section>
 
@@ -70,28 +69,29 @@ export default function PrivacyPage() {
         <h2>Os teus controlos</h2>
         <p>
           Podes exportar os dados da conta e eliminar a conta na área Perfil e
-          privacidade. A eliminação remove o utilizador autenticado e os
-          registos associados através das regras da base de dados.
+          privacidade. A eliminação apaga a conta e todos os dados associados
+          (estado, perfil e contadores de utilização).
         </p>
       </section>
 
       <section>
         <h2>Fornecedores e conservação</h2>
         <p>
-          A aplicação usa Supabase para autenticação e base de dados, Vercel
-          para alojamento e um fornecedor de IA para as respostas. Os contratos
-          de tratamento de dados, as localizações dos servidores e os prazos de
-          conservação têm de ser confirmados e documentados antes do lançamento.
-          <b> [preencher antes do lançamento]</b>.
+          A aplicação usa Supabase (autenticação e base de dados, na UE),
+          Vercel (alojamento do site) e Groq (respostas da IA). Os dados são
+          conservados enquanto a conta existir e apagados quando a eliminas.
+          Como é um trabalho escolar, a aplicação pode ser desligada no fim do
+          projeto; nesse caso, todos os dados serão apagados.
         </p>
       </section>
 
       <section>
         <h2>Contacto</h2>
         <p>
-          Contacto de privacidade: <b>[preencher antes do lançamento]</b>. Esta
-          minuta não substitui uma política revista por profissional
-          qualificado.
+          Para dúvidas ou para pedir a eliminação de dados, fala com o autor do
+          projeto na escola, ou elimina tu mesmo a conta na área Perfil e
+          privacidade. Esta página não é uma política jurídica revista por um
+          profissional.
         </p>
       </section>
 

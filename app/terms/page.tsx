@@ -9,12 +9,11 @@ export default function TermsPage() {
       <Link href="/" className="legal-brand">
         StudyAI
       </Link>
-      <div className="eyebrow">Rascunho para revisão</div>
+      <div className="eyebrow">Projeto escolar</div>
       <h1>Termos de utilização</h1>
       <p className="legal-lead">
-        Esta minuta descreve a versão atual do serviço. Antes do lançamento
-        comercial, os termos completos, a entidade responsável e os mecanismos
-        de apoio precisam de validação jurídica em Portugal e na UE.
+        A StudyAI é um trabalho escolar, sem fins comerciais. Estes termos
+        explicam como a aplicação funciona e o que podes esperar dela.
       </p>
 
       <section>
@@ -44,9 +43,8 @@ export default function TermsPage() {
         <p>
           A criação de conta exige um email válido e confirmação do email. O
           formulário pede uma confirmação de autorização do encarregado de
-          educação para menores, mas esta versão não verifica idade nem essa
-          autorização de forma independente. O responsável deve garantir que o
-          fluxo é adequado antes de disponibilizar o serviço a menores.
+          educação para menores, mas a aplicação não verifica a idade nem essa
+          autorização.
         </p>
       </section>
 
@@ -56,13 +54,9 @@ export default function TermsPage() {
           O plano Free inclui {freeLimits.questionsPerDay} perguntas à IA por dia
           e {freeLimits.summariesPerMonth} resumos por mês. O
           plano Premium não tem limite de perguntas nem de resumos. Os limites
-          são aplicados no servidor. A ativação Premium é gerida pela equipa
-          nesta versão e não existe checkout público.
-        </p>
-        <p>
-          Renovação, cancelamento, reembolso, impostos e informação
-          pré-contratual terão de ser apresentados antes de ativar uma
-          subscrição comercial.
+          são aplicados no servidor. O Premium é ativado manualmente pelo autor
+          do projeto e não existem pagamentos: ninguém paga nada para usar a
+          StudyAI.
         </p>
       </section>
 
@@ -72,16 +66,17 @@ export default function TermsPage() {
           O estudante mantém a responsabilidade por rever o seu CV, resumos e
           demais conteúdo antes de o utilizar. A StudyAI não garante notas,
           emprego nem resultados específicos. O serviço pode ficar
-          temporariamente indisponível por manutenção ou falhas de fornecedores.
+          temporariamente indisponível por manutenção ou falhas de fornecedores,
+          e pode ser desligado no fim do projeto escolar.
         </p>
       </section>
 
       <section>
         <h2>Contacto</h2>
         <p>
-          Responsável pelo serviço e contacto:{" "}
-          <b>[preencher antes do lançamento]</b>. Esta minuta não substitui
-          termos legais revistos por profissional qualificado.
+          A StudyAI foi criada por um estudante como trabalho escolar e não há uma
+          empresa responsável. Para dúvidas, fala com o autor do projeto na
+          escola. Estes termos não foram revistos por um profissional.
         </p>
       </section>
 
