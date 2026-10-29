@@ -60,7 +60,6 @@ export type RuntimeStatus = {
   accountConfigured: boolean;
   cloudDataConfigured: boolean;
   assistantConfigured: boolean;
-  billingTestConfigured: boolean;
   quotaEnforced: boolean;
 };
 

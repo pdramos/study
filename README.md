@@ -115,16 +115,12 @@ Sem as três variáveis Supabase, a produção não consegue criar contas. Confi
 
 ---
 
-## Stripe em modo de teste
+## Pagamentos
 
-O backend Stripe continua disponível em `/api/billing/*`, mas a interface atual não inicia checkout. O Premium é ativado manualmente. Antes de vender subscrições, configura os produtos, o webhook e o Customer Portal, e volta a ligar um fluxo de compra revisto.
-
-1. Define `STRIPE_SECRET_KEY` com uma chave `sk_test_...`, `STRIPE_PRICE_MONTHLY` e `STRIPE_PRICE_YEARLY`.
-2. Configura o webhook para `/api/billing/webhook` com `checkout.session.completed`, `customer.subscription.updated` e `customer.subscription.deleted`.
-3. Define `STRIPE_WEBHOOK_SECRET` e ativa o Customer Portal no modo de teste.
-4. Testa com dados de pagamento de teste.
-
-O backend recusa chaves Stripe que não comecem por `sk_test_`.
+Não há fluxo de compra. O Premium é ativado manualmente com
+`npm.cmd run set-plan -- <email> premium`. O backend Stripe antigo foi removido
+em 2026-10-29 porque dava Premium com cartões de teste; um fluxo de compra
+futuro deve ser desenhado de raiz.
 
 ---
 
@@ -168,7 +164,7 @@ Os testes unitários cobrem os limites dos planos e o estado de configuração d
 - Calendário mensal, tarefas persistentes e temporizador Pomodoro.
 - Construtor de CV a partir dos dados do estudante, com exportação `.txt` e impressão/PDF.
 - Perfil de estudante, exportação e eliminação de dados.
-- Backend preparado para Stripe de teste e painel administrativo básico.
+- Painel administrativo básico.
 
 ## Ainda por desenvolver
 

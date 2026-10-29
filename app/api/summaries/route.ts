@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     if (!admin) {
       return NextResponse.json(
         {
-          error: "Configura a chave privada Supabase para proteger os limites.",
+          error: "Os resumos estão indisponíveis neste momento. Tenta mais tarde.",
         },
         { status: 503 },
       );
@@ -121,6 +121,7 @@ export async function POST(request: Request) {
     });
     const summary = normalizeStudyAnswer(result.choices[0]?.message?.content);
     if (!summary) {
+      await refundSummary(plan, user.id);
       return NextResponse.json(
         {
           error:
@@ -135,9 +136,18 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("StudyAI summary error", error);
+    await refundSummary(plan, user.id);
     return NextResponse.json(
       { error: "Não foi possível criar o resumo agora." },
       { status: 502 },
     );
   }
+}
+
+async function refundSummary(plan: string, userId: string) {
+  if (plan === "premium") return;
+  const admin = createAdminClient();
+  if (!admin) return;
+  const { error } = await admin.rpc("refund_summary_quota", { p_user_id: userId });
+  if (error) console.error("StudyAI refund_summary_quota", error.message);
 }

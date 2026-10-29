@@ -36,6 +36,14 @@ const schema = z
     }
   });
 
+async function refundQuestion(plan: string, userId: string) {
+  if (plan === "premium") return;
+  const admin = createAdminClient();
+  if (!admin) return;
+  const { error } = await admin.rpc("refund_ai_quota", { p_user_id: userId });
+  if (error) console.error("StudyAI refund_ai_quota", error.message);
+}
+
 async function authorizeAndCount() {
   const supabase = await createClient();
   if (!supabase) {
@@ -73,7 +81,7 @@ async function authorizeAndCount() {
   if (!admin) {
     return {
       error:
-        "Configura a chave privada Supabase para proteger os limites de utilização.",
+        "O assistente está indisponível neste momento. Tenta mais tarde.",
       status: 503 as const,
     };
   }
@@ -135,6 +143,8 @@ export async function POST(request: Request) {
   const { messages, year, subject } = parsed.data;
   const guard = buildGuardReply(messages);
   if (guard) {
+    // Um aviso automático não é uma resposta da IA, por isso não gasta quota.
+    await refundQuestion(auth.plan, auth.userId);
     return NextResponse.json(
       { answer: normalizeStudyAnswer(guard), mode: "guard" },
       { headers: { "Cache-Control": "no-store" } },
@@ -155,6 +165,7 @@ export async function POST(request: Request) {
       completion.choices[0]?.message?.content,
     );
     if (!answer) {
+      await refundQuestion(auth.plan, auth.userId);
       return NextResponse.json(
         { error: "A IA não produziu uma resposta. Tenta reformular a pergunta." },
         { status: 502 },
@@ -166,6 +177,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("StudyAI chat error", error);
+    await refundQuestion(auth.plan, auth.userId);
     return NextResponse.json(
       {
         error:

@@ -75,7 +75,6 @@ export default function Home() {
     accountConfigured: false,
     cloudDataConfigured: false,
     assistantConfigured: false,
-    billingTestConfigured: false,
     quotaEnforced: false,
   });
   const [syncStatus, setSyncStatus] = useState<
