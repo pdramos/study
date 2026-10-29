@@ -1,5 +1,8 @@
 # AGENTS.md — StudyAI
 
+> **A assumir o projeto?** Lê primeiro `HANDOFF.md` — explica os três acessos
+> (GitHub, Vercel, Supabase) e o estado atual.
+>
 > Este repositório é trabalhado por várias IAs e pelo autor. Antes de alterar
 > alguma coisa, lê `docs/notas-ias.md`.
 >
