@@ -126,7 +126,6 @@ export default function PomodoroView({
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Organizar</div>
           <h1 className="view-title">Pomodoro</h1>
           <p className="view-desc">
             Foca-te numa coisa de cada vez. Depois faz uma pausa merecida.

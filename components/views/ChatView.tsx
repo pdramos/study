@@ -139,7 +139,6 @@ export default function ChatView({
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Estudar · aprender com calma</div>
           <h1 className="view-title">Assistente</h1>
           <p className="view-desc">
             Uma explicação de cada vez. O importante é perceberes o caminho.

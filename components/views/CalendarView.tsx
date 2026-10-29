@@ -59,7 +59,6 @@ export default function CalendarView({
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Organizar</div>
           <h1 className="view-title">Calendário</h1>
           <p className="view-desc">
             Um olhar tranquilo à tua semana e ao que aí vem.

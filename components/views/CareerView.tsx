@@ -27,7 +27,6 @@ export default function CareerView({
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Preparar</div>
           <h1 className="view-title">Currículo</h1>
           <p className="view-desc">
             Cria um primeiro rascunho com as tuas próprias informações. Este

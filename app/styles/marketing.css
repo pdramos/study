@@ -1116,3 +1116,19 @@
     height: 44px;
   }
 }
+
+/* Pré-visualização da página Hoje: o cartão do objetivo pessoal. */
+.mock-goal {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 10px;
+  padding: 12px 40px 12px 14px;
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 20px), #ffffff2e calc(100% - 20px), #ffffff2e calc(100% - 12px), transparent calc(100% - 12px)),
+    var(--brand);
+  color: #fff;
+}
+
+.mock-goal small { color: #ffffffc7; font-size: 11px; font-weight: 600; }
+.mock-goal b { font-family: var(--font-display); font-size: 18px; line-height: 1.1; }

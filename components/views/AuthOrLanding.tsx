@@ -476,12 +476,14 @@ export default function AuthOrLanding({
               <small>Pré-visualização</small>
             </div>
             <div className="mock-content">
-          <div className="mock-greet">
-            Hoje, Inês <small>O teu plano por prioridade</small>
-          </div>
+              <div className="mock-greet">Olá, Inês.</div>
+              <div className="mock-goal">
+                <small>O meu objetivo</small>
+                <b>Entrar em Medicina</b>
+              </div>
               <div className="mock-priority">
                 <div className="mock-kicker">
-                  Prioridade de hoje <span>Hoje</span>
+                  Agora <span>Hoje</span>
                 </div>
                 <b>Acabar o resumo de Biologia</b>
                 <small>Biologia e Geologia · Abre o assistente</small>

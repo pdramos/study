@@ -94,7 +94,6 @@ export default function SummariesView({
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Estudar</div>
           <h1 className="view-title">Resumos</h1>
           <p className="view-desc">
             Cola apontamentos e recebe um resumo organizado. Revê sempre com os

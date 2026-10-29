@@ -52,11 +52,26 @@ export type SavedState = {
   subjects: string[];
   cv: string;
   cvProfile?: CvProfile;
+  /** Objetivo pessoal, frase e cor escolhidos pelo estudante. */
+  goal?: string;
+  motto?: string;
+  themeColor?: ThemeColor;
   /** Ids de tarefas/conversas eliminadas, para a fusão entre dispositivos. */
   deletedIds?: string[];
 };
 
 export type User = { email: string; name: string };
+
+/** Cores de "capa" que o estudante pode escolher para a app. */
+export const THEME_COLORS = [
+  { id: "blue", label: "Azul" },
+  { id: "green", label: "Verde" },
+  { id: "purple", label: "Roxo" },
+  { id: "red", label: "Vermelho" },
+  { id: "teal", label: "Petróleo" },
+  { id: "orange", label: "Laranja" },
+] as const;
+export type ThemeColor = (typeof THEME_COLORS)[number]["id"];
 
 export type RuntimeStatus = {
   aiCredentialsPresent: boolean;

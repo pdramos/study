@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { FileText, ShieldCheck, Zap } from "lucide-react";
-import { SCHOOL_YEARS, type SavedState, type User } from "@/lib/app-types";
+import { SCHOOL_YEARS, type SavedState, type ThemeColor, type User } from "@/lib/app-types";
+import GoalCard from "@/components/GoalCard";
 
 
 export default function SettingsView({
@@ -11,6 +12,7 @@ export default function SettingsView({
   plan,
   syncStatus,
   save,
+  saveGoal,
   exportData,
   deleteAccount,
   onBilling,
@@ -20,6 +22,7 @@ export default function SettingsView({
   plan: "free" | "premium";
   syncStatus: "local" | "saving" | "saved" | "error";
   save: (name: string, year: string, subjects: string[]) => void;
+  saveGoal: (goal: string, motto: string, color: ThemeColor) => void;
   exportData: () => void;
   deleteAccount: () => void;
   onBilling: () => void;
@@ -31,14 +34,28 @@ export default function SettingsView({
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Conta · privacidade</div>
           <h1 className="view-title">Perfil</h1>
           <p className="view-desc">
-            Revê as tuas preferências, exporta os dados da StudyAI ou elimina a
-            conta.
+            O teu caderno, os teus dados de estudante e o que a StudyAI guarda
+            sobre ti.
           </p>
         </div>
       </div>
+      <section className="settings-notebook" aria-labelledby="notebook-title">
+        <div className="section-head">
+          <h2 id="notebook-title">O meu caderno</h2>
+        </div>
+        <p className="settings-copy">
+          O objetivo e a frase aparecem no topo da página Hoje. A cor do caderno
+          passa a ser a cor de toda a app.
+        </p>
+        <GoalCard
+          goal={state.goal}
+          motto={state.motto}
+          color={state.themeColor}
+          onSave={saveGoal}
+        />
+      </section>
       <div className="settings-grid">
         <section className="panel">
           <div className="panel-title">

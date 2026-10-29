@@ -33,7 +33,6 @@ export default function TasksView({
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Organizar</div>
           <h1 className="view-title">Tarefas</h1>
           <p className="view-desc">
             Divide o teu trabalho em passos pequenos. O prazo é opcional.

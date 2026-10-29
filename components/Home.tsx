@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
-import { Check, LoaderCircle, LogOut, Menu, Moon, MoreHorizontal, Plus, Sparkles, Sun, X, ArrowRight } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { accountStateFromCloud } from "@/lib/account-state.mjs";
 import { selectConversationContext } from "@/lib/study-prompt.mjs";
@@ -19,15 +19,14 @@ import type {
   CvProfile,
   RuntimeStatus,
   SavedState,
+  ThemeColor,
   User,
   View,
 } from "@/lib/app-types";
 import { emptyCvProfile, emptyState, freeLimits } from "@/lib/app-types";
 import { authMessage } from "@/lib/auth-messages";
 import { addDaysToKey, dayKey, formatDueDisplay } from "@/lib/date-utils";
-import { Brand } from "@/components/Brand";
-import { NavButton } from "@/components/NavButton";
-import { mobileDrawerGroups, mobileTabs, navGroups, navigation } from "@/components/navigation";
+import AppShell from "@/components/AppShell";
 import AuthOrLanding from "@/components/views/AuthOrLanding";
 import Dashboard from "@/components/views/Dashboard";
 import ChatView from "@/components/views/ChatView";
@@ -51,7 +50,6 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [toast, setToast] = useState("");
   const [dark, setDark] = useState(false);
-  const [mobileMenu, setMobileMenu] = useState(false);
   const [aiCount, setAiCount] = useState(0);
   const [summaryCount, setSummaryCount] = useState(0);
   const [plan, setPlan] = useState<"free" | "premium">("free");
@@ -411,19 +409,6 @@ export default function Home() {
   }, [loaded, user, applyServerState, refreshUsage]);
 
   useEffect(() => {
-    if (!mobileMenu) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileMenu(false);
-    };
-    document.body.classList.add("drawer-open");
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.classList.remove("drawer-open");
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [mobileMenu]);
-
-  useEffect(() => {
     chatScroll.current?.scrollTo({
       top: chatScroll.current.scrollHeight,
       behavior: "smooth",
@@ -763,7 +748,6 @@ export default function Home() {
 
   function navigate(next: View) {
     setView(next);
-    setMobileMenu(false);
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 
@@ -1003,6 +987,16 @@ export default function Home() {
     });
   }
 
+  // A cor escolhida pelo estudante passa a ser a cor da app inteira.
+  useEffect(() => {
+    document.documentElement.dataset.color = appState.themeColor || "blue";
+  }, [appState.themeColor]);
+
+  function saveGoal(goal: string, motto: string, themeColor: ThemeColor) {
+    setAppState((prev) => ({ ...prev, goal, motto, themeColor }));
+    notify(goal ? "Objetivo guardado." : "Objetivo removido.");
+  }
+
   function toggleTheme() {
     const next = !dark;
     setDark(next);
@@ -1033,9 +1027,6 @@ export default function Home() {
       />
     );
 
-  const selectedItem = navigation.find((item) => item.id === view);
-  const selectedTitle = selectedItem?.label || "Hoje";
-  const currentGroup = selectedItem?.group || "Início";
   const openTasks = appState.tasks.filter((task) => !task.done).length;
   const streak = studyStreak(appState.studyLog, dayKey(new Date()));
   const remaining =
@@ -1047,344 +1038,172 @@ export default function Home() {
       ? null
       : Math.max(0, Number(freeLimits.summariesPerMonth) - summaryCount);
   return (
-    <div className="app">
-      <a className="skip-link" href="#main-content">
-        Saltar para o conteúdo
-      </a>
-      <aside className="sidebar">
-        <Brand />
-        {navGroups.map((group) => (
-          <div key={group}>
-            <div className="nav-label">{group}</div>
-            <nav className="nav">
-              {navigation
-                .filter((item) => item.group === group)
-                .map((item) => (
-                  <NavButton
-                    key={item.id}
-                    item={item}
-                    active={view === item.id}
-                    count={item.id === "tasks" ? openTasks : undefined}
-                    onClick={() => navigate(item.id)}
-                  />
-                ))}
-            </nav>
-          </div>
-        ))}
-        <div className="sidebar-bottom">
-          {plan === "free" && (
-            <div className="upgrade">
-              <Sparkles size={16} className="spark" />
-              <strong>Plano Free</strong>
-              <p>
-                {Number(freeLimits.questionsPerDay)} perguntas por dia e{" "}
-                {Number(freeLimits.summariesPerMonth)} resumos por mês.
-              </p>
-              <button onClick={() => navigate("premium")}>
-                Ver limites <ArrowRight size={12} />
-              </button>
+    <AppShell
+      view={view}
+      navigate={navigate}
+      name={appState.name}
+      year={appState.year}
+      plan={plan}
+      openTasks={openTasks}
+      dark={dark}
+      onToggleTheme={toggleTheme}
+      onLogout={logout}
+      toast={toast}
+      notices={
+        <>
+          {!runtimeStatus.assistantConfigured && (
+            <div className="notice" role="status">
+              Assistente de IA indisponível: faltam credenciais de IA e/ou
+              configuração de conta e limites no servidor.
             </div>
           )}
-          <div className="profile">
-            <div className="avatar">
-              {appState.name.slice(0, 1).toUpperCase()}
+          {syncStatus === "error" && (
+            <div className="notice" role="alert">
+              Sem ligação à cloud. As alterações ficam nesta página e voltamos a
+              tentar automaticamente. Não feches o separador até ver que guardou.
             </div>
-            <div>
-              <span>{appState.name}</span>
-              <small>
-                {appState.year} · {plan === "premium" ? "Premium" : "Free"}
-              </small>
-            </div>
-            <button aria-label="Terminar sessão" onClick={logout}>
-              <LogOut size={15} />
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <main id="main-content" tabIndex={-1} className={`main${view === "chat" ? " main-chat" : ""}`}>
-        <header className="topbar">
-          <button
-            className="icon-btn mobile-menu"
-            onClick={() => setMobileMenu(!mobileMenu)}
-            aria-label={mobileMenu ? "Fechar menu" : "Abrir menu"}
-            aria-expanded={mobileMenu}
-            aria-controls="more-drawer"
-          >
-            <Menu />
-          </button>
-          <div className="crumb" aria-label="Localização atual">
-            <span className="crumb-brand">StudyAI</span>
-            <span className="crumb-sep crumb-brand-sep">/</span>
-            <span className="crumb-group">{currentGroup}</span>
-            <span className="crumb-sep">/</span>
-            <strong>{selectedTitle}</strong>
-          </div>
-          <div className="top-actions">
-            <button
-              className="icon-btn"
-              onClick={toggleTheme}
-              aria-label="Mudar tema"
-            >
-              {dark ? <Sun /> : <Moon />}
-            </button>
-            <div className="avatar">
-              {appState.name.slice(0, 1).toUpperCase()}
-            </div>
-          </div>
-        </header>
-        {!runtimeStatus.assistantConfigured && (
-          <div className="notice" role="status">
-            Assistente de IA indisponível: faltam credenciais de IA e/ou
-            configuração de conta e limites no servidor.
-          </div>
-        )}
-        {syncStatus === "error" && (
-          <div className="notice" role="alert">
-            Sem ligação à cloud. As alterações ficam nesta página e voltamos a
-            tentar automaticamente. Não feches o separador até ver que guardou.
-          </div>
-        )}
-        {view === "overview" && (
-          <Dashboard
-            state={{ ...appState, streak }}
-            go={navigate}
-            startStudy={startStudy}
-            toggleTask={toggleTask}
-            assistantReady={runtimeStatus.assistantConfigured}
-          />
-        )}
-        {view === "chat" && (
-          <ChatView
-            conversations={appState.conversations}
-            subjects={appState.subjects}
-            activeId={activeChatId}
-            lines={chatLines}
-            subject={currentConversation?.subject || chatSubject}
-            setSubject={changeChatSubject}
-            busy={chatBusy}
-            error={chatError}
-            remaining={remaining}
-            send={sendMessage}
-            scrollRef={chatScroll}
-            assistantReady={runtimeStatus.assistantConfigured}
-            onNewChat={newChat}
-            onOpenConversation={openConversation}
-            onDeleteConversation={removeConversation}
-            onRenameConversation={renameConversation}
-          />
-        )}
-        {view === "subjects" && (
-          <SubjectsView
-            subjects={appState.subjects}
-            conversations={appState.conversations}
-            tasks={appState.tasks}
-            go={navigate}
-            onOpenConversation={openConversation}
-            onNewChat={newChat}
-          />
-        )}
-        {view === "calendar" && (
-          <CalendarView
-            state={appState}
-            onAdd={(title, date, subject) =>
-              setAppState((prev) => ({
-                ...prev,
-                tasks: [
-                  {
-                    id: crypto.randomUUID(),
-                    title,
-                    due: formatDueDisplay(date),
-                    date,
-                    subject: subject || "Evento",
-                    done: false,
-                  },
-                  ...prev.tasks,
-                ],
-              }))
-            }
-          />
-        )}
-        {view === "tasks" && (
-          <TasksView
-            tasks={appState.tasks}
-            draft={taskDraft}
-            setDraft={setTaskDraft}
-            add={addTask}
-            toggle={toggleTask}
-            remove={removeTask}
-          />
-        )}
-        {view === "summaries" && (
-          <SummariesView
-            busy={summaryBusy}
-            text={summaryText}
-            setText={setSummaryText}
-            output={summaryOutput}
-            generate={generateSummary}
-            history={appState.summaries}
-            onSelectSummary={setSummaryOutput}
-            subject={summarySubject}
-            setSubject={setSummarySubject}
-            year={summaryYear}
-            setYear={setSummaryYear}
-            subjects={appState.subjects}
-            assistantReady={runtimeStatus.assistantConfigured}
-            summaryRemaining={summaryRemaining}
-            conversations={appState.conversations}
-            onOpenConversation={openConversation}
-          />
-        )}
-        {view === "career" && (
-          <CareerView
-            form={cvForm}
-            setForm={setCvForm}
-            cv={appState.cv}
-            setCv={(cv) => setAppState((prev) => ({ ...prev, cv }))}
-            create={createCv}
-            download={downloadCv}
-            print={printCv}
-          />
-        )}
-        {view === "premium" && <PremiumView plan={plan} />}
-        {view === "pomodoro" && (
-          <PomodoroView
-            sessions={appState.pomodoroSessions}
-            studyLog={appState.studyLog}
-            streak={streak}
-            weeklyMinutes={Object.entries(appState.studyLog)
-              .filter(([date]) => date >= addDaysToKey(dayKey(new Date()), -6))
-              .reduce((total, [, minutes]) => total + minutes, 0)}
-            onComplete={() => {
-              const today = dayKey(new Date());
-              setAppState((prev) => ({
-                ...prev,
-                pomodoroSessions: prev.pomodoroSessions + 1,
-                studyLog: {
-                  ...prev.studyLog,
-                  [today]: (prev.studyLog[today] || 0) + 25,
-                },
-              }));
-            }}
-          />
-        )}
-        {view === "settings" && (
-          <SettingsView
-            state={appState}
-            user={user}
-            plan={plan}
-            syncStatus={syncStatus}
-            save={saveProfile}
-            exportData={exportData}
-            deleteAccount={deleteAccount}
-            onBilling={() => navigate("premium")}
-          />
-        )}
-      </main>
-
-      {mobileMenu && (
-        <>
-          <div
-            className="drawer-scrim"
-            aria-hidden="true"
-            onClick={() => setMobileMenu(false)}
-          />
-          <aside
-            className="mobile-drawer"
-            id="more-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="drawer-title"
-          >
-            <div className="drawer-head">
-              <div>
-                <h2 id="drawer-title">Mais</h2>
-                <p className="drawer-sub">Disciplinas, organização e conta.</p>
-              </div>
-              <button
-                className="drawer-close"
-                onClick={() => setMobileMenu(false)}
-                aria-label="Fechar menu"
-                autoFocus
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="drawer-groups">
-              {mobileDrawerGroups.map((group) => (
-                <div className="drawer-group" key={group}>
-                  <div className="nav-label">
-                    {group === "Mais" ? "Preparar e gerir" : group}
-                  </div>
-                  <nav className="nav">
-                    {navigation
-                      .filter((item) => item.group === group)
-                      .map((item) => (
-                        <NavButton
-                          key={item.id}
-                          item={item}
-                          active={view === item.id}
-                          onClick={() => navigate(item.id)}
-                        />
-                      ))}
-                  </nav>
-                </div>
-              ))}
-            </div>
-            <div className="drawer-profile">
-              <div className="profile">
-                <div className="avatar">
-                  {appState.name.slice(0, 1).toUpperCase()}
-                </div>
-                <div>
-                  <span>{appState.name}</span>
-                  <small>
-                    {appState.year} · {plan === "premium" ? "Premium" : "Free"}
-                  </small>
-                </div>
-                <button aria-label="Terminar sessão" onClick={logout}>
-                  <LogOut size={16} />
-                </button>
-              </div>
-            </div>
-          </aside>
+          )}
         </>
+      }
+    >
+      {view === "overview" && (
+        <Dashboard
+          state={{ ...appState, streak }}
+          go={navigate}
+          startStudy={startStudy}
+          toggleTask={toggleTask}
+          assistantReady={runtimeStatus.assistantConfigured}
+          onSaveGoal={saveGoal}
+        />
       )}
-
-      <nav className="mobile-nav" aria-label="Navegação móvel">
-        {mobileTabs.map((id) => {
-          const item = navigation.find((entry) => entry.id === id);
-          if (!item) return null;
-          const Icon = item.icon;
-          return (
-            <button
-              key={id}
-              className={view === id ? "active" : ""}
-              aria-current={view === id ? "page" : undefined}
-              onClick={() => navigate(id)}
-            >
-              <Icon />
-              {item.label}
-            </button>
-          );
-        })}
-        <button
-          className={!mobileTabs.includes(view) || mobileMenu ? "active" : ""}
-          aria-haspopup="dialog"
-          aria-controls="more-drawer"
-          aria-expanded={mobileMenu}
-          onClick={() => setMobileMenu(true)}
-        >
-          <MoreHorizontal />
-          Mais
-        </button>
-      </nav>
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
+      {view === "chat" && (
+        <ChatView
+          conversations={appState.conversations}
+          subjects={appState.subjects}
+          activeId={activeChatId}
+          lines={chatLines}
+          subject={currentConversation?.subject || chatSubject}
+          setSubject={changeChatSubject}
+          busy={chatBusy}
+          error={chatError}
+          remaining={remaining}
+          send={sendMessage}
+          scrollRef={chatScroll}
+          assistantReady={runtimeStatus.assistantConfigured}
+          onNewChat={newChat}
+          onOpenConversation={openConversation}
+          onDeleteConversation={removeConversation}
+          onRenameConversation={renameConversation}
+        />
       )}
-    </div>
+      {view === "subjects" && (
+        <SubjectsView
+          subjects={appState.subjects}
+          conversations={appState.conversations}
+          tasks={appState.tasks}
+          go={navigate}
+          onOpenConversation={openConversation}
+          onNewChat={newChat}
+        />
+      )}
+      {view === "calendar" && (
+        <CalendarView
+          state={appState}
+          onAdd={(title, date, subject) =>
+            setAppState((prev) => ({
+              ...prev,
+              tasks: [
+                {
+                  id: crypto.randomUUID(),
+                  title,
+                  due: formatDueDisplay(date),
+                  date,
+                  subject: subject || "Evento",
+                  done: false,
+                },
+                ...prev.tasks,
+              ],
+            }))
+          }
+        />
+      )}
+      {view === "tasks" && (
+        <TasksView
+          tasks={appState.tasks}
+          draft={taskDraft}
+          setDraft={setTaskDraft}
+          add={addTask}
+          toggle={toggleTask}
+          remove={removeTask}
+        />
+      )}
+      {view === "summaries" && (
+        <SummariesView
+          busy={summaryBusy}
+          text={summaryText}
+          setText={setSummaryText}
+          output={summaryOutput}
+          generate={generateSummary}
+          history={appState.summaries}
+          onSelectSummary={setSummaryOutput}
+          subject={summarySubject}
+          setSubject={setSummarySubject}
+          year={summaryYear}
+          setYear={setSummaryYear}
+          subjects={appState.subjects}
+          assistantReady={runtimeStatus.assistantConfigured}
+          summaryRemaining={summaryRemaining}
+          conversations={appState.conversations}
+          onOpenConversation={openConversation}
+        />
+      )}
+      {view === "career" && (
+        <CareerView
+          form={cvForm}
+          setForm={setCvForm}
+          cv={appState.cv}
+          setCv={(cv) => setAppState((prev) => ({ ...prev, cv }))}
+          create={createCv}
+          download={downloadCv}
+          print={printCv}
+        />
+      )}
+      {view === "premium" && <PremiumView plan={plan} />}
+      {view === "pomodoro" && (
+        <PomodoroView
+          sessions={appState.pomodoroSessions}
+          studyLog={appState.studyLog}
+          streak={streak}
+          weeklyMinutes={Object.entries(appState.studyLog)
+            .filter(([date]) => date >= addDaysToKey(dayKey(new Date()), -6))
+            .reduce((total, [, minutes]) => total + minutes, 0)}
+          onComplete={() => {
+            const today = dayKey(new Date());
+            setAppState((prev) => ({
+              ...prev,
+              pomodoroSessions: prev.pomodoroSessions + 1,
+              studyLog: {
+                ...prev.studyLog,
+                [today]: (prev.studyLog[today] || 0) + 25,
+              },
+            }));
+          }}
+        />
+      )}
+      {view === "settings" && (
+        <SettingsView
+          state={appState}
+          user={user}
+          plan={plan}
+          syncStatus={syncStatus}
+          save={saveProfile}
+          saveGoal={saveGoal}
+          exportData={exportData}
+          deleteAccount={deleteAccount}
+          onBilling={() => navigate("premium")}
+        />
+      )}
+    </AppShell>
   );
 }
 

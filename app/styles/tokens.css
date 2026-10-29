@@ -1,24 +1,25 @@
 /* ==========================================================================
    StudyAI — design tokens
-   Direção: "Caderno" — papel quadriculado, azul de esferográfica, marcador.
+   Direção: "Caderno pessoal" — papel de caderno, a cor da capa escolhida
+   pelo estudante e o amarelo do marcador só para o que é urgente.
    Regra: nenhuma cor literal fora deste ficheiro.
    ========================================================================== */
 
 :root {
   /* Cor — superfícies */
-  --paper: #fafaf6;
-  --paper-2: #f3f4ee;
+  --paper: #f4f6fa;
+  --paper-2: #eaeef5;
   --surface: #ffffff;
-  --surface-2: #f7f8f3;
+  --surface-2: #f7f9fc;
 
   /* Cor — tinta */
-  --ink: #12161c;
-  --ink-2: #4c5563;
-  --ink-3: #5f6a7a;
+  --ink: #141a2e;
+  --ink-2: #454e63;
+  --ink-3: #5d667b;
 
   /* Cor — linhas */
-  --rule: #dce1d8;
-  --rule-strong: #c5ccc2;
+  --rule: #dde2ec;
+  --rule-strong: #c4cbd9;
 
   /* Cor — marca */
   --brand: #2440b3;
@@ -42,16 +43,18 @@
   --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --font-ui: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
 
-  --text-xs: 0.75rem;   /* 12 */
-  --text-sm: 0.8125rem; /* 13 */
-  --text-md: 0.875rem;  /* 14 */
-  --text-base: 0.9375rem; /* 15 */
-  --text-lg: 1rem;
-  --text-xl: 1.125rem;
-  --text-2xl: 1.375rem;
-  --text-3xl: 1.75rem;
-  --text-4xl: 2.25rem;
+  --text-xs: 0.8125rem;  /* 13 */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-md: 0.9375rem;  /* 15 */
+  --text-base: 1rem;     /* 16 */
+  --text-lg: 1.0625rem;  /* 17 */
+  --text-xl: 1.25rem;    /* 20 */
+  --text-2xl: 1.5rem;    /* 24 */
+  --text-3xl: 1.875rem;  /* 30 */
+  --text-4xl: 2.5rem;    /* 40 */
   --text-5xl: 3rem;
+  /* Título de cada página: grande e sempre o mesmo em todas as abas. */
+  --text-page: clamp(2rem, 1.4rem + 2vw, 2.75rem);
 
   /* Espaço — grelha de 4 */
   --s-1: 0.25rem;
@@ -66,10 +69,10 @@
   --s-16: 4rem;
 
   /* Forma */
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 10px;
-  --r-xl: 14px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
   --r-pill: 999px;
 
   /* Elevação — quase nenhuma; o caderno vive de linhas */
@@ -84,16 +87,32 @@
   --t-slow: 240ms;
 
   /* Layout */
-  --rail-w: 248px;
-  --page-max: 1180px;
-  --header-h: 60px;
+  --rail-w: 252px;
+  --page-max: 1040px;
+  --focus-max: 760px;
+  --header-h: 64px;
+
+  /* Capa do caderno (cartão do objetivo): fica sempre saturada, com texto
+     branco, nos dois temas. */
+  --cover: var(--brand);
+  --cover-band: #ffffff2e;
 }
 
+/* --- Cor pessoal ----------------------------------------------------------
+   A cor escolhida no perfil substitui a marca em toda a app. Todas têm
+   contraste ≥ 4,5:1 com texto branco. */
+[data-color="blue"]   { --brand: #2440b3; --brand-ink: #1b3189; --brand-soft: #e8ecfb; }
+[data-color="green"]  { --brand: #1d6b47; --brand-ink: #154f35; --brand-soft: #e3f2ea; }
+[data-color="purple"] { --brand: #5b3fa0; --brand-ink: #452f7c; --brand-soft: #efeaf9; }
+[data-color="red"]    { --brand: #b3261e; --brand-ink: #8a1d17; --brand-soft: #fbe9e7; }
+[data-color="teal"]   { --brand: #0e6670; --brand-ink: #0a4d55; --brand-soft: #e1f1f3; }
+[data-color="orange"] { --brand: #a84600; --brand-ink: #823600; --brand-soft: #fdeee2; }
+
 [data-theme="dark"] {
-  --paper: #0f1216;
-  --paper-2: #141820;
-  --surface: #171b22;
-  --surface-2: #1c212a;
+  --paper: #0f1320;
+  --paper-2: #141a29;
+  --surface: #171d2c;
+  --surface-2: #1c2334;
 
   --ink: #eceef2;
   --ink-2: #a7aeb9;
@@ -106,6 +125,7 @@
   --brand-ink: #b9c6ff;
   --on-brand: #0f1216;
   --brand-soft: #1e2742;
+  --cover: #2440b3;
   --accent: #ffc53d;
   --accent-soft: #33290f;
   --accent-ink: #3d2c00; /* sobre --accent (amarelo) */
@@ -122,6 +142,13 @@
   --shadow-2: 0 18px 40px rgba(0, 0, 0, 0.55);
   --scrim: rgba(0, 0, 0, 0.55);
 }
+
+[data-theme="dark"][data-color="blue"]   { --brand: #8fa5ff; --brand-ink: #b9c6ff; --brand-soft: #1e2742; --cover: #2440b3; }
+[data-theme="dark"][data-color="green"]  { --brand: #6fd3a1; --brand-ink: #a6e6c5; --brand-soft: #13291f; --cover: #1d6b47; }
+[data-theme="dark"][data-color="purple"] { --brand: #b9a3ff; --brand-ink: #d6c9ff; --brand-soft: #261e3d; --cover: #5b3fa0; }
+[data-theme="dark"][data-color="red"]    { --brand: #ff9a91; --brand-ink: #ffc2bc; --brand-soft: #321816; --cover: #b3261e; }
+[data-theme="dark"][data-color="teal"]   { --brand: #6fd0da; --brand-ink: #a6e3e9; --brand-soft: #102a2d; --cover: #0e6670; }
+[data-theme="dark"][data-color="orange"] { --brand: #ffad6b; --brand-ink: #ffcda3; --brand-soft: #33200f; --cover: #a84600; }
 
 /* ==========================================================================
    Reset

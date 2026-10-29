@@ -1,28 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  BookOpen,
-  CalendarDays,
-  ChevronRight,
-  MessageCircle,
-  Plus,
-  Search,
-  Settings2,
-  Sparkles,
-} from "lucide-react";
+import { BookOpen, CalendarDays, MessageCircle, Plus, Search, Settings2 } from "lucide-react";
 import {
   subjectColors,
   type Conversation,
   type Task,
   type View,
 } from "@/lib/app-types";
-import {
-  conversationCount,
-  conversationPreview,
-  conversationTitle,
-  sortConversations,
-} from "@/lib/chat-sessions.mjs";
+import { conversationCount, sortConversations } from "@/lib/chat-sessions.mjs";
 import {
   dueLabel,
   nextTaskFor,
@@ -86,16 +72,10 @@ export default function SubjectsView({
       : ordered;
   }, [subjects, conversations, tasks, query]);
 
-  const withProof = subjects.filter((subject) => nextTaskFor(tasks, subject)).length;
-  const totalConversations = conversations.filter((conversation) =>
-    subjects.includes(conversation.subject || "Geral"),
-  ).length;
-
   return (
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Estudar</div>
           <h1 className="view-title">Disciplinas</h1>
           <p className="view-desc">
             Cada disciplina reúne as tuas conversas e os testes que tens pela frente.
@@ -108,19 +88,6 @@ export default function SubjectsView({
 
       {subjects.length > 0 && (
         <div className="subjects-toolbar">
-          <div className="subjects-stats">
-            <span>
-              <strong>{subjects.length}</strong>{" "}
-              {subjects.length === 1 ? "disciplina" : "disciplinas"}
-            </span>
-            <span>
-              <strong>{withProof}</strong> com teste
-            </span>
-            <span>
-              <strong>{totalConversations}</strong>{" "}
-              {totalConversations === 1 ? "conversa" : "conversas"}
-            </span>
-          </div>
           <label className="subjects-search">
             <Search size={14} aria-hidden="true" />
             <input
@@ -134,7 +101,7 @@ export default function SubjectsView({
       )}
 
       <div className="subject-cards">
-        {cards.map(({ subject, proof, openProofs, last, asked, conversations: list }, i) => {
+        {cards.map(({ subject, proof, openProofs, last, asked }, i) => {
           const tone = proof ? taskDueTone(proof) : "";
           const color = subjectColors[i % subjectColors.length];
           return (
@@ -149,14 +116,11 @@ export default function SubjectsView({
                 <div className="subject-title">
                   <strong>{subject}</strong>
                   <small>
-                    {list.length === 0
-                      ? "Ainda sem conversas"
-                      : `${list.length} ${list.length === 1 ? "conversa" : "conversas"} · ${asked} ${asked === 1 ? "pergunta" : "perguntas"}`}
+                    {asked === 0
+                      ? "Ainda sem perguntas"
+                      : `${asked} ${asked === 1 ? "pergunta feita" : "perguntas feitas"}`}
                   </small>
                 </div>
-                <span className="subject-spark" style={{ color }} aria-hidden="true">
-                  <Sparkles size={15} />
-                </span>
               </header>
 
               {proof ? (
@@ -175,28 +139,16 @@ export default function SubjectsView({
                 </div>
               )}
 
-              {last ? (
-                <button
-                  className="subject-last"
-                  onClick={() => onOpenConversation(last.id)}
-                >
-                  <MessageCircle size={14} />
-                  <span>
-                    <b>{conversationTitle(last)}</b>
-                    <small>{conversationPreview(last)}</small>
-                  </span>
-                  <ChevronRight size={14} />
-                </button>
-              ) : (
-                <p className="subject-blank">
-                  Começa uma conversa para teres explicações ligadas a esta matéria.
-                </p>
-              )}
-
               <div className="subject-actions">
-                <button className="subject-open" onClick={() => onNewChat(subject)}>
-                  <Plus size={13} /> Nova conversa
-                </button>
+                {last ? (
+                  <button className="subject-open" onClick={() => onOpenConversation(last.id)}>
+                    <MessageCircle size={15} /> Continuar conversa
+                  </button>
+                ) : (
+                  <button className="subject-open" onClick={() => onNewChat(subject)}>
+                    <Plus size={15} /> Começar a estudar
+                  </button>
+                )}
                 <button className="subject-add-proof" onClick={() => go("calendar")}>
                   <CalendarDays size={13} /> Marcar teste
                 </button>

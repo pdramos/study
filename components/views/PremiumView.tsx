@@ -10,7 +10,6 @@ export default function PremiumView({ plan }: { plan: "free" | "premium" }) {
     <>
       <div className="view-head">
         <div>
-          <div className="eyebrow">Conta · plano</div>
           <h1 className="view-title">Premium</h1>
           <p className="view-desc">
             O Free tem limites de utilização da IA. O Premium remove esses
