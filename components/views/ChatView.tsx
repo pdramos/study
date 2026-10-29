@@ -384,7 +384,13 @@ export default function ChatView({
                     {line.content}
                   </div>
                   <div className="chat-row-tools">
-                    <span>{line.role === "assistant" ? "Assistente" : "Tu"}</span>
+                    <span>
+                      {line.role === "user"
+                        ? "Tu"
+                        : line.notice
+                          ? "Aviso automático (não é resposta da IA)"
+                          : "Assistente"}
+                    </span>
                     <button
                       type="button"
                       onClick={() => copyMessage(i, line.content)}

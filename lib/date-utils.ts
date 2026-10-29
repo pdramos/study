@@ -99,29 +99,46 @@ export function formatFullDate(key: string) {
 }
 
 /** Datas antigas ficaram guardadas como texto ("Sex, 24 out"). */
-export function parseLegacyDue(value: string): string | null {
-  if (!value || /sem prazo|atrasad/i.test(value)) return null;
-  const today = dayKey(new Date());
-  if (/^hoje\b/i.test(value)) return today;
-  if (/^amanh/i.test(value)) return addDaysToKey(today, 1);
-  if (/^ontem\b/i.test(value)) return addDaysToKey(today, -1);
+export function parseLegacyDue(value: string, now = new Date()): string | null {
+  if (!value || /sem prazo/i.test(value)) return null;
+  const today = dayKey(now);
 
+  // Uma data explícita ganha sempre a "Hoje"/"Amanhã", que eram relativos ao
+  // dia em que o texto foi gravado.
   const numeric = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (numeric) {
     return `${numeric[3]}-${numeric[2].padStart(2, "0")}-${numeric[1].padStart(2, "0")}`;
   }
 
   const short = value.match(/(\d{1,2})\s+([a-zç]{3})/i);
-  if (!short) return null;
-  const month = MONTHS_SHORT.indexOf(
-    short[2]
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, ""),
-  );
-  if (month === -1) return null;
-  const year = new Date().getFullYear();
-  return `${year}-${String(month + 1).padStart(2, "0")}-${short[1].padStart(2, "0")}`;
+  if (short) {
+    const month = MONTHS_SHORT.indexOf(
+      short[2]
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, ""),
+    );
+    if (month !== -1) {
+      // Sem ano no texto: escolher o ano que deixa a data mais perto de hoje
+      // (evita que "5 jan" lido em dezembro fique quase um ano para trás).
+      const year = Number(today.slice(0, 4));
+      const day = short[1].padStart(2, "0");
+      const mm = String(month + 1).padStart(2, "0");
+      return [year - 1, year, year + 1]
+        .map((y) => `${y}-${mm}-${day}`)
+        .reduce((best, key) =>
+          Math.abs(daysBetweenKeys(today, key)) < Math.abs(daysBetweenKeys(today, best))
+            ? key
+            : best,
+        );
+    }
+  }
+
+  if (/atrasad/i.test(value)) return null;
+  if (/^hoje\b/i.test(value)) return today;
+  if (/^amanh/i.test(value)) return addDaysToKey(today, 1);
+  if (/^ontem\b/i.test(value)) return addDaysToKey(today, -1);
+  return null;
 }
 
 /** Chave de data de uma tarefa, com compatibilidade para o texto antigo. */

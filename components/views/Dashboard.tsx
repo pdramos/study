@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, Check, ChevronRight, Clock3, FileText, Sparkles }
 import type { SavedState, View } from "@/lib/app-types";
 import { subjectColors } from "@/lib/app-types";
 import {
+  addDaysToKey,
   dayKey,
   daysBetweenKeys,
   dueClass,
@@ -31,7 +32,7 @@ export default function Dashboard({
   const priority = pending[0];
   const done = state.tasks.filter((task) => task.done).length;
   const weeklyMinutes = Object.entries(state.studyLog)
-    .filter(([date]) => date >= dayKey(new Date(Date.now() - 6 * 86400000)))
+    .filter(([date]) => date >= addDaysToKey(dayKey(new Date()), -6))
     .reduce((total, [, minutes]) => total + minutes, 0);
   const timeLabel =
     weeklyMinutes >= 60
@@ -277,7 +278,9 @@ export default function Dashboard({
               <span>tarefas feitas</span>
             </div>
             <div className="metric">
-              <strong>{state.streak} dias</strong>
+              <strong>
+                {state.streak} {state.streak === 1 ? "dia" : "dias"}
+              </strong>
               <span>sequência</span>
             </div>
           </div>
@@ -293,16 +296,20 @@ export default function Dashboard({
 }
 
 function StudyBars({ log }: { log: Record<string, number> }) {
+  const today = dayKey(new Date());
   const days = [6, 5, 4, 3, 2, 1, 0].map((offset) => {
-    const date = new Date(Date.now() - offset * 86400000);
+    // Contar por dias de calendário (e não 24 h) evita saltar ou repetir um
+    // dia na semana da mudança de hora.
+    const key = addDaysToKey(today, -offset);
+    const date = new Date(`${key}T12:00:00Z`);
     return {
-      key: dayKey(date),
+      key,
       label: new Intl.DateTimeFormat("pt-PT", {
         day: "numeric",
         month: "short",
-        timeZone: "Europe/Lisbon",
+        timeZone: "UTC",
       }).format(date),
-      minutes: log[dayKey(date)] || 0,
+      minutes: log[key] || 0,
     };
   });
   const max = Math.max(60, ...days.map((day) => day.minutes));

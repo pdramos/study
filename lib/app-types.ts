@@ -12,7 +12,8 @@ export type Task = {
 export type ChatLine = {
   role: "user" | "assistant";
   content: string;
-  demo?: boolean;
+  /** Aviso automático do servidor (não é uma resposta da IA). */
+  notice?: boolean;
 };
 
 export type Conversation = {
@@ -51,6 +52,8 @@ export type SavedState = {
   subjects: string[];
   cv: string;
   cvProfile?: CvProfile;
+  /** Ids de tarefas/conversas eliminadas, para a fusão entre dispositivos. */
+  deletedIds?: string[];
 };
 
 export type User = { email: string; name: string };

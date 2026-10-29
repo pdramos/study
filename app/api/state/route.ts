@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
+import { STATE_MAX_CHARS } from '@/lib/state-sync.mjs'
 
-const stateSchema = z.record(z.string(), z.unknown()).refine(v => JSON.stringify(v).length < 500_000)
+const bodySchema = z.object({
+  state: z.record(z.string(), z.unknown()).refine(v => JSON.stringify(v).length < STATE_MAX_CHARS),
+  // Versão (updated_at) em que o cliente se baseou; null quando ainda não há linha.
+  baseUpdatedAt: z.string().nullable().optional(),
+})
 
 async function getUserClient() {
   const supabase = await createClient()
-  if (!supabase) return { error: 'Configuração Supabase em falta.' }
+  if (!supabase) return { error: 'Sincronização indisponível neste momento.' }
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Sessão inválida.' }
   return { supabase, user }
@@ -15,17 +20,48 @@ async function getUserClient() {
 export async function GET() {
   const auth = await getUserClient()
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: 401 })
-  const { data, error } = await auth.supabase.from('user_state').select('data').eq('user_id', auth.user.id).maybeSingle()
+  const { data, error } = await auth.supabase.from('user_state').select('data,updated_at').eq('user_id', auth.user.id).maybeSingle()
   if (error) return NextResponse.json({ error: 'Não foi possível carregar os teus dados.' }, { status: 503 })
-  return NextResponse.json({ state: data?.data ?? null })
+  return NextResponse.json(
+    { state: data?.data ?? null, updatedAt: data?.updated_at ?? null },
+    { headers: { 'Cache-Control': 'no-store' } },
+  )
 }
 
 export async function PUT(request: Request) {
   const auth = await getUserClient()
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: 401 })
-  const parsed = stateSchema.safeParse((await request.json().catch(() => null))?.state)
-  if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos.' }, { status: 400 })
-  const { error } = await auth.supabase.from('user_state').upsert({ user_id: auth.user.id, data: parsed.data, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-  if (error) return NextResponse.json({ error: 'Não foi possível guardar os teus dados.' }, { status: 503 })
-  return NextResponse.json({ ok: true })
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos ou demasiado grandes.' }, { status: 400 })
+  const { state, baseUpdatedAt } = parsed.data
+  const { supabase, user } = auth
+  const updatedAt = new Date().toISOString()
+
+  // Só grava se ninguém guardou entretanto (controlo otimista de concorrência).
+  let saved = false
+  if (baseUpdatedAt) {
+    const { data, error } = await supabase
+      .from('user_state')
+      .update({ data: state, updated_at: updatedAt })
+      .eq('user_id', user.id)
+      .eq('updated_at', baseUpdatedAt)
+      .select('updated_at')
+    if (error) return NextResponse.json({ error: 'Não foi possível guardar os teus dados.' }, { status: 503 })
+    saved = (data?.length ?? 0) > 0
+  } else {
+    const { error } = await supabase.from('user_state').insert({ user_id: user.id, data: state, updated_at: updatedAt })
+    // 23505: já existe uma linha (outro dispositivo criou-a primeiro) → conflito.
+    if (error && error.code !== '23505') return NextResponse.json({ error: 'Não foi possível guardar os teus dados.' }, { status: 503 })
+    saved = !error
+  }
+
+  if (!saved) {
+    const { data: current, error } = await supabase.from('user_state').select('data,updated_at').eq('user_id', user.id).maybeSingle()
+    if (error) return NextResponse.json({ error: 'Não foi possível guardar os teus dados.' }, { status: 503 })
+    return NextResponse.json(
+      { error: 'Os dados mudaram noutro dispositivo.', state: current?.data ?? null, updatedAt: current?.updated_at ?? null },
+      { status: 409 },
+    )
+  }
+  return NextResponse.json({ ok: true, updatedAt })
 }

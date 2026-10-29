@@ -6,6 +6,8 @@ import { secondsUntil } from "@/lib/timer.mjs";
 import { dayKey } from "@/lib/date-utils";
 
 
+const TIMER_KEY = "studyai_pomodoro";
+
 export default function PomodoroView({
   onComplete,
   sessions,
@@ -27,6 +29,41 @@ export default function PomodoroView({
   const finishedRef = useRef(false);
   const completeRef = useRef(onComplete);
   completeRef.current = onComplete;
+  const restoredRef = useRef(false);
+  // A vista é desmontada ao navegar; o temporizador fica em sessionStorage
+  // para uma sessão em curso não se perder ao mudar de ecrã.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(TIMER_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved.kind === "focus" || saved.kind === "break") setKind(saved.kind);
+        if (Number.isFinite(saved.total)) setTotal(saved.total);
+        if (Number.isFinite(saved.deadline)) {
+          deadlineRef.current = saved.deadline;
+          setSeconds(secondsUntil(saved.deadline));
+          setRunning(true);
+        } else if (Number.isFinite(saved.seconds)) {
+          setSeconds(saved.seconds);
+        }
+      }
+    } catch {}
+    restoredRef.current = true;
+  }, []);
+  useEffect(() => {
+    if (!restoredRef.current) return;
+    try {
+      sessionStorage.setItem(
+        TIMER_KEY,
+        JSON.stringify({
+          kind,
+          total,
+          seconds,
+          deadline: running ? deadlineRef.current : null,
+        }),
+      );
+    } catch {}
+  }, [kind, total, running, seconds]);
   useEffect(() => {
     if (!running || deadlineRef.current === null) return;
     const tick = () => {

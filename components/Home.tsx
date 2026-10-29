@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
-import { Bell, Check, LoaderCircle, LogOut, Menu, Moon, MoreHorizontal, Plus, Sparkles, Sun, X, ArrowRight } from "lucide-react";
+import { Check, LoaderCircle, LogOut, Menu, Moon, MoreHorizontal, Plus, Sparkles, Sun, X, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { accountStateFromCloud } from "@/lib/account-state.mjs";
 import { selectConversationContext } from "@/lib/study-prompt.mjs";
 import { cvHasContent, formatCvText } from "@/lib/cv.mjs";
+import { mergeStates, studyStreak, trimState, withDeleted } from "@/lib/state-sync.mjs";
 import {
   migrateChatsToConversations,
   newConversation,
@@ -14,18 +15,16 @@ import {
 } from "@/lib/chat-sessions.mjs";
 import type {
   AuthNotice,
-  ChatLine,
   Conversation,
   CvProfile,
   RuntimeStatus,
   SavedState,
-  Task,
   User,
   View,
 } from "@/lib/app-types";
-import { emptyCvProfile, emptyState, freeLimits, SCHOOL_YEARS } from "@/lib/app-types";
+import { emptyCvProfile, emptyState, freeLimits } from "@/lib/app-types";
 import { authMessage } from "@/lib/auth-messages";
-import { dayKey, formatDueDisplay } from "@/lib/date-utils";
+import { addDaysToKey, dayKey, formatDueDisplay } from "@/lib/date-utils";
 import { Brand } from "@/components/Brand";
 import { NavButton } from "@/components/NavButton";
 import { mobileDrawerGroups, mobileTabs, navGroups, navigation } from "@/components/navigation";
@@ -85,11 +84,110 @@ export default function Home() {
   const supabase = useMemo(() => createClient(), []);
   const activeAccountRef = useRef<string | null>(null);
   const accountLoadRef = useRef(0);
+  // Sincronização: versão do servidor em que o estado local se baseia, se há
+  // alterações por enviar e o estado mais recente (para callbacks assíncronos).
+  const baseVersionRef = useRef<string | null>(null);
+  const dirtyRef = useRef(false);
+  const skipSaveRef = useRef(false);
+  const pushingRef = useRef(false);
+  const pushAgainRef = useRef(false);
+  const stateRef = useRef<SavedState>(emptyState);
+  const canSyncRef = useRef(false);
+  const toastTimerRef = useRef<number | undefined>(undefined);
+  canSyncRef.current = canSync;
 
   const notify = useCallback((message: string) => {
     setToast(message);
-    window.setTimeout(() => setToast(""), 3000);
+    window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(""), 3000);
   }, []);
+
+  const refreshUsage = useCallback(async () => {
+    try {
+      const response = await fetch("/api/usage", { cache: "no-store" });
+      if (!response.ok) return;
+      const usage = await response.json();
+      setAiCount(usage.questions || 0);
+      setSummaryCount(usage.summaries || 0);
+      if (usage.plan) setPlan(usage.plan);
+    } catch {}
+  }, []);
+
+  // Aplica o estado vindo do servidor. Se houver alterações locais por enviar,
+  // funde as duas versões em vez de substituir.
+  const applyServerState = useCallback(
+    (cloud: Partial<SavedState> | null, updatedAt: string | null) => {
+      baseVersionRef.current = updatedAt;
+      const current = stateRef.current;
+      if (dirtyRef.current) {
+        setAppState(
+          migrateChatsToConversations(
+            mergeStates(cloud || {}, current, emptyState),
+          ) as SavedState,
+        );
+      } else {
+        skipSaveRef.current = true;
+        setAppState(
+          migrateChatsToConversations({
+            ...emptyState,
+            ...(cloud || {}),
+            name: current.name,
+            year: current.year,
+            subjects: current.subjects,
+          }) as SavedState,
+        );
+      }
+    },
+    [],
+  );
+
+  const pushState = useCallback(async () => {
+    if (pushingRef.current) {
+      pushAgainRef.current = true;
+      return;
+    }
+    pushingRef.current = true;
+    try {
+      const snapshot = stateRef.current;
+      const { state, removed } = trimState(snapshot);
+      if (removed) {
+        skipSaveRef.current = true;
+        setAppState(state as SavedState);
+        notify(
+          `Removemos ${removed} conversa${removed === 1 ? "" : "s"} antiga${removed === 1 ? "" : "s"} para os teus dados caberem na conta.`,
+        );
+      }
+      const response = await fetch("/api/state", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ state, baseUpdatedAt: baseVersionRef.current }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (response.status === 409) {
+        // Outro dispositivo guardou primeiro: fundir e voltar a guardar.
+        baseVersionRef.current = body.updatedAt ?? null;
+        setAppState(
+          migrateChatsToConversations(
+            mergeStates(body.state || {}, stateRef.current, emptyState),
+          ) as SavedState,
+        );
+        return;
+      }
+      if (!response.ok) throw new Error("Sync failed");
+      baseVersionRef.current = body.updatedAt ?? baseVersionRef.current;
+      if (stateRef.current === snapshot || stateRef.current === state)
+        dirtyRef.current = false;
+      setSyncStatus(dirtyRef.current ? "saving" : "saved");
+    } catch {
+      setSyncStatus("error");
+    } finally {
+      pushingRef.current = false;
+      if (pushAgainRef.current) {
+        pushAgainRef.current = false;
+        void pushState();
+      }
+    }
+  }, [notify]);
 
   const changeAuthView = useCallback((next: "login" | "signup") => {
     setAuthView(next);
@@ -126,10 +224,15 @@ export default function Home() {
           fetch("/api/state", { cache: "no-store" }),
           fetch("/api/usage", { cache: "no-store" }),
         ]);
-        const cloud = stateResponse.ok
-          ? (await stateResponse.json()).state
+        const stateBody = stateResponse.ok
+          ? await stateResponse.json().catch(() => null)
           : null;
+        const cloud = stateBody?.state ?? null;
         if (requestId !== accountLoadRef.current) return;
+        const stateLoaded = Boolean(stateResponse.ok && stateBody);
+        baseVersionRef.current = stateBody?.updatedAt ?? null;
+        dirtyRef.current = false;
+        skipSaveRef.current = true;
         const profile = profileResult.data;
         const next = accountStateFromCloud({
           empty: emptyState,
@@ -139,8 +242,8 @@ export default function Home() {
         }) as SavedState;
         setAppState(migrateChatsToConversations(next) as SavedState);
         setSummaryYear(next.year);
-        setCanSync(stateResponse.ok);
-        setSyncStatus(stateResponse.ok ? "saved" : "error");
+        setCanSync(stateLoaded);
+        setSyncStatus(stateLoaded ? "saved" : "error");
         setPlan(
           profile?.plan === "premium" &&
             ["active", "trialing"].includes(profile.subscription_status || "")
@@ -164,63 +267,9 @@ export default function Home() {
   );
 
   useEffect(() => {
-    const raw = localStorage.getItem("studyai_state_v1");
-    if (raw) {
-      try {
-        const saved = JSON.parse(raw);
-        const legacySampleTitles = new Set([
-          "Rever funções: domínio e contradomínio",
-          "Terminar análise do poema “Tabacaria”",
-          "Preparar experiência sobre circuitos",
-        ]);
-        const hadSampleTasks =
-          Array.isArray(saved.tasks) &&
-          saved.tasks.some((task: Task) => legacySampleTitles.has(task.title));
-        const clean = {
-          ...emptyState,
-          ...saved,
-          tasks: (Array.isArray(saved.tasks) ? saved.tasks : []).filter(
-            (task: Task) => !legacySampleTitles.has(task.title),
-          ),
-        };
-        if (hadSampleTasks) {
-          clean.studyLog = {};
-          clean.pomodoroSessions = 0;
-          clean.streak = 0;
-          if (
-            clean.name === "Leonor" &&
-            clean.year === "11.º ano" &&
-            JSON.stringify(clean.subjects) ===
-              JSON.stringify([
-                "Matemática A",
-                "Português",
-                "Física e Química A",
-                "Biologia e Geologia",
-              ])
-          ) {
-            clean.name = "Estudante";
-            clean.subjects = [];
-          }
-        }
-        if (clean.chats && typeof clean.chats === "object") {
-          clean.chats = Object.fromEntries(
-            Object.entries(clean.chats).map(([subject, messages]) => [
-              subject,
-              (messages as ChatLine[]).filter(
-                (message) =>
-                  !(
-                    message.role === "assistant" &&
-                    message.content.startsWith("Olá, ") &&
-                    message.content.includes("Sou a StudyAI.")
-                  ),
-              ),
-            ]),
-          );
-        }
-        setAppState(migrateChatsToConversations(clean));
-        setSummaryYear(clean.year || "11.º ano");
-      } catch {}
-    }
+    // Versões antigas guardavam o estado da conta no navegador. Já não se usa;
+    // apaga-se para não deixar dados em computadores partilhados.
+    localStorage.removeItem("studyai_state_v1");
     const theme = localStorage.getItem("studyai_theme") === "dark";
     setDark(theme);
     document.documentElement.dataset.theme = theme ? "dark" : "light";
@@ -242,6 +291,8 @@ export default function Home() {
           if (event === "SIGNED_OUT") {
             accountLoadRef.current += 1;
             activeAccountRef.current = null;
+            baseVersionRef.current = null;
+            dirtyRef.current = false;
             setUser(null);
             setAppState(emptyState);
             setActiveChatId("");
@@ -283,30 +334,81 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!loaded) return;
-    localStorage.setItem("studyai_state_v1", JSON.stringify(appState));
-    if (user && canSync) {
-      let active = true;
-      setSyncStatus("saving");
-      const timer = window.setTimeout(async () => {
-        try {
-          const response = await fetch("/api/state", {
-            method: "PUT",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ state: appState }),
-          });
-          if (!response.ok) throw new Error("Sync failed");
-          if (active) setSyncStatus("saved");
-        } catch {
-          if (active) setSyncStatus("error");
-        }
-      }, 600);
-      return () => {
-        active = false;
-        window.clearTimeout(timer);
-      };
+    stateRef.current = appState;
+    if (!loaded || !user) return;
+    if (skipSaveRef.current) {
+      skipSaveRef.current = false;
+      return;
     }
-  }, [appState, loaded, user, canSync]);
+    dirtyRef.current = true;
+    if (!canSync) return;
+    setSyncStatus("saving");
+    const timer = window.setTimeout(() => void pushState(), 600);
+    return () => window.clearTimeout(timer);
+  }, [appState, loaded, user, canSync, pushState]);
+
+  // Depois de uma falha, volta a tentar: primeiro carregar (se nunca carregou),
+  // depois enviar o que ficou por guardar.
+  useEffect(() => {
+    if (!loaded || !user || syncStatus !== "error") return;
+    const timer = window.setInterval(async () => {
+      if (!canSyncRef.current) {
+        try {
+          const response = await fetch("/api/state", { cache: "no-store" });
+          if (!response.ok) return;
+          const body = await response.json();
+          applyServerState(body.state, body.updatedAt ?? null);
+          setCanSync(true);
+          setSyncStatus(dirtyRef.current ? "saving" : "saved");
+        } catch {}
+      } else if (dirtyRef.current) {
+        void pushState();
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [loaded, user, syncStatus, applyServerState, pushState]);
+
+  // Ao voltar ao separador, trazer o que mudou noutro dispositivo e a quota
+  // atual; ao sair, tentar enviar o que falta.
+  useEffect(() => {
+    if (!loaded || !user) return;
+    const flush = () => {
+      if (!dirtyRef.current || !canSyncRef.current) return;
+      const body = JSON.stringify({
+        state: stateRef.current,
+        baseUpdatedAt: baseVersionRef.current,
+      });
+      // keepalive só aceita corpos pequenos (cerca de 64 KB).
+      if (body.length > 60000) return;
+      fetch("/api/state", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body,
+        keepalive: true,
+      }).catch(() => {});
+    };
+    const refresh = async () => {
+      void refreshUsage();
+      if (!canSyncRef.current || pushingRef.current) return;
+      try {
+        const response = await fetch("/api/state", { cache: "no-store" });
+        if (!response.ok) return;
+        const body = await response.json();
+        if ((body.updatedAt ?? null) !== baseVersionRef.current)
+          applyServerState(body.state, body.updatedAt ?? null);
+      } catch {}
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+      else void refresh();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [loaded, user, applyServerState, refreshUsage]);
 
   useEffect(() => {
     if (!mobileMenu) return;
@@ -326,7 +428,7 @@ export default function Home() {
       top: chatScroll.current.scrollHeight,
       behavior: "smooth",
     });
-  }, [appState.chats, chatSubject, chatBusy]);
+  }, [appState.conversations, activeChatId, chatBusy]);
 
   async function authenticate(form: FormData) {
     if (authBusy) return;
@@ -471,6 +573,9 @@ export default function Home() {
       // Limpar sempre o estado local, mesmo que a rede falhe.
     } finally {
       localStorage.removeItem("studyai_state_v1");
+      activeAccountRef.current = null;
+      baseVersionRef.current = null;
+      dirtyRef.current = false;
       setUser(null);
       setAppState(emptyState);
       setCanSync(false);
@@ -501,6 +606,19 @@ export default function Home() {
     [],
   );
 
+  // Mudar de disciplina numa conversa vazia muda-a; numa conversa com
+  // mensagens abre uma nova, para o contexto da IA não ficar misturado.
+  function changeChatSubject(subject: string) {
+    setChatSubject(subject);
+    const current = conversationFor(activeChatId);
+    if (!current || current.subject === subject) return;
+    if (!current.messages?.length) {
+      patchConversation(current.id, (item) => ({ ...item, subject }));
+      return;
+    }
+    newChat(subject);
+  }
+
   function openConversation(id: string) {
     setActiveChatId(id);
     navigate("chat");
@@ -522,6 +640,7 @@ export default function Home() {
     setAppState((prev) => ({
       ...prev,
       conversations: prev.conversations.filter((conversation) => conversation.id !== id),
+      deletedIds: withDeleted(prev, id),
     }));
     if (activeChatId === id) setActiveChatId("");
   }
@@ -541,11 +660,18 @@ export default function Home() {
     // Uma nova conversa por sessão de entrada, sem apagar as anteriores.
     if (!startedRef.current) {
       startedRef.current = true;
-      const previous = latest ? appState.conversations : [];
+      // Reaproveita uma conversa ainda vazia em vez de acumular "Nova conversa".
+      const empty = sortConversations(appState.conversations).find(
+        (conversation) => !conversation.messages?.length,
+      );
+      if (empty) {
+        setActiveChatId(empty.id);
+        return;
+      }
       const conversation = newConversation(chatSubject);
       setAppState((prev) => ({
         ...prev,
-        conversations: [conversation, ...previous],
+        conversations: [conversation, ...prev.conversations],
       }));
       setActiveChatId(conversation.id);
       return;
@@ -583,7 +709,13 @@ export default function Home() {
       )
     )
       return;
-    const response = await fetch("/api/account", { method: "DELETE" });
+    let response: Response;
+    try {
+      response = await fetch("/api/account", { method: "DELETE" });
+    } catch {
+      notify("Sem ligação. A conta não foi eliminada; tenta novamente.");
+      return;
+    }
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       notify(data.error || "Não foi possível eliminar a conta.");
@@ -621,7 +753,7 @@ export default function Home() {
           })
           .eq("id", current.id);
         if (error) {
-          notify("Perfil guardado neste dispositivo. A sincronização falhou.");
+          notify("Não foi possível guardar o perfil. Tenta novamente.");
           return;
         }
       }
@@ -691,22 +823,31 @@ export default function Home() {
           subject: key,
         }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (response.status === 429 && plan === "free")
         setAiCount(Number(freeLimits.questionsPerDay));
-      if (!response.ok)
-        throw new Error(data.error || "O assistente está indisponível.");
+      if (!response.ok || !data.answer)
+        throw new Error(
+          data.error ||
+            "O assistente está indisponível. Tenta novamente dentro de momentos.",
+        );
+      // Um aviso automático do servidor não é uma resposta da IA nem gasta quota.
+      const notice = data.mode === "guard";
       patchConversation(conversation.id, (item) => ({
         ...item,
-        messages: [...next, { role: "assistant", content: data.answer }],
+        messages: [
+          ...next,
+          { role: "assistant", content: data.answer, ...(notice ? { notice: true } : {}) },
+        ],
         updatedAt: new Date().toISOString(),
       }));
-      setAiCount((value) => value + 1);
+      if (!notice) setAiCount((value) => value + 1);
       return true;
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Erro inesperado.";
       setChatError(message);
+      void refreshUsage();
       patchConversation(conversation.id, (item) => ({
         ...item,
         messages: current,
@@ -736,11 +877,13 @@ export default function Home() {
           subject: summarySubject,
         }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (response.status === 429 && plan === "free")
         setSummaryCount(Number(freeLimits.summariesPerMonth));
-      if (!response.ok)
-        throw new Error(data.error || "Não foi possível gerar o resumo.");
+      if (!response.ok || !data.summary) {
+        void refreshUsage();
+        throw new Error(data.error || "Não foi possível gerar o resumo. Tenta novamente.");
+      }
       setSummaryOutput(data.summary);
       setSummaryCount((value) => value + 1);
       setAppState((prev) => ({
@@ -760,7 +903,7 @@ export default function Home() {
 
   function addTask(date?: string) {
     if (!taskDraft.trim()) return;
-    const subject = chatSubject === "Geral" ? "Geral" : chatSubject;
+    const subject = "Geral";
     setAppState((prev) => ({
       ...prev,
       tasks: [
@@ -797,6 +940,7 @@ export default function Home() {
     setAppState((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((task) => task.id !== id),
+      deletedIds: withDeleted(prev, id),
     }));
     notify("Tarefa eliminada.");
   }
@@ -893,6 +1037,7 @@ export default function Home() {
   const selectedTitle = selectedItem?.label || "Hoje";
   const currentGroup = selectedItem?.group || "Início";
   const openTasks = appState.tasks.filter((task) => !task.done).length;
+  const streak = studyStreak(appState.studyLog, dayKey(new Date()));
   const remaining =
     plan === "premium"
       ? null
@@ -983,16 +1128,6 @@ export default function Home() {
             >
               {dark ? <Sun /> : <Moon />}
             </button>
-            <button
-              className="icon-btn"
-              aria-label="Lembretes indisponíveis"
-              title="Os lembretes automáticos ainda não estão disponíveis."
-              onClick={() =>
-                notify("Os lembretes automáticos ainda não estão disponíveis.")
-              }
-            >
-              <Bell />
-            </button>
             <div className="avatar">
               {appState.name.slice(0, 1).toUpperCase()}
             </div>
@@ -1006,13 +1141,13 @@ export default function Home() {
         )}
         {syncStatus === "error" && (
           <div className="notice" role="alert">
-            A sincronização falhou. As alterações permanecem neste navegador e
-            não foram confirmadas na cloud.
+            Sem ligação à cloud. As alterações ficam nesta página e voltamos a
+            tentar automaticamente. Não feches o separador até ver que guardou.
           </div>
         )}
         {view === "overview" && (
           <Dashboard
-            state={appState}
+            state={{ ...appState, streak }}
             go={navigate}
             startStudy={startStudy}
             toggleTask={toggleTask}
@@ -1026,7 +1161,7 @@ export default function Home() {
             activeId={activeChatId}
             lines={chatLines}
             subject={currentConversation?.subject || chatSubject}
-            setSubject={setChatSubject}
+            setSubject={changeChatSubject}
             busy={chatBusy}
             error={chatError}
             remaining={remaining}
@@ -1116,16 +1251,15 @@ export default function Home() {
           <PomodoroView
             sessions={appState.pomodoroSessions}
             studyLog={appState.studyLog}
-            streak={appState.streak}
+            streak={streak}
             weeklyMinutes={Object.entries(appState.studyLog)
-              .filter(([date]) => date >= dayKey(new Date(Date.now() - 6 * 86400000)))
+              .filter(([date]) => date >= addDaysToKey(dayKey(new Date()), -6))
               .reduce((total, [, minutes]) => total + minutes, 0)}
             onComplete={() => {
               const today = dayKey(new Date());
               setAppState((prev) => ({
                 ...prev,
                 pomodoroSessions: prev.pomodoroSessions + 1,
-                streak: Math.max(prev.streak, 1),
                 studyLog: {
                   ...prev.studyLog,
                   [today]: (prev.studyLog[today] || 0) + 25,
