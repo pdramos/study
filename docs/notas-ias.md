@@ -430,3 +430,67 @@ _Se estes comandos derem outro resultado, a nota está desatualizada: atualiza-a
   dessa escola, não apenas nesta nota.
 - Se existir uma fonte oficial mais recente que inclua `v = Δs/Δt` como equação
   do formulário, esta nota deve ser corrigida com o link e a página.
+
+---
+
+## [2026-10-29] — Claude Opus 5.5 (Claude Code) — branch `fix/revisao-geral`
+
+**Factos verificados**
+- Revisão completa (servidor, Supabase, lógica do cliente, UI). `npm.cmd test`
+  58/58, `npx tsc --noEmit` e `npm.cmd run build` verdes.
+- **Falha crítica confirmada e corrigida:** os privilégios por defeito do schema
+  `public` davam `ALL` a `anon`/`authenticated`, anulando o grant por coluna da
+  migração inicial. Qualquer conta podia pôr `plan = 'premium'` e
+  `subscription_status = 'active'` na própria linha. Migração
+  `202610290001_tighten_table_grants.sql` aplicada; `has_column_privilege`
+  devolve `false` para `plan`.
+- QA de backend em produção com conta temporária (criada por admin API e
+  eliminada no fim), 14/14: auto-promoção Premium recusada (42501), escrita na
+  quota recusada, 409 ao guardar sobre versão antiga, estado > 1,5 MB recusado,
+  callback sem redirect externo, `/api/billing/*` 404, `X-Frame-Options`,
+  eliminação de conta. Utilizadores no fim: 2 (os reais).
+- `GROQ_API_KEY` rodada (nova chave na Vercel e no `.env.local`).
+- Stripe não estava configurado na Vercel; as rotas `/api/billing/*` eram código
+  morto que daria Premium com cartões de teste se alguém o configurasse.
+
+**O que mudei**
+- Banco: permissões fechadas; RPCs `refund_ai_quota`/`refund_summary_quota`
+  (migração `202610290002_refund_quota.sql`).
+- Servidor: redirect aberto no `/auth/callback` fechado; Stripe removido;
+  eliminação de conta antes do `signOut`; quota devolvida quando a IA falha ou
+  responde com aviso automático; admin exige email confirmado; cabeçalhos de
+  segurança; mensagens de erro sem nomes de variáveis.
+- Sincronização (`lib/state-sync.mjs`, `app/api/state`, `Home.tsx`): controlo
+  otimista por `updated_at` (409 + fusão por id com `deletedIds`), poda de
+  conversas antigas antes do limite, novas tentativas após falha, envio em
+  `pagehide`, atualização ao voltar ao separador. O estado já não é guardado em
+  `localStorage`.
+- Funcionalidades: seletor de disciplina do chat, sequência de dias, Pomodoro
+  persistente entre ecrãs, avisos automáticos rotulados, erros não-JSON,
+  datas antigas e semana na mudança de hora/ano, calendário a começar à
+  segunda, botão de lembretes falso removido, conversa vazia reaproveitada.
+- UI: alvos de toque de 44 px, contraste no modo escuro, ferramentas visíveis em
+  ecrãs táteis, textos honestos sobre a IA, "teste" em vez de "prova",
+  ~1050 linhas de CSS sem uso removidas.
+- Limpeza: 12 scripts de refactor de uso único removidos de `scripts/`.
+
+**Opinião / plano**
+- **Preencher `/privacy` e `/terms`** (responsável pelo tratamento, contacto,
+  prazos): ainda têm "[preencher antes do lançamento]" e o público são menores.
+  Só o autor pode fornecer estes dados.
+- Ativar "Leaked password protection" no painel Supabase (Auth → Passwords).
+- Confirmar o `Site URL` do Supabase para produção.
+- Partir `Home.tsx` (≈1400 linhas) em hooks (`useAccountSync`,
+  `useConversations`, `useQuota`).
+
+**Riscos / dúvidas**
+- A interface com sessão iniciada não foi vista num browser nesta sessão; o QA
+  foi feito por API. Testar no telemóvel: criar tarefa, mudar de dispositivo,
+  Pomodoro, chat.
+- A devolução de quota após falha da IA não foi exercitada com uma falha real.
+- Fusão entre dispositivos: campos simples (nome do CV, etc.) ficam com o valor
+  do dispositivo que guardou por último quando ambos os mudaram.
+
+**Refutações que aceito**
+- Se o autor preferir que mudar de disciplina mude a conversa atual em vez de
+  abrir uma nova, é uma linha em `changeChatSubject`.

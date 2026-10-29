@@ -85,7 +85,7 @@ na Vercel (Environment Variables). Não vai para o repositório.
 ```powershell
 npm.cmd install
 npm.cmd run dev          # http://localhost:3000
-npm.cmd test             # 46 testes
+npm.cmd test             # 58 testes
 npm.cmd run build        # tem de ficar verde antes de publicar
 ```
 
@@ -170,7 +170,13 @@ npx vercel@latest --prod --yes                     # publicar
 - Código reorganizado: `page.tsx` com 6 linhas, vistas separadas.
 - Acessibilidade: skip link, foco visível, movimento reduzido, alvos ≥ 44 px.
 
+**Revisão de 2026-10-29** (ver `docs/notas-ias.md`): permissões do banco
+fechadas (havia Premium grátis), Stripe removido, sincronização sem perda de
+dados entre dispositivos, UI móvel corrigida. 58 testes.
+
 **Pendente**
+- Preencher `/privacy` e `/terms` (responsável, contacto, prazos).
+- Ativar "Leaked password protection" no Supabase.
 - Confirmar o `Site URL` no painel Supabase para produção (está em `localhost`).
 - Testar em telemóvel real (320–414 px).
 - Verificar se um `git push` dispara deploy automático na Vercel.
