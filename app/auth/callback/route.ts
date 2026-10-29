@@ -27,7 +27,12 @@ function safeNextPath(value: string | null, base: string) {
     const origin = new URL(base).origin;
     const target = new URL(value, origin);
     if (target.origin !== origin) return "/";
-    return `${target.pathname}${target.search}${target.hash}`;
+    const path = `${target.pathname}${target.search}${target.hash}`;
+    // "https://site//evil.com" é da mesma origem mas deixa o caminho
+    // "//evil.com", que ao redirecionar seria lido como outro domínio.
+    if (!path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\")) return "/";
+    if (new URL(path, origin).origin !== origin) return "/";
+    return path;
   } catch {
     return "/";
   }
