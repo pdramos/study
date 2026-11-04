@@ -1,0 +1,4 @@
+# Pré-visualização local com dados de exemplo: nunca é publicada.
+app/dev-preview/
+.superpowers/
+.next-dev/

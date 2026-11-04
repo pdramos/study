@@ -19,26 +19,6 @@
 
 /* --- Dashboard ------------------------------------------------------------ */
 
-.today {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 11px;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.today svg {
-  width: 14px;
-  height: 14px;
-  color: var(--brand);
-}
-
 /* Hero — uma tira de caderno, não um cartaz de IA */
 .hero-kicker {
   display: inline-flex;
@@ -1413,10 +1393,6 @@
     left: 16px;
     max-width: none;
     text-align: center;
-  }
-
-  .today {
-    align-self: flex-start;
   }
 
   .chat-shell {

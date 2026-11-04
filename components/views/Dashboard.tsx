@@ -62,7 +62,7 @@ export default function Dashboard({
             : `Faltam ${daysLeft} dias`;
 
   return (
-    <div className="today">
+    <div className="today-page">
       <header className="today-head">
         <p className="today-date">{todayLong.charAt(0).toUpperCase() + todayLong.slice(1)}</p>
         <h1 className="view-title">Olá, {firstName}.</h1>

@@ -3,7 +3,7 @@
    Uma coluna, títulos grandes, uma coisa de cada vez.
    ========================================================================== */
 
-.today {
+.today-page {
   display: grid;
   gap: 20px;
   max-width: var(--focus-max);
@@ -233,7 +233,7 @@
 
 /* --- A seguir ------------------------------------------------------------- */
 
-.today .section-head { margin: 20px 0 8px; }
+.today-page .section-head { margin: 20px 0 8px; }
 
 .next-list {
   display: grid;
