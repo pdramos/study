@@ -20,6 +20,8 @@
   /* Cor — linhas */
   --rule: #dde2ec;
   --rule-strong: #c4cbd9;
+  /* Bordas de campos e caixas de seleção: pelo menos 3:1 com o fundo. */
+  --control-border: #7d869a;
 
   /* Cor — marca */
   --brand: #2440b3;
@@ -40,8 +42,10 @@
   --danger-soft: #fbeae8;
 
   /* Tipografia */
-  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --font-ui: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  /* --nf-* vêm do next/font (app/layout.tsx) e já incluem uma fonte de
+     recurso ajustada ao tamanho da real, para os títulos não saltarem. */
+  --font-display: var(--nf-display, "Bricolage Grotesque"), "Segoe UI", system-ui, sans-serif;
+  --font-ui: var(--nf-ui, "Instrument Sans"), "Segoe UI", system-ui, sans-serif;
 
   --text-xs: 0.8125rem;  /* 13 */
   --text-sm: 0.875rem;   /* 14 */
@@ -120,6 +124,7 @@
 
   --rule: #2b313a;
   --rule-strong: #3a414c;
+  --control-border: #737c90;
 
   --brand: #8fa5ff;
   --brand-ink: #b9c6ff;

@@ -122,7 +122,7 @@
   min-height: 44px;
   margin: 0 4px 12px;
   padding: 0 4px 0 12px;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--r-md);
   background: var(--surface-2);
   color: var(--ink-3);
@@ -533,7 +533,7 @@
   align-items: flex-end;
   gap: 8px;
   padding: 6px 6px 6px 16px;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-border);
   border-radius: 22px;
   background: var(--surface-2);
 }

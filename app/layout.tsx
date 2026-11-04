@@ -11,13 +11,13 @@ import './styles/marketing.css'
 
 const display = Bricolage_Grotesque({
   subsets: ['latin'],
-  variable: '--font-display',
+  variable: '--nf-display',
   display: 'swap',
 })
 
 const ui = Instrument_Sans({
   subsets: ['latin'],
-  variable: '--font-ui',
+  variable: '--nf-ui',
   display: 'swap',
 })
 
