@@ -63,11 +63,22 @@ export type SavedState = {
   goal?: string;
   motto?: string;
   themeColor?: ThemeColor;
+  /** Sessões de foco (uma por sessão concluída). Somam ao studyLog antigo. */
+  focusSessions?: FocusSession[];
   /** Ids de tarefas/conversas eliminadas, para a fusão entre dispositivos. */
   deletedIds?: string[];
 };
 
 export type User = { email: string; name: string };
+
+export type FocusSession = {
+  id: string;
+  /** Dia (YYYY-MM-DD) em que a sessão acabou. */
+  day: string;
+  minutes: number;
+  endedAt: string;
+  taskId?: string;
+};
 
 /** Cores de "capa" que o estudante pode escolher para a app. */
 export const THEME_COLORS = [

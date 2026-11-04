@@ -1,234 +1,237 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Lightbulb } from "lucide-react";
+import { Pause, Play, Square } from "lucide-react";
+import type { Task } from "@/lib/app-types";
 import { secondsUntil } from "@/lib/timer.mjs";
-import { dayKey } from "@/lib/date-utils";
+import { addDaysToKey, formatMinutes, orderedTasks } from "@/lib/date-utils";
 import PageHeader from "@/components/PageHeader";
+import { useTodayKey } from "@/components/useTodayKey";
+import { FOCUS_DURATIONS, type FocusTimer } from "@/components/useFocusTimer";
 
+const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
-const TIMER_KEY = "studyai_pomodoro";
-
+/**
+ * Foco (antigo Pomodoro): escolher no que se vai trabalhar e por quanto
+ * tempo, um temporizador grande e os minutos de estudo da semana. O
+ * temporizador vive na app (useFocusTimer), por isso continua a contar
+ * noutras abas.
+ */
 export default function PomodoroView({
-  onComplete,
-  sessions,
-  studyLog,
+  timer,
+  tasks,
+  minutesByDay,
   streak,
-  weeklyMinutes,
 }: {
-  onComplete: () => void;
-  sessions: number;
-  studyLog: Record<string, number>;
+  timer: FocusTimer;
+  tasks: Task[];
+  minutesByDay: Record<string, number>;
   streak: number;
-  weeklyMinutes: number;
 }) {
-  const [running, setRunning] = useState(false);
-  const [seconds, setSeconds] = useState(25 * 60);
-  const [total, setTotal] = useState(25 * 60);
-  const [kind, setKind] = useState<"focus" | "break">("focus");
-  const deadlineRef = useRef<number | null>(null);
-  const finishedRef = useRef(false);
-  const completeRef = useRef(onComplete);
-  completeRef.current = onComplete;
-  const restoredRef = useRef(false);
-  // A vista é desmontada ao navegar; o temporizador fica em sessionStorage
-  // para uma sessão em curso não se perder ao mudar de ecrã.
+  const today = useTodayKey();
+  const pending = orderedTasks(tasks.filter((task) => !task.done));
+  const task = pending.find((item) => item.id === timer.taskId);
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  const [message, setMessage] = useState("");
+
+  // O relógio só é redesenhado aqui (a app não volta a renderizar a cada segundo).
+  const [, setTick] = useState(0);
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(TIMER_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw);
-        if (saved.kind === "focus" || saved.kind === "break") setKind(saved.kind);
-        if (Number.isFinite(saved.total)) setTotal(saved.total);
-        if (Number.isFinite(saved.deadline)) {
-          deadlineRef.current = saved.deadline;
-          setSeconds(secondsUntil(saved.deadline));
-          setRunning(true);
-        } else if (Number.isFinite(saved.seconds)) {
-          setSeconds(saved.seconds);
-        }
-      }
-    } catch {}
-    restoredRef.current = true;
-  }, []);
-  useEffect(() => {
-    if (!restoredRef.current) return;
-    try {
-      sessionStorage.setItem(
-        TIMER_KEY,
-        JSON.stringify({
-          kind,
-          total,
-          seconds,
-          deadline: running ? deadlineRef.current : null,
-        }),
-      );
-    } catch {}
-  }, [kind, total, running, seconds]);
-  useEffect(() => {
-    if (!running || deadlineRef.current === null) return;
-    const tick = () => {
-      if (deadlineRef.current === null) return;
-      const left = secondsUntil(deadlineRef.current);
-      setSeconds(left);
-      if (left === 0 && !finishedRef.current) {
-        finishedRef.current = true;
-        deadlineRef.current = null;
-        setRunning(false);
-        if (kind === "focus") completeRef.current();
-        setKind(kind === "focus" ? "break" : "focus");
-        const nextSeconds = kind === "focus" ? 5 * 60 : 25 * 60;
-        setSeconds(nextSeconds);
-        setTotal(nextSeconds);
-      }
-    };
-    tick();
-    const timer = window.setInterval(tick, 500);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, [running, kind]);
-  const changeKind = (next: "focus" | "break") => {
-    deadlineRef.current = null;
-    finishedRef.current = false;
-    setRunning(false);
-    setKind(next);
-    const nextSeconds = next === "focus" ? 25 * 60 : 5 * 60;
-    setSeconds(nextSeconds);
-    setTotal(nextSeconds);
-  };
-  const reset = () => {
-    deadlineRef.current = null;
-    finishedRef.current = false;
-    setRunning(false);
-    const nextSeconds = kind === "focus" ? 25 * 60 : 5 * 60;
-    setSeconds(nextSeconds);
-    setTotal(nextSeconds);
-  };
-  const toggleRunning = () => {
-    if (running) {
-      if (deadlineRef.current !== null)
-        setSeconds(secondsUntil(deadlineRef.current));
-      deadlineRef.current = null;
-      setRunning(false);
-    } else {
-      deadlineRef.current = Date.now() + seconds * 1000;
-      finishedRef.current = false;
-      setRunning(true);
-    }
-  };
-  const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-  const progress = total > 0 ? Math.min(1, Math.max(0, 1 - seconds / total)) : 0;
-  const ringRadius = 88;
+    if (!timer.running) return;
+    const id = window.setInterval(() => setTick((n) => n + 1), 500);
+    return () => window.clearInterval(id);
+  }, [timer.running]);
+
+  const seconds = timer.deadline !== null ? secondsUntil(timer.deadline) : timer.seconds;
+  const minutesLeft = Math.floor(seconds / 60);
+  const secondsLeft = seconds % 60;
+  const clock = `${String(minutesLeft).padStart(2, "0")}:${String(secondsLeft).padStart(2, "0")}`;
+  const progress = timer.total > 0 ? Math.min(1, Math.max(0, 1 - seconds / timer.total)) : 0;
+  const ringRadius = 92;
   const ringLength = 2 * Math.PI * ringRadius;
+  const locked = timer.mode === "focus" && timer.started;
+
+  function stop() {
+    const credited = timer.stop();
+    setMessage(
+      credited > 0
+        ? `${formatMinutes(credited)} registados. Faz uma pausa de 5 minutos.`
+        : timer.mode === "focus"
+          ? "Sessão terminada. Só contam sessões a partir de 10 minutos."
+          : "",
+    );
+    // O botão Terminar desaparece: o foco passa para o botão principal.
+    window.requestAnimationFrame(() => primaryRef.current?.focus());
+  }
+
+  const week = Array.from({ length: 7 }, (_, index) => {
+    const key = addDaysToKey(today, index - 6);
+    const date = new Date(`${key}T12:00:00Z`);
+    return {
+      key,
+      label: WEEKDAYS[date.getUTCDay()],
+      minutes: minutesByDay[key] || 0,
+      isToday: key === today,
+    };
+  });
+  const weekMinutes = week.reduce((sum, day) => sum + day.minutes, 0);
+  const maxMinutes = Math.max(60, ...week.map((day) => day.minutes));
+
   return (
     <>
       <PageHeader
-        title="Pomodoro"
-        desc="Foca-te numa coisa de cada vez. Depois faz uma pausa merecida."
+        title="Foco"
+        desc="Uma coisa de cada vez. Escolhe o tempo, carrega em Começar e deixa o telemóvel de lado."
       />
-      <div className="pomodoro-layout">
-        <section className="panel pomodoro">
-          <div className="pom-tabs">
-            <button
-              className={kind === "focus" ? "active" : ""}
-              onClick={() => changeKind("focus")}
-            >
-              Foco · 25 min
-            </button>
-            <button
-              className={kind === "break" ? "active" : ""}
-              onClick={() => changeKind("break")}
-            >
-              Pausa · 5 min
-            </button>
-          </div>
+
+      <div className="focus-layout">
+        <section className={`panel focus-timer is-${timer.mode}`} aria-label="Temporizador">
+          {pending.length > 0 && (
+            <label className="focus-task">
+              <span>Em que te vais focar?</span>
+              <select
+                className="select"
+                value={task ? timer.taskId : ""}
+                onChange={(event) => timer.selectTask(event.target.value)}
+                disabled={locked}
+                aria-describedby={locked ? "focus-locked" : undefined}
+              >
+                <option value="">Sem tarefa escolhida</option>
+                {pending.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title}
+                    {item.subject ? ` (${item.subject})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           <div
-            className={`timer-ring${running ? " is-running" : ""}`}
-            role="timer"
-            aria-live="off"
-            aria-label={`${kind === "focus" ? "Sessão de foco" : "Pausa"}: ${clock} restantes`}
+            className="focus-durations"
+            role="group"
+            aria-label="Duração da sessão"
+            aria-describedby={locked ? "focus-locked" : undefined}
           >
-            <svg
-              className="timer-progress"
-              viewBox="0 0 200 200"
-              aria-hidden="true"
-            >
-              <circle className="timer-track" cx="100" cy="100" r={ringRadius} />
+            {FOCUS_DURATIONS.map((minutes) => (
+              <button
+                key={minutes}
+                type="button"
+                aria-pressed={timer.mode === "focus" && timer.duration === minutes}
+                onClick={() => timer.pickDuration(minutes)}
+                disabled={locked}
+              >
+                {minutes} min
+              </button>
+            ))}
+          </div>
+          {locked && (
+            <p className="focus-locked" id="focus-locked">
+              Termina a sessão para mudar a tarefa ou a duração.
+            </p>
+          )}
+
+          <div className="focus-ring">
+            <svg viewBox="0 0 220 220" aria-hidden="true">
+              <circle className="focus-ring-track" cx="110" cy="110" r={ringRadius} />
               <circle
-                className="timer-bar"
-                cx="100"
-                cy="100"
+                className="focus-ring-bar"
+                cx="110"
+                cy="110"
                 r={ringRadius}
                 strokeDasharray={ringLength}
                 strokeDashoffset={ringLength * (1 - progress)}
               />
             </svg>
-            <div>
-              <small>{kind === "focus" ? "Sessão de foco" : "Pausa"}</small>
-              <strong>{clock}</strong>
-              <span>
-                {running
-                  ? "Estás a fazer um bom trabalho."
-                  : seconds === 0
-                    ? "Sessão concluída."
-                    : "Pronta quando estiveres."}
-              </span>
+            <div className="focus-ring-text">
+              <span aria-hidden="true">{timer.mode === "focus" ? "Foco" : "Pausa"}</span>
+              <strong
+                role="timer"
+                aria-label={`${timer.mode === "focus" ? "Foco" : "Pausa"}: ${minutesLeft} minutos e ${secondsLeft} segundos restantes`}
+              >
+                {clock}
+              </strong>
+              <small>
+                {timer.mode === "break" ? "Levanta-te e bebe água." : task ? task.title : "Quando quiseres, começa."}
+              </small>
             </div>
           </div>
-          <div className="pom-actions">
+
+          <div className="focus-timer-actions">
             <button
-              className={`primary pom-start${running ? " is-running" : ""}`}
-              onClick={toggleRunning}
-              aria-label={running ? "Pausar sessão" : "Começar sessão"}
+              ref={primaryRef}
+              className="primary"
+              onClick={() => {
+                setMessage("");
+                if (timer.running) timer.pause();
+                else timer.start();
+              }}
             >
-              {running ? "Pausar" : seconds === 0 ? "Começar de novo" : "Começar"}{" "}
-              <ArrowRight size={14} />
+              {timer.running ? <Pause size={18} /> : <Play size={18} />}
+              {timer.running
+                ? "Pausar"
+                : timer.started
+                  ? "Continuar"
+                  : timer.mode === "break"
+                    ? "Começar pausa"
+                    : "Começar"}
             </button>
-            <button className="secondary" onClick={reset}>
-              Reiniciar
-            </button>
+            {timer.started && (
+              <button className="secondary" onClick={stop}>
+                <Square size={16} /> Terminar
+              </button>
+            )}
           </div>
-          <p>Uma sessão concluída conta para as tuas estatísticas de estudo.</p>
-        </section>
-        <section className="panel">
-          <h2 className="panel-heading">Uma dica gentil</h2>
-          <div className="tip-card">
-            <Lightbulb />
-            <p>
-              {running
-                ? "Mantém o telemóvel longe e escreve num papel as distrações que te aparecerem. Voltam depois."
-                : "Escolhe uma tarefa pequena para esta sessão. Se a matéria parecer difícil, começa por escrever o que já sabes."}
+
+          <p className="focus-tip">
+            {timer.mode === "break"
+              ? "Uma pausa curta ajuda a lembrar o que estudaste."
+              : "Escreve num papel as distrações que aparecerem. Tratas delas na pausa."}
+          </p>
+          {message && (
+            <p className="focus-done" role="status">
+              {message}
             </p>
-          </div>
-          <div className="pom-stats">
+          )}
+        </section>
+
+        <section className="panel focus-stats" aria-labelledby="focus-stats-title">
+          <h2 id="focus-stats-title" className="panel-heading">
+            O teu foco
+          </h2>
+          <dl className="focus-numbers">
             <div>
-              <strong>{weeklyMinutes} min</strong>
-              <span>esta semana</span>
+              <dt>Hoje</dt>
+              <dd>{formatMinutes(minutesByDay[today] || 0)}</dd>
             </div>
             <div>
-              <strong>{sessions}</strong>
-              <span>{sessions === 1 ? "sessão" : "sessões"}</span>
+              <dt>Últimos 7 dias</dt>
+              <dd>{formatMinutes(weekMinutes)}</dd>
             </div>
             <div>
-              <strong>{streak}</strong>
-              <span>{streak === 1 ? "dia seguido" : "dias seguidos"}</span>
+              <dt>Dias seguidos</dt>
+              <dd>{streak}</dd>
             </div>
-          </div>
-          <div className="pom-summary">
-            <b>Hoje</b>
-            <span>
-              {sessions} {sessions === 1 ? "sessão" : "sessões"} ·{" "}
-              {Math.round((studyLog[dayKey(new Date())] || 0))} min
-            </span>
-            <small>
-              {sessions === 0
-                ? "Ainda não concluíste sessões. Começa com 25 minutos."
-                : "Continua ao teu ritmo — não há uma forma única de estudar."}
-            </small>
-          </div>
+          </dl>
+          <ul className="focus-week" role="list" aria-label="Minutos de estudo nos últimos 7 dias">
+            {week.map((day) => (
+              <li key={day.key} className={day.isToday ? "is-today" : ""}>
+                <span className="focus-bar" aria-hidden="true">
+                  <i style={{ height: `${Math.max(4, (day.minutes / maxMinutes) * 100)}%` }} />
+                </span>
+                <span className="focus-day">
+                  <span aria-hidden="true">{day.label.slice(0, 3)}</span>
+                  <span className="sr-only">
+                    {day.label}
+                    {day.isToday ? " (hoje)" : ""}: {formatMinutes(day.minutes)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          {weekMinutes === 0 && (
+            <p className="focus-empty">Faz uma sessão de 25 minutos para começares a tua sequência.</p>
+          )}
         </section>
       </div>
     </>

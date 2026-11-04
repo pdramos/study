@@ -538,7 +538,7 @@ export default function AuthOrLanding({
             <span>03</span>
             <h3>Organiza e acompanha</h3>
             <p>
-              Transforma o estudo em tarefas e sessões Pomodoro, e vê o
+              Transforma o estudo em tarefas e sessões de foco, e vê o
               progresso a crescer na semana.
             </p>
           </article>
@@ -580,7 +580,7 @@ export default function AuthOrLanding({
               <ListChecks />
             </span>
             <b>Organizar</b>
-            <small>Tarefas, calendário e Pomodoro</small>
+            <small>Tarefas, calendário e sessões de foco</small>
           </div>
           <div>
             <span className="tool-badge orange">
@@ -661,7 +661,7 @@ export default function AuthOrLanding({
                 resumos por mês
               </li>
               <li>
-                <Check size={13} /> Tarefas, calendário, Pomodoro e currículo
+                <Check size={13} /> Tarefas, calendário, foco e currículo
               </li>
             </ul>
             <button

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { STATE_MAX_CHARS } from '@/lib/state-sync.mjs'
+import { mergeFocusSessions } from '@/lib/focus.mjs'
 
 const bodySchema = z.object({
   state: z.record(z.string(), z.unknown()).refine(v => JSON.stringify(v).length < STATE_MAX_CHARS),
@@ -38,6 +39,22 @@ export async function PUT(request: Request) {
   const updatedAt = new Date().toISOString()
 
   // Só grava se ninguém guardou entretanto (controlo otimista de concorrência).
+  // As sessões de foco só se acrescentam: o servidor junta sempre as que já
+  // tem às que chegam, para nenhum cliente (nem uma versão antiga aberta num
+  // separador) conseguir apagar minutos de estudo.
+  if (baseUpdatedAt) {
+    const { data: current } = await supabase
+      .from('user_state')
+      .select('focusSessions:data->focusSessions')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    const existing = (current as { focusSessions?: unknown } | null)?.focusSessions
+    if (Array.isArray(existing) && existing.length) {
+      const incoming = Array.isArray(state.focusSessions) ? state.focusSessions : []
+      state.focusSessions = mergeFocusSessions(existing, incoming)
+    }
+  }
+
   let saved = false
   if (baseUpdatedAt) {
     const { data, error } = await supabase

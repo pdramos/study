@@ -36,7 +36,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           O navegador guarda apenas a preferência de tema e o temporizador
-          Pomodoro em curso. Os dados da conta não ficam guardados no
+          de foco em curso. Os dados da conta não ficam guardados no
           navegador.
         </p>
       </section>

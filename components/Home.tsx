@@ -9,6 +9,8 @@ import { selectConversationContext } from "@/lib/study-prompt.mjs";
 import { cvHasContent, formatCvText } from "@/lib/cv.mjs";
 import { mergeStates, studyStreak, trimState, withDeleted } from "@/lib/state-sync.mjs";
 import { normalizeTasks, kindLabel } from "@/lib/tasks.mjs";
+import { newFocusSession, studyMinutesByDay } from "@/lib/focus.mjs";
+import { useFocusTimer } from "@/components/useFocusTimer";
 import type { NewTask } from "@/components/TaskForm";
 import {
   migrateChatsToConversations,
@@ -105,6 +107,28 @@ export default function Home() {
     window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(""), 3000);
   }, []);
+
+  const focusTimer = useFocusTimer({
+    // Só depois de a conta carregar: antes disso o temporizador espera (não
+    // apaga o que estava guardado nem regista sessões sobre um estado provisório).
+    owner: loaded ? user?.email || null : undefined,
+    onFocusDone: (minutes, endedAt, taskId) => {
+      // Cada sessão é um registo, no dia em que acabou (mesmo que seja
+      // registada mais tarde, ex.: telemóvel bloqueado).
+      const session = newFocusSession({ minutes, day: dayKey(new Date(endedAt)), endedAt, taskId });
+      setAppState((prev) => ({
+        ...prev,
+        focusSessions: [...(prev.focusSessions || []), session],
+      }));
+      const task = taskId ? stateRef.current.tasks.find((item) => item.id === taskId) : undefined;
+      notify(
+        task
+          ? `Sessão de foco concluída (${minutes} min): ${task.title}. Faz uma pausa.`
+          : `Sessão de foco concluída (${minutes} min). Faz uma pausa.`,
+      );
+    },
+    onBreakDone: () => notify("A pausa terminou. Quando quiseres, começa outra sessão."),
+  });
 
   const refreshUsage = useCallback(async () => {
     try {
@@ -1076,7 +1100,8 @@ export default function Home() {
     );
 
   const openTasks = appState.tasks.filter((task) => !task.done).length;
-  const streak = studyStreak(appState.studyLog, dayKey(new Date()));
+  const minutesByDay = studyMinutesByDay(appState) as Record<string, number>;
+  const streak = studyStreak(minutesByDay, dayKey(new Date()));
   const remaining =
     plan === "premium"
       ? null
@@ -1116,7 +1141,12 @@ export default function Home() {
     >
       {view === "overview" && (
         <Dashboard
-          state={{ ...appState, streak }}
+          state={{ ...appState, streak, studyLog: minutesByDay }}
+          onFocus={(taskId) => {
+            focusTimer.selectTask(taskId);
+            if (!focusTimer.started) focusTimer.pickDuration(25);
+            navigate("pomodoro");
+          }}
           go={navigate}
           startStudy={startStudy}
           toggleTask={toggleTask}
@@ -1205,23 +1235,10 @@ export default function Home() {
       {view === "premium" && <PremiumView plan={plan} />}
       {view === "pomodoro" && (
         <PomodoroView
-          sessions={appState.pomodoroSessions}
-          studyLog={appState.studyLog}
+          timer={focusTimer}
+          tasks={appState.tasks}
+          minutesByDay={minutesByDay}
           streak={streak}
-          weeklyMinutes={Object.entries(appState.studyLog)
-            .filter(([date]) => date >= addDaysToKey(dayKey(new Date()), -6))
-            .reduce((total, [, minutes]) => total + minutes, 0)}
-          onComplete={() => {
-            const today = dayKey(new Date());
-            setAppState((prev) => ({
-              ...prev,
-              pomodoroSessions: prev.pomodoroSessions + 1,
-              studyLog: {
-                ...prev.studyLog,
-                [today]: (prev.studyLog[today] || 0) + 25,
-              },
-            }));
-          }}
         />
       )}
       {view === "settings" && (

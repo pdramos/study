@@ -35,7 +35,7 @@ export const navigation: NavItem[] = [
     icon: CalendarDays,
     group: "Organizar",
   },
-  { id: "pomodoro", label: "Pomodoro", icon: Timer, group: "Organizar" },
+  { id: "pomodoro", label: "Foco", icon: Timer, group: "Organizar" },
   {
     id: "career",
     label: "Currículo",

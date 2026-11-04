@@ -238,3 +238,11 @@ export function doneLabel(task: Task) {
   const parts = key ? dateKeyParts(key) : null;
   return parts ? `Feita (prazo ${parts.day} ${MONTHS_SHORT[parts.month - 1]})` : "Feita";
 }
+
+/** Minutos de estudo em texto curto: "25 min", "2 h", "2 h 5 min". */
+export function formatMinutes(minutes: number) {
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return `${total} min`;
+  const rest = total % 60;
+  return rest ? `${Math.floor(total / 60)} h ${rest} min` : `${total / 60} h`;
+}

@@ -245,11 +245,9 @@ export default function AppShell({
           Mais
         </button>
       </nav>
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
+      <div className={toast ? "toast" : "sr-only"} role="status" aria-live="polite">
+        {toast}
+      </div>
     </div>
   );
 }

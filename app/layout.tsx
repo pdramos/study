@@ -8,6 +8,7 @@ import './styles/today.css'
 import './styles/redesign.css'
 import './styles/views/chat.css'
 import './styles/views/tasks.css'
+import './styles/views/focus.css'
 import './styles/marketing.css'
 
 const display = Bricolage_Grotesque({

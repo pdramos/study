@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Plus } from "lucide-react";
+import { ArrowRight, Check, Plus, Timer } from "lucide-react";
 import type { SavedState, ThemeColor, View } from "@/lib/app-types";
 import GoalCard from "@/components/GoalCard";
 import TaskMeta from "@/components/TaskMeta";
@@ -10,6 +10,7 @@ import {
   daysBetweenKeys,
   dueClass,
   dueLabel,
+  formatMinutes,
   orderedTasks,
   taskDateKey,
 } from "@/lib/date-utils";
@@ -26,6 +27,7 @@ export default function Dashboard({
   toggleTask,
   assistantReady,
   onSaveGoal,
+  onFocus,
 }: {
   state: SavedState;
   go: (view: View) => void;
@@ -33,6 +35,7 @@ export default function Dashboard({
   toggleTask: (id: string) => void;
   assistantReady: boolean;
   onSaveGoal: (goal: string, motto: string, color: ThemeColor) => void;
+  onFocus: (taskId: string) => void;
 }) {
   const todayKey = dayKey(new Date());
   const pending = orderedTasks(state.tasks.filter((task) => !task.done));
@@ -90,17 +93,17 @@ export default function Dashboard({
                 {priorityWhen}
               </span>
             </p>
+            {/* Focar funciona sempre (não usa IA nem gasta perguntas). */}
             <div className="focus-actions">
-              {assistantReady ? (
-                <button className="primary" onClick={() => startStudy(priority.subject || "Geral")}>
-                  Começar a estudar <ArrowRight size={16} />
-                </button>
-              ) : (
-                <button className="primary" onClick={() => go("tasks")}>
-                  Abrir tarefas
+              <button className="primary" onClick={() => onFocus(priority.id)}>
+                <Timer size={16} /> Focar 25 min
+              </button>
+              {assistantReady && (
+                <button className="secondary" onClick={() => startStudy(priority.subject || "Geral")}>
+                  Pedir ajuda <ArrowRight size={16} />
                 </button>
               )}
-              <button className="secondary" onClick={() => toggleTask(priority.id)}>
+              <button className="text-btn focus-done-btn" onClick={() => toggleTask(priority.id)}>
                 <Check size={16} /> Marcar como feita
               </button>
             </div>
@@ -161,14 +164,8 @@ export default function Dashboard({
           )}
           .
         </span>
-        <span className="today-progress-link">Ver progresso</span>
+        <span className="today-progress-link">Ver o meu foco</span>
       </button>
     </div>
   );
-}
-
-function formatMinutes(minutes: number) {
-  if (minutes < 60) return `${minutes} min`;
-  const rest = minutes % 60;
-  return rest ? `${Math.floor(minutes / 60)} h ${rest} min` : `${minutes / 60} h`;
 }

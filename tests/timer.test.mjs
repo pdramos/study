@@ -9,3 +9,11 @@ test('o Pomodoro acompanha o relógio mesmo após uma pausa de execução do sep
   assert.equal(secondsUntil(deadline, start + 2 * 60 * 1000), 1380)
   assert.equal(secondsUntil(deadline, deadline + 60 * 1000), 0)
 })
+
+import { creditedMinutes } from '../lib/timer.mjs'
+
+test('uma sessão terminada antes do fim conta os minutos feitos a partir de 10', () => {
+  assert.equal(creditedMinutes(25 * 60, 25 * 60 - 9 * 60 - 59), 0)
+  assert.equal(creditedMinutes(25 * 60, 25 * 60 - 10 * 60), 10)
+  assert.equal(creditedMinutes(45 * 60, 0), 45)
+})

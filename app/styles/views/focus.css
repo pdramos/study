@@ -1,0 +1,261 @@
+/* ==========================================================================
+   Foco (components/views/PomodoroView.tsx)
+   Temporizador grande à esquerda, minutos da semana à direita.
+   ========================================================================== */
+
+.focus-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.focus-timer {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px;
+}
+
+.focus-task {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.focus-task span {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.focus-durations {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-pill);
+  background: var(--paper);
+}
+
+.focus-durations button {
+  min-width: 72px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.focus-durations button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.focus-durations button:disabled { cursor: not-allowed; }
+.focus-durations button:disabled:not([aria-pressed="true"]) { opacity: 0.5; }
+.focus-durations button[aria-pressed="true"]:disabled { opacity: 0.75; }
+
+.focus-locked {
+  margin-top: -8px;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.focus-ring {
+  position: relative;
+  width: min(260px, 72vw);
+  aspect-ratio: 1;
+}
+
+.focus-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.focus-ring-track {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 12;
+}
+
+.focus-ring-bar {
+  fill: none;
+  stroke: var(--brand);
+  stroke-linecap: round;
+  stroke-width: 12;
+  transition: stroke-dashoffset 0.5s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-ring-bar { transition: none; }
+}
+
+.focus-timer.is-break .focus-ring-bar { stroke: var(--success); }
+
+.focus-ring-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 0 28px;
+  text-align: center;
+}
+
+.focus-ring-text span {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.focus-ring-text strong {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 2rem + 3vw, 3.5rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.focus-ring-text small {
+  display: -webkit-box;
+  max-width: 72%;
+  justify-self: center;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.focus-timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.focus-timer-actions button {
+  min-width: 150px;
+  min-height: 48px;
+  justify-content: center;
+}
+
+.focus-tip {
+  max-width: 44ch;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.focus-done {
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* --- O teu foco ----------------------------------------------------------- */
+
+.focus-stats { padding: 24px; }
+
+/* Uma linha por número: o rótulo à esquerda, o valor à direita. */
+.focus-numbers {
+  display: grid;
+  margin: 0 0 20px;
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.focus-numbers div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+}
+
+.focus-numbers div + div { border-top: 1px solid var(--rule); }
+
+.focus-numbers dt {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.focus-numbers dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.focus-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  height: 140px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.focus-week li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.focus-bar {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 28px;
+  height: 100%;
+}
+
+.focus-bar i {
+  width: 100%;
+  border-radius: 6px 6px 3px 3px;
+  background: color-mix(in srgb, var(--brand) 70%, var(--surface));
+}
+
+.focus-week .is-today .focus-bar i { background: var(--brand); }
+
+.focus-day {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.focus-week .is-today .focus-day { color: var(--ink); }
+
+.focus-empty {
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 900px) {
+  .focus-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 420px) {
+  .focus-ring-text small { -webkit-line-clamp: 1; }
+  .focus-timer,
+  .focus-stats { padding: 18px 14px; }
+  .focus-durations button { min-width: 0; padding: 0 12px; }
+  .focus-timer-actions button { flex: 1; min-width: 0; }
+}

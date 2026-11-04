@@ -360,3 +360,8 @@
 }
 
 .settings-notebook .section-head { margin: 0; }
+
+.focus-actions .focus-done-btn {
+  min-height: 44px;
+  padding: 0 8px;
+}
