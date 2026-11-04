@@ -32,3 +32,33 @@ test('somar dias atravessa a mudança de hora sem saltar dias', () => {
   assert.equal(addDaysToKey('2026-03-29', -1), '2026-03-28')
   assert.equal(addDaysToKey('2026-10-25', 1), '2026-10-26')
 })
+
+const { groupTasksByWhen, doneLabel } = await import(`data:text/javascript,${encodeURIComponent(
+  stripTypeScriptTypes(readFileSync(new URL('../lib/date-utils.ts', import.meta.url), 'utf8')),
+)}`)
+
+test('as tarefas por fazer agrupam-se por quando, e as feitas ficam de fora', () => {
+  const today = '2026-11-04'
+  const tasks = [
+    { id: 'a', title: 'a', due: '', date: '2026-11-02', done: false },
+    { id: 'b', title: 'b', due: '', date: '2026-11-04', done: false },
+    { id: 'c', title: 'c', due: '', date: '2026-11-11', done: false },
+    { id: 'd', title: 'd', due: '', date: '2026-11-12', done: false },
+    { id: 'e', title: 'e', due: 'Sem prazo', done: false },
+    { id: 'f', title: 'f', due: '', date: '2026-11-01', done: true },
+  ]
+  const groups = groupTasksByWhen(tasks, today)
+  assert.deepEqual(groups.map((g) => [g.id, g.tasks.map((t) => t.id).join('')]), [
+    ['overdue', 'a'],
+    ['today', 'b'],
+    ['week', 'c'],
+    ['later', 'd'],
+    ['none', 'e'],
+  ])
+})
+
+test('uma tarefa feita nunca diz "Atrasada"', () => {
+  const label = doneLabel({ id: 'f', title: 'f', due: '', date: '2020-01-05', done: true })
+  assert.equal(label.includes('Atrasada'), false)
+  assert.ok(label.startsWith('Feita'))
+})

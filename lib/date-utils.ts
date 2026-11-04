@@ -1,9 +1,11 @@
 import type { Task } from "./app-types";
 
-/** Data de hoje (YYYY-MM-DD) no fuso de Portugal. */
+/**
+ * Data (YYYY-MM-DD) no fuso do dispositivo: no continente é a hora de Lisboa,
+ * nos Açores a dos Açores (uma hora a menos).
+ */
 export const dayKey = (date: Date) =>
   new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Lisbon",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -196,4 +198,43 @@ export function sortByNextProof(entries: { s: string; proof?: Task }[]) {
     const byDate = aKey.localeCompare(bKey);
     return byDate !== 0 ? byDate : a.s.localeCompare(b.s, "pt-PT");
   });
+}
+
+export type TaskGroup = {
+  id: "overdue" | "today" | "week" | "later" | "none";
+  label: string;
+  tasks: Task[];
+};
+
+/**
+ * Tarefas por fazer agrupadas por quando: Atrasadas, Hoje, Próximos 7 dias,
+ * Mais tarde e Sem prazo. Só devolve os grupos com tarefas, cada um por data.
+ */
+export function groupTasksByWhen(tasks: Task[], today = dayKey(new Date())): TaskGroup[] {
+  const groups: TaskGroup[] = [
+    { id: "overdue", label: "Atrasadas", tasks: [] },
+    { id: "today", label: "Hoje", tasks: [] },
+    { id: "week", label: "Próximos 7 dias", tasks: [] },
+    { id: "later", label: "Mais tarde", tasks: [] },
+    { id: "none", label: "Sem prazo", tasks: [] },
+  ];
+  for (const task of orderedTasks(tasks.filter((item) => !item.done))) {
+    const key = taskDateKey(task);
+    if (!key) groups[4].tasks.push(task);
+    else {
+      const days = daysBetweenKeys(today, key);
+      if (days < 0) groups[0].tasks.push(task);
+      else if (days === 0) groups[1].tasks.push(task);
+      else if (days <= 7) groups[2].tasks.push(task);
+      else groups[3].tasks.push(task);
+    }
+  }
+  return groups.filter((group) => group.tasks.length > 0);
+}
+
+/** Prazo de uma tarefa já feita: só a data, sem "Atrasada". */
+export function doneLabel(task: Task) {
+  const key = taskDateKey(task);
+  const parts = key ? dateKeyParts(key) : null;
+  return parts ? `Feita (prazo ${parts.day} ${MONTHS_SHORT[parts.month - 1]})` : "Feita";
 }

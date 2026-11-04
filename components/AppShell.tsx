@@ -65,7 +65,8 @@ export default function AppShell({
   useEffect(() => {
     if (!mobileMenu) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileMenu(false);
+      // Um Escape já tratado por outra camada (ex.: um menu) não fecha a gaveta.
+      if (event.key === "Escape" && !event.defaultPrevented) setMobileMenu(false);
     };
     document.body.classList.add("drawer-open");
     window.addEventListener("keydown", closeOnEscape);

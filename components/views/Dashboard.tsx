@@ -45,7 +45,6 @@ export default function Dashboard({
     weekday: "long",
     day: "numeric",
     month: "long",
-    timeZone: "Europe/Lisbon",
   }).format(new Date());
   const firstName = (state.name || "").split(" ")[0] || "Estudante";
 

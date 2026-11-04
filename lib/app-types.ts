@@ -12,6 +12,8 @@ export type Task = {
   date?: string;
   /** Tipo da tarefa; sem valor conta como "tarefa". */
   kind?: TaskKind;
+  /** Quando foi alterada (ISO); decide a versão que ganha entre dispositivos. */
+  updatedAt?: string;
 };
 
 export type ChatLine = {

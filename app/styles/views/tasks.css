@@ -27,11 +27,14 @@
   font-size: var(--text-base);
 }
 
-.task-form > .task-form-submit {
+.task-form > .task-form-actions {
+  display: flex;
   grid-row: 2;
   grid-column: 2;
-  min-height: 48px;
+  gap: 8px;
 }
+
+.task-form-actions > button { min-height: 48px; }
 
 .choice-row {
   min-width: 0;
@@ -152,12 +155,229 @@
 @media (max-width: 600px) {
   .task-form { grid-template-columns: minmax(0, 1fr); }
 
-  .task-form > .task-form-submit {
+  .task-form > .task-form-actions {
     grid-row: auto;
     grid-column: 1;
+  }
+
+  .task-form-actions > button {
+    flex: 1;
     justify-content: center;
   }
 }
 
 /* Formulário do Calendário: um painel simples, sem a grelha antiga. */
 .event-form { margin-bottom: 16px; }
+
+/* --- Lista de tarefas (components/views/TasksView.tsx) ------------------ */
+
+.tl-new { margin-bottom: 8px; }
+
+.tl-empty {
+  margin: 24px 0;
+  color: var(--ink-2);
+  font-size: var(--text-base);
+}
+
+.tl-group { margin-top: 28px; }
+
+.tl-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: var(--text-lg);
+}
+
+.tl-heading > span,
+.tl-done-toggle > span {
+  min-width: 26px;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+/* Atrasadas e Hoje pedem atenção primeiro: a contagem ganha cor. */
+.tl-group.is-overdue .tl-heading > span {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.tl-group.is-today .tl-heading > span {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.tl-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.tl-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 8px 8px 12px;
+}
+
+.tl-row + .tl-row { border-top: 1px solid var(--rule); }
+
+/* Com a barra fixa do telemóvel, o foco por teclado nunca deixa uma linha
+   escondida por baixo dela. */
+@media (max-width: 900px) {
+  .tl-row { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
+.tl-row.is-editing {
+  display: block;
+  padding: 16px;
+  background: var(--surface-2);
+}
+
+.tl-check {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--on-brand);
+}
+
+.tl-check span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--control-border);
+  border-radius: 7px;
+}
+
+.tl-check:hover span { border-color: var(--brand); }
+
+.tl-row.is-done .tl-check span {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.tl-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tl-main strong {
+  font-size: var(--text-base);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.tl-row.is-done .tl-main strong {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.tl-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.tl-due {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tl-due.is-overdue,
+.tl-due.is-today { color: var(--danger); }
+
+.tl-menu {
+  position: relative;
+  flex: none;
+}
+
+.tl-menu-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  display: grid;
+  min-width: 168px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.tl-menu-pop button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.tl-menu-pop button:hover { background: var(--paper); }
+.tl-menu-pop button:disabled { color: var(--ink-3); cursor: not-allowed; }
+
+/* Perto do fundo do ecrã (ou da barra do telemóvel) o menu abre para cima. */
+.tl-menu-pop.is-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.tl-menu .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.tl-done-head .secondary { min-height: 44px; }
+.tl-menu-pop .is-danger { color: var(--danger); }
+
+.tl-done-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tl-done-head .tl-heading { margin-bottom: 0; }
+
+.tl-done-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.tl-done-toggle svg { transition: transform var(--t-fast) var(--ease); }
+.tl-done-toggle svg.is-open { transform: rotate(180deg); }

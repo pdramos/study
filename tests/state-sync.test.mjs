@@ -58,3 +58,17 @@ test('a sequência conta dias seguidos e atravessa a mudança de hora', () => {
   assert.equal(studyStreak(log, '2026-10-27'), 3)
   assert.equal(studyStreak(log, '2026-10-28'), 0)
 })
+
+test('a alteração mais recente de uma tarefa ganha entre dispositivos', () => {
+  const server = { ...empty, tasks: [{ id: 'y', title: 'Y', done: true, updatedAt: '2026-11-04T10:00:00Z' }] }
+  const local = { ...empty, tasks: [{ id: 'y', title: 'Y', done: false, updatedAt: '2026-11-04T09:00:00Z' }] }
+  assert.equal(mergeStates(server, local, empty).tasks[0].done, true)
+  const localNewer = { ...empty, tasks: [{ id: 'y', title: 'Y2', done: false, updatedAt: '2026-11-04T11:00:00Z' }] }
+  assert.equal(mergeStates(server, localNewer, empty).tasks[0].title, 'Y2')
+})
+
+test('sem data de alteração, mantém-se a versão local (tarefas antigas)', () => {
+  const server = { ...empty, tasks: [{ id: 'z', title: 'servidor' }] }
+  const local = { ...empty, tasks: [{ id: 'z', title: 'local' }] }
+  assert.equal(mergeStates(server, local, empty).tasks[0].title, 'local')
+})

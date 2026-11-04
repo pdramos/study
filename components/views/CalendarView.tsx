@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useTodayKey } from "@/components/useTodayKey";
 import { ChevronLeft, ChevronRight, Clock3, Plus, X } from "lucide-react";
 import type { SavedState } from "@/lib/app-types";
-import { dayKey, dueClass, dueLabel, orderedTasks, taskDateKey } from "@/lib/date-utils";
+import { dueClass, dueLabel, orderedTasks, taskDateKey } from "@/lib/date-utils";
 import PageHeader from "@/components/PageHeader";
 import TaskForm, { type NewTask } from "@/components/TaskForm";
 import TaskMeta from "@/components/TaskMeta";
@@ -20,18 +21,7 @@ export default function CalendarView({
   const [form, setForm] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   // Chave do dia atual; atualiza ao voltar à página (ex.: depois da meia-noite).
-  const [todayKey, setTodayKey] = useState(() => dayKey(new Date()));
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === "visible") setTodayKey(dayKey(new Date()));
-    };
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("focus", refresh);
-    return () => {
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
+  const todayKey = useTodayKey();
   const days = useMemo(() => {
     const now = new Date();
     const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);

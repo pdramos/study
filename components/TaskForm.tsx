@@ -28,6 +28,8 @@ export default function TaskForm({
   submitLabel = "Adicionar",
   titleLabel = "O que tens de fazer?",
   autoFocus = false,
+  startExpanded = false,
+  onCancel,
 }: {
   subjects: string[];
   onSubmit: (task: NewTask) => void;
@@ -36,6 +38,9 @@ export default function TaskForm({
   submitLabel?: string;
   titleLabel?: string;
   autoFocus?: boolean;
+  /** Mostra logo todas as opções (ao editar uma tarefa existente). */
+  startExpanded?: boolean;
+  onCancel?: () => void;
 }) {
   const id = useId();
   const titleRef = useRef<HTMLInputElement>(null);
@@ -50,7 +55,7 @@ export default function TaskForm({
   const [titleError, setTitleError] = useState("");
   const [dateError, setDateError] = useState("");
   const [touched, setTouched] = useState(false);
-  const expanded = requireDate || touched || title.trim().length > 0;
+  const expanded = requireDate || startExpanded || touched || title.trim().length > 0;
 
   useEffect(() => {
     if (autoFocus) titleRef.current?.focus();
@@ -203,9 +208,16 @@ export default function TaskForm({
         </>
       )}
 
-      <button className="primary task-form-submit" type="submit">
-        <Plus size={18} /> {submitLabel}
-      </button>
+      <div className="task-form-actions">
+        <button className="primary task-form-submit" type="submit">
+          {!onCancel && <Plus size={18} />} {submitLabel}
+        </button>
+        {onCancel && (
+          <button className="secondary" type="button" onClick={onCancel}>
+            Cancelar
+          </button>
+        )}
+      </div>
     </form>
   );
 }

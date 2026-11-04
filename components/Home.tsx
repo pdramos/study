@@ -908,6 +908,7 @@ export default function Home() {
           subject,
           kind,
           done: false,
+          updatedAt: new Date().toISOString(),
         },
         ...prev.tasks,
       ],
@@ -925,19 +926,55 @@ export default function Home() {
     setAppState((prev) => ({
       ...prev,
       tasks: prev.tasks.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task,
+        task.id === id ? { ...task, done: !task.done, updatedAt: new Date().toISOString() } : task,
       ),
     }));
   }
 
-  function removeTask(id: string) {
-    if (!confirm("Queres eliminar esta tarefa?")) return;
+  // Só grava os campos que o aluno mudou: uma alteração feita entretanto
+  // noutro dispositivo aos outros campos não é apagada.
+  function updateTask(id: string, patch: Partial<NewTask>) {
+    if (!Object.keys(patch).length) return;
+    setAppState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((task) => {
+        if (task.id !== id) return task;
+        const next = { ...task, ...patch, updatedAt: new Date().toISOString() };
+        if ("date" in patch) {
+          next.date = patch.date || undefined;
+          next.due = patch.date ? formatDueDisplay(patch.date) : "Sem prazo";
+        }
+        return next;
+      }),
+    }));
+    notify("Alterações guardadas.");
+  }
+
+  function clearDoneTasks(): boolean {
+    const count = appState.tasks.filter((task) => task.done).length;
+    if (!count) return false;
+    if (!confirm(`Queres eliminar ${count === 1 ? "a tarefa concluída" : `as ${count} tarefas concluídas`}?`)) return false;
+    // As feitas e os ids eliminados calculam-se no mesmo passo, sobre o
+    // estado mais recente.
+    setAppState((prev) => {
+      const ids = prev.tasks.filter((task) => task.done).map((task) => task.id);
+      let deletedIds = prev.deletedIds || [];
+      for (const taskId of ids) deletedIds = withDeleted({ ...prev, deletedIds }, taskId);
+      return { ...prev, tasks: prev.tasks.filter((task) => !task.done), deletedIds };
+    });
+    notify(count === 1 ? "Tarefa concluída eliminada." : `${count} tarefas concluídas eliminadas.`);
+    return true;
+  }
+
+  function removeTask(id: string): boolean {
+    if (!confirm("Queres eliminar esta tarefa?")) return false;
     setAppState((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((task) => task.id !== id),
       deletedIds: withDeleted(prev, id),
     }));
     notify("Tarefa eliminada.");
+    return true;
   }
 
   function createCv() {
@@ -1128,6 +1165,8 @@ export default function Home() {
           tasks={appState.tasks}
           subjects={appState.subjects}
           onCreate={createTask}
+          onUpdate={updateTask}
+          onClearDone={clearDoneTasks}
           toggle={toggleTask}
           remove={removeTask}
         />
