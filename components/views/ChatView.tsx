@@ -79,6 +79,8 @@ export default function ChatView({
   onOpenConversation,
   onDeleteConversation,
   onRenameConversation,
+  initialDraft = "",
+  onDraftUsed,
 }: {
   conversations: Conversation[];
   subjects: string[];
@@ -96,6 +98,9 @@ export default function ChatView({
   onOpenConversation: (id: string) => void;
   onDeleteConversation: (id: string) => void;
   onRenameConversation: (id: string, title: string) => void;
+  /** Texto para pôr na caixa ao abrir (ex.: "Pedir ajuda" na página Hoje). */
+  initialDraft?: string;
+  onDraftUsed?: () => void;
 }) {
   const [draft, setDraft] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -123,6 +128,20 @@ export default function ChatView({
   }, [ordered, search]);
   const grouped = useMemo(() => groupConversations(filtered), [filtered]);
   const suggestions = chatSuggestions(subject);
+
+  // Um rascunho vindo de outra página entra na caixa (sem ser enviado) e o
+  // cursor fica no fim, pronto para o aluno completar.
+  useEffect(() => {
+    if (!initialDraft) return;
+    setDraft(initialDraft);
+    onDraftUsed?.();
+    window.requestAnimationFrame(() => {
+      const el = draftRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(initialDraft.length, initialDraft.length);
+    });
+  }, [initialDraft, onDraftUsed]);
 
   useEffect(() => {
     const el = draftRef.current;
@@ -192,7 +211,9 @@ ${prompt}` : prompt));
       const el = draftRef.current;
       if (!el) return;
       el.focus();
-      el.setSelectionRange(prompt.length, prompt.length);
+      // Cursor no fim do texto todo (pode já haver um rascunho antes).
+      const end = el.value.length;
+      el.setSelectionRange(end, end);
     });
   }
 

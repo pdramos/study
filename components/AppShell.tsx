@@ -52,6 +52,9 @@ export default function AppShell({
       firstViewRef.current = false;
       return;
     }
+    // Se a página nova já pôs o foco num campo (ex.: formulário aberto), fica lá.
+    const active = document.activeElement;
+    if (active && document.querySelector("#main-content .view")?.contains(active)) return;
     const heading = document.querySelector<HTMLElement>("#main-content h1");
     heading?.focus({ preventScroll: true });
   }, [view]);

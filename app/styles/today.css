@@ -365,3 +365,96 @@
   min-height: 44px;
   padding: 0 8px;
 }
+
+/* --- Primeiros passos (contas novas) ------------------------------------- */
+
+.first-steps {
+  padding: 22px 24px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+
+.first-steps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.first-steps-head h2 { font-size: var(--text-xl); }
+
+.first-steps-count {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.first-steps-hide {
+  min-height: 44px;
+  margin: 4px 0 -10px -8px;
+  padding: 0 8px;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.first-steps ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first-steps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 56px;
+  padding: 8px 0;
+}
+
+.first-steps li + li { border-top: 1px solid var(--rule); }
+
+.first-steps-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--control-border);
+  border-radius: 50%;
+  color: var(--on-brand);
+}
+
+.first-steps li.is-done .first-steps-mark {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.first-steps-label {
+  flex: 1 1 180px;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.first-steps li.is-done .first-steps-label {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.first-steps li .secondary { min-height: 44px; }
+
+.first-steps-hint {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 560px) {
+  .first-steps { padding: 18px; }
+  .first-steps li .secondary { flex: 1 1 100%; justify-content: center; margin-left: 38px; }
+  .first-steps-hint { flex: 1 1 100%; margin-left: 38px; }
+}

@@ -67,6 +67,10 @@ export type SavedState = {
   focusSessions?: FocusSession[];
   /** Ids de tarefas/conversas eliminadas, para a fusão entre dispositivos. */
   deletedIds?: string[];
+  /** A conta era nova quando abriu a página Hoje: mostra os primeiros passos. */
+  firstStepsStarted?: boolean;
+  /** Os primeiros passos foram feitos ou escondidos: o cartão não volta. */
+  firstStepsHidden?: boolean;
 };
 
 export type User = { email: string; name: string };

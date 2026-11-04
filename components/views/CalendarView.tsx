@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTodayKey } from "@/components/useTodayKey";
 import { ChevronLeft, ChevronRight, Clock3, Plus, X } from "lucide-react";
 import type { SavedState } from "@/lib/app-types";
@@ -13,12 +13,22 @@ import TaskMeta from "@/components/TaskMeta";
 export default function CalendarView({
   state,
   onCreate,
+  startWithForm = false,
+  onFormStarted,
 }: {
   state: SavedState;
   onCreate: (task: NewTask) => void;
+  /** Abre logo o formulário de teste (ex.: primeiros passos na página Hoje). */
+  startWithForm?: boolean;
+  onFormStarted?: () => void;
 }) {
   const [offset, setOffset] = useState(0);
-  const [form, setForm] = useState(false);
+  const [form, setForm] = useState(startWithForm);
+  useEffect(() => {
+    if (startWithForm) onFormStarted?.();
+    // Só à entrada na página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const toggleRef = useRef<HTMLButtonElement>(null);
   // Chave do dia atual; atualiza ao voltar à página (ex.: depois da meia-noite).
   const todayKey = useTodayKey();

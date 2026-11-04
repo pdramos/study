@@ -8,7 +8,7 @@ import { accountStateFromCloud } from "@/lib/account-state.mjs";
 import { selectConversationContext } from "@/lib/study-prompt.mjs";
 import { cvHasContent, formatCvText } from "@/lib/cv.mjs";
 import { mergeStates, studyStreak, trimState, withDeleted } from "@/lib/state-sync.mjs";
-import { normalizeTasks, kindLabel } from "@/lib/tasks.mjs";
+import { normalizeTasks, kindLabel, isAssessment } from "@/lib/tasks.mjs";
 import { newFocusSession, studyMinutesByDay } from "@/lib/focus.mjs";
 import { useFocusTimer } from "@/components/useFocusTimer";
 import type { NewTask } from "@/components/TaskForm";
@@ -23,6 +23,7 @@ import type {
   CvProfile,
   RuntimeStatus,
   SavedState,
+  Task,
   ThemeColor,
   User,
   View,
@@ -63,6 +64,10 @@ export default function Home() {
   const [summaryCount, setSummaryCount] = useState(0);
   const [plan, setPlan] = useState<"free" | "premium">("free");
   const [chatSubject, setChatSubject] = useState("Geral");
+  // Texto a pôr na caixa do Assistente ao abri-lo (não é enviado sozinho).
+  const [chatDraft, setChatDraft] = useState("");
+  // Abrir o Calendário já com o formulário de teste (primeiros passos).
+  const [calendarForm, setCalendarForm] = useState(false);
   const [activeChatId, setActiveChatId] = useState("");
   const startedRef = useRef(false);
   const [chatBusy, setChatBusy] = useState(false);
@@ -86,6 +91,10 @@ export default function Home() {
     "local" | "saving" | "saved" | "error"
   >("local");
   const [canSync, setCanSync] = useState(false);
+  // O /api/status respondeu (sabe-se mesmo se o Assistente existe).
+  const [statusKnown, setStatusKnown] = useState(false);
+  // O servidor não tinha nada guardado desta conta: é uma conta nova.
+  const [newAccount, setNewAccount] = useState(false);
   const chatScroll = useRef<HTMLDivElement>(null);
   const supabase = useMemo(() => createClient(), []);
   const activeAccountRef = useRef<string | null>(null);
@@ -229,6 +238,7 @@ export default function Home() {
       const requestId = ++accountLoadRef.current;
       setLoaded(false);
       setCanSync(false);
+      setNewAccount(false);
       setSyncStatus("saving");
       setUser({
         email: current.email || "",
@@ -271,6 +281,8 @@ export default function Home() {
         setAppState(prepareState(next) as SavedState);
         setSummaryYear(next.year);
         setCanSync(stateLoaded);
+        // Sem linha guardada no servidor (state null): a conta nunca guardou nada.
+        setNewAccount(stateLoaded && cloud === null);
         setSyncStatus(stateLoaded ? "saved" : "error");
         setPlan(
           profile?.plan === "premium" &&
@@ -323,6 +335,7 @@ export default function Home() {
             dirtyRef.current = false;
             setUser(null);
             setAppState(emptyState);
+            setNewAccount(false);
             setActiveChatId("");
             startedRef.current = false;
             localStorage.removeItem("studyai_state_v1");
@@ -353,7 +366,10 @@ export default function Home() {
     fetch("/api/status", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (active && data) setRuntimeStatus(data);
+        if (active && data) {
+          setRuntimeStatus(data);
+          setStatusKnown(true);
+        }
       })
       .catch(() => {});
     return () => {
@@ -801,6 +817,23 @@ export default function Home() {
     navigate("chat");
   }
 
+  // "Pedir ajuda" numa tarefa: conversa nova da disciplina com um rascunho
+  // que o aluno revê e envia. Só gasta uma pergunta quando carregar em enviar.
+  function askForHelp(task: Task) {
+    const subject = task.subject || "Geral";
+    setChatSubject(subject);
+    const empty = sortConversations(appState.conversations).find(
+      (conversation) => !conversation.messages?.length && (conversation.subject || "Geral") === subject,
+    );
+    if (empty) setActiveChatId(empty.id);
+    else newChat(subject);
+    // Um erro antigo não deve aparecer por cima do pedido novo.
+    setChatError("");
+    const title = task.title.trim().replace(/[\s.!?…:;,]+$/u, "");
+    setChatDraft(isAssessment(task) ? `Ajuda-me a preparar: ${title}. ` : `Ajuda-me com esta tarefa: ${title}. `);
+    navigate("chat");
+  }
+
   async function sendMessage(text: string): Promise<boolean> {
     const prompt = text.trim();
     if (!prompt || chatBusy) return false;
@@ -1142,6 +1175,20 @@ export default function Home() {
       {view === "overview" && (
         <Dashboard
           state={{ ...appState, streak, studyLog: minutesByDay }}
+          onAskHelp={askForHelp}
+          onMarkTest={() => {
+            setCalendarForm(true);
+            navigate("calendar");
+          }}
+          newAccount={newAccount}
+          assistantKnown={statusKnown}
+          onStartSteps={() =>
+            setAppState((prev) => (prev.firstStepsStarted ? prev : { ...prev, firstStepsStarted: true }))
+          }
+          onHideSteps={(completed) => {
+            setAppState((prev) => (prev.firstStepsHidden ? prev : { ...prev, firstStepsHidden: true }));
+            if (completed) notify("Fizeste os primeiros passos. Bom trabalho!");
+          }}
           onFocus={(taskId) => {
             focusTimer.selectTask(taskId);
             if (!focusTimer.started) focusTimer.pickDuration(25);
@@ -1172,6 +1219,8 @@ export default function Home() {
           onOpenConversation={openConversation}
           onDeleteConversation={removeConversation}
           onRenameConversation={renameConversation}
+          initialDraft={chatDraft}
+          onDraftUsed={() => setChatDraft("")}
         />
       )}
       {view === "subjects" && (
@@ -1187,6 +1236,8 @@ export default function Home() {
       {view === "calendar" && (
         <CalendarView
           state={appState}
+          startWithForm={calendarForm}
+          onFormStarted={() => setCalendarForm(false)}
           onCreate={createTask}
         />
       )}
