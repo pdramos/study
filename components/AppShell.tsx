@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LogOut, Menu, Moon, MoreHorizontal, Sun, X } from "lucide-react";
 import type { View } from "@/lib/app-types";
 import { freeLimits } from "@/lib/app-types";
@@ -41,6 +41,20 @@ export default function AppShell({
   children: ReactNode;
 }) {
   const [mobileMenu, setMobileMenu] = useState(false);
+  const firstViewRef = useRef(true);
+
+  // Ao mudar de aba: o título do separador acompanha e o foco vai para o
+  // título da página (quem usa teclado ou leitor de ecrã sabe onde está).
+  useEffect(() => {
+    const label = navigation.find((item) => item.id === view)?.label || "Hoje";
+    document.title = `${label} · StudyAI`;
+    if (firstViewRef.current) {
+      firstViewRef.current = false;
+      return;
+    }
+    const heading = document.querySelector<HTMLElement>("#main-content h1");
+    heading?.focus({ preventScroll: true });
+  }, [view]);
   const go = (next: View) => {
     setMobileMenu(false);
     navigate(next);

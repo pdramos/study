@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { SCHOOL_YEARS, type Conversation } from "@/lib/app-types";
 import { conversationTitle, sortConversations } from "@/lib/chat-sessions.mjs";
+import PageHeader from "@/components/PageHeader";
 
 /** Conta palavras de forma barata, para mostrar o tamanho dos apontamentos. */
 function wordCount(text: string) {
@@ -92,15 +93,11 @@ export default function SummariesView({
 
   return (
     <>
-      <div className="view-head">
-        <div>
-          <h1 className="view-title">Resumos</h1>
-          <p className="view-desc">
-            Cola apontamentos e recebe um resumo organizado. Revê sempre com os
-            teus materiais.
-          </p>
-        </div>
-        <div className="view-head-actions">
+      <PageHeader
+        title="Resumos"
+        desc="Cola apontamentos e recebe um resumo organizado. Revê sempre com os teus materiais."
+        meta={
+        <>
           {assistantReady && (
             <span className={`quota${summaryRemaining === 0 ? " is-empty" : ""}`}>
               <Zap size={12} />{" "}
@@ -111,17 +108,18 @@ export default function SummariesView({
           )}
           {history.length > 0 && (
             <button className="secondary" onClick={() => setOpenHistory(!openHistory)}>
-              <History size={14} /> {history.length}{" "}
+              <History size={16} /> {history.length}{" "}
               {history.length === 1 ? "guardado" : "guardados"}
             </button>
           )}
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {openHistory && history.length > 0 && (
         <section className="panel summary-history">
           <div className="panel-title">
-            <h3>Resumos anteriores</h3>
+            <h2>Resumos anteriores</h2>
             <small>Os últimos 30 ficam guardados na tua conta.</small>
           </div>
           <div className="summary-history-list">
@@ -148,7 +146,7 @@ export default function SummariesView({
       <div className="summary-layout">
         <section className="panel summary-writer">
           <div className="panel-title">
-            <h3>Os teus apontamentos</h3>
+            <h2>Os teus apontamentos</h2>
             <small>
               {words} {words === 1 ? "palavra" : "palavras"} ·{" "}
               {chars.toLocaleString("pt-PT")} caracteres
@@ -230,7 +228,7 @@ export default function SummariesView({
 
         <section className="panel summary-result">
           <div className="panel-title">
-            <h3>Resumo</h3>
+            <h2>Resumo</h2>
             {output ? (
               <div className="summary-actions">
                 <button className="secondary" onClick={copySummary}>
@@ -287,7 +285,7 @@ export default function SummariesView({
 
           {recentChats.length > 0 && (
             <div className="summary-next">
-              <h4>Continuar a estudar</h4>
+              <h3>Continuar a estudar</h3>
               {recentChats.map((conversation) => (
                 <button
                   key={conversation.id}

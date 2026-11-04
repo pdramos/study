@@ -356,3 +356,20 @@
   from { transform: translateX(-100%); }
   to { transform: none; }
 }
+
+/* Alvos de toque de 44 px em controlos antigos que ainda não foram
+   redesenhados (Disciplinas, Tarefas, Currículo). */
+@media (max-width: 900px), (pointer: coarse) {
+  .subjects-search input,
+  .subject-open,
+  .subject-add-proof,
+  .career-grid .secondary {
+    min-height: 44px;
+  }
+
+  .task-quick-done,
+  .task-delete {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

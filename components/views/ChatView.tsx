@@ -24,6 +24,7 @@ import {
   conversationTitle,
   sortConversations,
 } from "@/lib/chat-sessions.mjs";
+import PageHeader from "@/components/PageHeader";
 
 /** Agrupa conversas em Hoje / Ontem / Últimos 7 dias / Mais antigas. */
 function groupConversations(conversations: Conversation[]) {
@@ -329,13 +330,11 @@ ${prompt}` : prompt));
 
   return (
     <div className="chat-view">
-      <div className="view-head chat-view-head">
-        <div>
-          <h1 className="view-title">Assistente</h1>
-          <p className="view-desc">
-            Uma explicação de cada vez. O importante é perceberes o caminho.
-          </p>
-        </div>
+      <PageHeader
+        className="chat-view-head"
+        title="Assistente"
+        desc="Uma explicação de cada vez. O importante é perceberes o caminho."
+        action={
         <div className="chat-head-actions">
           <button
             ref={sheetOpenerRef}
@@ -366,7 +365,8 @@ ${prompt}` : prompt));
             <span className="chat-new-label">Nova conversa</span>
           </button>
         </div>
-      </div>
+        }
+      />
 
       <div className="chat-layout">
         {sheetOpen && (

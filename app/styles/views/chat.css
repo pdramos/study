@@ -634,6 +634,9 @@
 
   .chat-view-head .view-desc { display: none; }
 
+  /* O Assistente mantém os botões ao lado do título, não por baixo. */
+  .chat-view-head .view-head-action { width: auto; }
+
   .chat-sheet-btn { display: inline-flex; }
 
   .chat-new {

@@ -356,7 +356,6 @@
 .settings-notebook {
   display: grid;
   gap: 12px;
-  max-width: var(--focus-max);
   margin-bottom: 32px;
 }
 

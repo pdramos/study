@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Lightbulb } from "lucide-react";
 import { secondsUntil } from "@/lib/timer.mjs";
 import { dayKey } from "@/lib/date-utils";
+import PageHeader from "@/components/PageHeader";
 
 
 const TIMER_KEY = "studyai_pomodoro";
@@ -124,14 +125,10 @@ export default function PomodoroView({
   const ringLength = 2 * Math.PI * ringRadius;
   return (
     <>
-      <div className="view-head">
-        <div>
-          <h1 className="view-title">Pomodoro</h1>
-          <p className="view-desc">
-            Foca-te numa coisa de cada vez. Depois faz uma pausa merecida.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Pomodoro"
+        desc="Foca-te numa coisa de cada vez. Depois faz uma pausa merecida."
+      />
       <div className="pomodoro-layout">
         <section className="panel pomodoro">
           <div className="pom-tabs">
@@ -197,7 +194,7 @@ export default function PomodoroView({
           <p>Uma sessão concluída conta para as tuas estatísticas de estudo.</p>
         </section>
         <section className="panel">
-          <h3>Uma dica gentil</h3>
+          <h2 className="panel-heading">Uma dica gentil</h2>
           <div className="tip-card">
             <Lightbulb />
             <p>

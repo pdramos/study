@@ -15,6 +15,7 @@ import {
   sortByNextProof,
   taskDueTone,
 } from "@/lib/date-utils";
+import PageHeader from "@/components/PageHeader";
 
 const PROOF_LABEL: Record<string, string> = {
   overdue: "Teste atrasado",
@@ -74,17 +75,15 @@ export default function SubjectsView({
 
   return (
     <>
-      <div className="view-head">
-        <div>
-          <h1 className="view-title">Disciplinas</h1>
-          <p className="view-desc">
-            Cada disciplina reúne as tuas conversas e os testes que tens pela frente.
-          </p>
-        </div>
-        <button className="secondary" onClick={() => go("settings")}>
-          <Settings2 size={14} /> Editar disciplinas
-        </button>
-      </div>
+      <PageHeader
+        title="Disciplinas"
+        desc="Cada disciplina reúne as tuas conversas e os testes que tens pela frente."
+        action={
+          <button className="secondary" onClick={() => go("settings")}>
+            <Settings2 size={18} /> Editar disciplinas
+          </button>
+        }
+      />
 
       {subjects.length > 0 && (
         <div className="subjects-toolbar">

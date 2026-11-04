@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Clock3, Plus, X } from "lucide-react";
 import type { Task } from "@/lib/app-types";
 import { dayKey, daysBetweenKeys, dueClass, dueLabel, orderedTasks, taskDateKey } from "@/lib/date-utils";
+import PageHeader from "@/components/PageHeader";
 
 
 export default function TasksView({
@@ -31,14 +32,10 @@ export default function TasksView({
   );
   return (
     <>
-      <div className="view-head">
-        <div>
-          <h1 className="view-title">Tarefas</h1>
-          <p className="view-desc">
-            Divide o teu trabalho em passos pequenos. O prazo é opcional.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Tarefas"
+        desc="Divide o teu trabalho em passos pequenos. O prazo é opcional."
+      />
       <div className="head-meta" aria-label="Resumo das tarefas">
         <strong>{tasks.filter((t) => !t.done).length}</strong>{" "}
         {tasks.filter((t) => !t.done).length === 1 ? "tarefa aberta" : "tarefas abertas"}

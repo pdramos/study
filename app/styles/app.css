@@ -894,7 +894,7 @@
   flex-direction: column;
   gap: 11px;
 }
-.settings-grid h3 {
+.settings-grid :is(h2, h3) {
   font-size: var(--text-lg);
 }
 .settings-copy {
@@ -1793,7 +1793,7 @@
 /* CV: documento A4 em vez de um bloco de texto */
 .career-grid { grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr); }
 .career-grid .panel-title { align-items: flex-start; gap: 10px; }
-.career-grid .panel-title h3 { margin-top: 3px; }
+.career-grid .panel-title :is(h2, h3) { margin-top: 3px; }
 .cv-preview { min-width: 0; }
 .cv-actions { flex-wrap: wrap; justify-content: flex-end; }
 .cv-actions .secondary { min-height: 38px; }

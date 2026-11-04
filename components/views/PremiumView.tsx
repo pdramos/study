@@ -2,24 +2,18 @@
 
 import { ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { freeLimits } from "@/lib/app-types";
+import PageHeader from "@/components/PageHeader";
 
 
 export default function PremiumView({ plan }: { plan: "free" | "premium" }) {
   const isPremium = plan === "premium";
   return (
     <>
-      <div className="view-head">
-        <div>
-          <h1 className="view-title">Premium</h1>
-          <p className="view-desc">
-            O Free tem limites de utilização da IA. O Premium remove esses
-            limites.
-          </p>
-        </div>
-        <span className="plan-chip">
-          Plano {isPremium ? "Premium" : "Free"}
-        </span>
-      </div>
+      <PageHeader
+        title="Premium"
+        desc="O Free tem limites de utilização da IA. O Premium remove esses limites."
+        meta={<span className="plan-chip">Plano {isPremium ? "Premium" : "Free"}</span>}
+      />
       <div className="premium-hero">
         <div className="premium-kicker">
           <Sparkles size={13} /> StudyAI Premium

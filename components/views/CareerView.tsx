@@ -2,6 +2,7 @@
 
 import { BriefcaseBusiness, FileText, Sparkles, WandSparkles } from "lucide-react";
 import type { CvProfile } from "@/lib/app-types";
+import PageHeader from "@/components/PageHeader";
 
 
 export default function CareerView({
@@ -25,19 +26,14 @@ export default function CareerView({
     setForm({ ...form, [k]: v });
   return (
     <>
-      <div className="view-head">
-        <div>
-          <h1 className="view-title">Currículo</h1>
-          <p className="view-desc">
-            Cria um primeiro rascunho com as tuas próprias informações. Este
-            construtor não usa IA.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Currículo"
+        desc="Cria um primeiro rascunho com as tuas próprias informações. Este construtor não usa IA."
+      />
       <div className="career-grid">
         <section className="panel">
           <div className="panel-title">
-            <h3>Construtor de CV</h3>
+            <h2>Construtor de CV</h2>
             <span className="draft-status">RASCUNHO</span>
           </div>
           <div className="field">
@@ -96,7 +92,7 @@ export default function CareerView({
         </section>
         <section className="panel cv-preview">
           <div className="panel-title">
-            <h3>Pré-visualização</h3>
+            <h2>Pré-visualização</h2>
             <div className="cv-actions">
               <button className="secondary" onClick={download}>
                 <FileText size={13} /> .txt

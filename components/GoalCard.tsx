@@ -14,12 +14,16 @@ export default function GoalCard({
   motto,
   color,
   onSave,
+  headingLevel = 2,
 }: {
   goal?: string;
   motto?: string;
   color?: ThemeColor;
   onSave: (goal: string, motto: string, color: ThemeColor) => void;
+  /** 3 quando o cartão está dentro de uma secção que já tem um h2. */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   const [editing, setEditing] = useState(false);
   const [draftGoal, setDraftGoal] = useState(goal || "");
   const [draftMotto, setDraftMotto] = useState(motto || "");
@@ -96,7 +100,7 @@ export default function GoalCard({
     return (
       <section className="goal-card is-empty" aria-label="O teu objetivo">
         <p className="goal-label">O meu objetivo</p>
-        <h2 className="goal-text">O que queres conseguir este ano?</h2>
+        <Heading className="goal-text">O que queres conseguir este ano?</Heading>
         <p className="goal-motto">
           Escreve um objetivo e escolhe a cor do teu caderno. Aparece aqui
           sempre que abres a StudyAI.
@@ -111,7 +115,7 @@ export default function GoalCard({
   return (
     <section className="goal-card" aria-label="O teu objetivo">
       <p className="goal-label">O meu objetivo</p>
-      <h2 className="goal-text">{goal}</h2>
+      <Heading className="goal-text">{goal}</Heading>
       {motto && <p className="goal-motto">{motto}</p>}
       <button type="button" className="goal-edit" onClick={open} aria-label="Editar objetivo, frase e cor">
         <Pencil size={16} />

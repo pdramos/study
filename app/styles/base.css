@@ -23,6 +23,43 @@
   margin-bottom: 32px;
 }
 
+.view-head-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.view-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.view-head-action {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* No telemóvel a ação principal vem por baixo da frase, com a largura toda. */
+@media (max-width: 600px) {
+  .view-head { margin-bottom: 24px; }
+
+  .view-head-action { width: 100%; }
+
+  .view-head-action > .primary,
+  .view-head-action > .secondary {
+    flex: 1;
+    justify-content: center;
+    min-height: 48px;
+  }
+}
+
+/* O título recebe o foco ao mudar de aba; não é um controlo, por isso sem anel. */
+h1[tabindex="-1"]:focus { outline: none; }
+
 .view-title {
   font-size: var(--text-page);
   font-weight: 700;
@@ -302,7 +339,13 @@ textarea::placeholder { color: var(--ink-3); }
   margin-bottom: 14px;
 }
 
-.panel-title h3 {
+.panel-heading {
+  margin-bottom: 12px;
+  font-size: var(--text-lg);
+  letter-spacing: -0.015em;
+}
+
+.panel-title :is(h2, h3) {
   font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -446,3 +489,4 @@ textarea::placeholder { color: var(--ink-3); }
 .purple { color: #6b4fa0; }
 
 .wave { display: inline-block; transform-origin: 70% 70%; }
+

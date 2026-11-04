@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileText, ShieldCheck, Zap } from "lucide-react";
 import { SCHOOL_YEARS, type SavedState, type ThemeColor, type User } from "@/lib/app-types";
 import GoalCard from "@/components/GoalCard";
+import PageHeader from "@/components/PageHeader";
 
 
 export default function SettingsView({
@@ -32,15 +33,10 @@ export default function SettingsView({
   const [subjects, setSubjects] = useState(state.subjects.join(", "));
   return (
     <>
-      <div className="view-head">
-        <div>
-          <h1 className="view-title">Perfil</h1>
-          <p className="view-desc">
-            O teu caderno, os teus dados de estudante e o que a StudyAI guarda
-            sobre ti.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Perfil"
+        desc="O teu caderno, os teus dados de estudante e o que a StudyAI guarda sobre ti."
+      />
       <section className="settings-notebook" aria-labelledby="notebook-title">
         <div className="section-head">
           <h2 id="notebook-title">O meu caderno</h2>
@@ -54,12 +50,13 @@ export default function SettingsView({
           motto={state.motto}
           color={state.themeColor}
           onSave={saveGoal}
+          headingLevel={3}
         />
       </section>
       <div className="settings-grid">
         <section className="panel">
           <div className="panel-title">
-            <h3>Perfil de estudante</h3>
+            <h2>Perfil de estudante</h2>
             <span className="plan-chip">
               Plano {plan === "premium" ? "Premium" : "Free"}
             </span>
@@ -113,7 +110,7 @@ export default function SettingsView({
           </button>
         </section>
         <section className="panel">
-          <h3>Os teus dados</h3>
+          <h2>Os teus dados</h2>
           <p className="settings-copy">
             Os dados online só ficam guardados quando a aplicação confirma a
             sincronização.

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock3, Plus, X } from "lucide-react";
 import type { SavedState } from "@/lib/app-types";
 import { dayKey, dueClass, dueLabel, formatDueDisplay, orderedTasks, taskDateKey } from "@/lib/date-utils";
+import PageHeader from "@/components/PageHeader";
 
 
 export default function CalendarView({
@@ -57,17 +58,20 @@ export default function CalendarView({
   ).padStart(2, "0")}`;
   return (
     <>
-      <div className="view-head">
-        <div>
-          <h1 className="view-title">Calendário</h1>
-          <p className="view-desc">
-            Um olhar tranquilo à tua semana e ao que aí vem.
-          </p>
-        </div>
-        <button className="primary" onClick={() => setForm(!form)}>
-          {form ? "Fechar" : "+"} Novo evento
-        </button>
-      </div>
+      <PageHeader
+        title="Calendário"
+        desc="Um olhar tranquilo à tua semana e ao que aí vem."
+        action={
+          <button
+            className={form ? "secondary" : "primary"}
+            onClick={() => setForm(!form)}
+            aria-expanded={form}
+          >
+            {form ? <X size={18} /> : <Plus size={18} />}
+            {form ? "Fechar" : "Novo evento"}
+          </button>
+        }
+      />
       {form && (
         <form
           className="panel event-form"
