@@ -16,12 +16,20 @@ import {
   taskDueTone,
 } from "@/lib/date-utils";
 import PageHeader from "@/components/PageHeader";
+import { isAssessment } from "@/lib/tasks.mjs";
 
 const PROOF_LABEL: Record<string, string> = {
   overdue: "Teste atrasado",
   today: "Teste hoje",
   soon: "Teste amanhã",
   "": "Próximo teste",
+};
+
+const DUE_LABEL: Record<string, string> = {
+  overdue: "Prazo atrasado",
+  today: "Prazo hoje",
+  soon: "Prazo amanhã",
+  "": "Próximo prazo",
 };
 
 export default function SubjectsView({
@@ -57,7 +65,9 @@ export default function SubjectsView({
       ).length;
       return {
         subject,
-        proof: nextTaskFor(tasks, subject),
+        // Um teste ou exame tem prioridade sobre uma tarefa normal da mesma
+        // disciplina, mesmo que a tarefa seja mais cedo.
+        proof: nextTaskFor(tasks.filter(isAssessment), subject) || nextTaskFor(tasks, subject),
         openProofs,
         conversations: subjectConversations,
         last: subjectConversations[0],
@@ -124,7 +134,7 @@ export default function SubjectsView({
 
               {proof ? (
                 <div className={`next-proof${tone ? ` is-${tone}` : ""}`}>
-                  <strong>{PROOF_LABEL[tone]}</strong>
+                  <strong>{(isAssessment(proof) ? PROOF_LABEL : DUE_LABEL)[tone]}</strong>
                   <span>{proof.title}</span>
                   <small>
                     {dueLabel(proof)}

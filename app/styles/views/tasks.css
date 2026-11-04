@@ -1,0 +1,163 @@
+/* ==========================================================================
+   Formulário de tarefas (components/TaskForm.tsx), usado em Tarefas e no
+   Calendário, e a meta de cada tarefa (disciplina e tipo).
+   ========================================================================== */
+
+/* Computador: título e botão na mesma linha, opções por baixo. A ordem no
+   HTML é título, opções, botão: a mesma que se vê no telemóvel. */
+.task-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 14px;
+}
+
+.task-form > * { grid-column: 1 / -1; }
+
+.task-form-label {
+  margin-bottom: -8px;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.task-form > .task-form-input {
+  grid-column: 1;
+  min-height: 48px;
+  font-size: var(--text-base);
+}
+
+.task-form > .task-form-submit {
+  grid-row: 2;
+  grid-column: 2;
+  min-height: 48px;
+}
+
+.choice-row {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-row legend {
+  margin-bottom: 6px;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.choice-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.choice-chip {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.choice-chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice-chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.choice-chip:hover span { border-color: var(--brand); }
+
+/* O escolhido distingue-se também sem cor: visto, borda dupla e negrito. */
+.choice-chip input:checked + span {
+  padding: 7px 13px;
+  border: 2px solid var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+
+.choice-chip input:checked + span::before {
+  content: "✓";
+  margin-right: 6px;
+}
+
+@media (forced-colors: active) {
+  .choice-chip input:checked + span {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+}
+
+[data-theme="dark"] .choice-chip input:checked + span { color: var(--brand); }
+
+.choice-chip input:focus-visible + span {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.task-form-date {
+  width: auto;
+  min-height: 44px;
+}
+
+.task-form-error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Disciplina e tipo por baixo do título de cada tarefa. */
+.task-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.task-kind {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.task-kind.is-assessment {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+@media (max-width: 600px) {
+  .task-form { grid-template-columns: minmax(0, 1fr); }
+
+  .task-form > .task-form-submit {
+    grid-row: auto;
+    grid-column: 1;
+    justify-content: center;
+  }
+}
+
+/* Formulário do Calendário: um painel simples, sem a grelha antiga. */
+.event-form { margin-bottom: 16px; }

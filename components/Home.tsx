@@ -8,6 +8,8 @@ import { accountStateFromCloud } from "@/lib/account-state.mjs";
 import { selectConversationContext } from "@/lib/study-prompt.mjs";
 import { cvHasContent, formatCvText } from "@/lib/cv.mjs";
 import { mergeStates, studyStreak, trimState, withDeleted } from "@/lib/state-sync.mjs";
+import { normalizeTasks, kindLabel } from "@/lib/tasks.mjs";
+import type { NewTask } from "@/components/TaskForm";
 import {
   migrateChatsToConversations,
   newConversation,
@@ -39,6 +41,11 @@ import PremiumView from "@/components/views/PremiumView";
 import SettingsView from "@/components/views/SettingsView";
 import PomodoroView from "@/components/views/PomodoroView";
 
+/** Estado vindo do servidor ou de outra versão: migra conversas e tarefas antigas. */
+function prepareState(state: unknown) {
+  return normalizeTasks(migrateChatsToConversations(state));
+}
+
 export default function Home() {
   const [view, setView] = useState<View>("overview");
   const [user, setUser] = useState<User | null>(null);
@@ -63,7 +70,6 @@ export default function Home() {
   const [summaryOutput, setSummaryOutput] = useState("");
   const [summarySubject, setSummarySubject] = useState("Geral");
   const [summaryYear, setSummaryYear] = useState("11.º ano");
-  const [taskDraft, setTaskDraft] = useState("");
   const cvForm = { ...emptyCvProfile, ...appState.cvProfile };
   const setCvForm = (profile: CvProfile) =>
     setAppState((prev) => ({ ...prev, cvProfile: profile }));
@@ -119,14 +125,14 @@ export default function Home() {
       const current = stateRef.current;
       if (dirtyRef.current) {
         setAppState(
-          migrateChatsToConversations(
+          prepareState(
             mergeStates(cloud || {}, current, emptyState),
           ) as SavedState,
         );
       } else {
         skipSaveRef.current = true;
         setAppState(
-          migrateChatsToConversations({
+          prepareState({
             ...emptyState,
             ...(cloud || {}),
             name: current.name,
@@ -165,7 +171,7 @@ export default function Home() {
         // Outro dispositivo guardou primeiro: fundir e voltar a guardar.
         baseVersionRef.current = body.updatedAt ?? null;
         setAppState(
-          migrateChatsToConversations(
+          prepareState(
             mergeStates(body.state || {}, stateRef.current, emptyState),
           ) as SavedState,
         );
@@ -238,7 +244,7 @@ export default function Home() {
           profile,
           metadata: current.user_metadata,
         }) as SavedState;
-        setAppState(migrateChatsToConversations(next) as SavedState);
+        setAppState(prepareState(next) as SavedState);
         setSummaryYear(next.year);
         setCanSync(stateLoaded);
         setSyncStatus(stateLoaded ? "saved" : "error");
@@ -754,7 +760,9 @@ export default function Home() {
   }
 
   function startStudy(subject?: string) {
-    if (subject) setChatSubject(subject);
+    // Sem disciplina estuda-se em "Geral", nunca na última disciplina usada.
+    subject = subject || "Geral";
+    setChatSubject(subject);
     const existing = sortConversations(
       appState.conversations.filter(
         (conversation) => (conversation.subject || "Geral") === (subject || "Geral"),
@@ -887,28 +895,29 @@ export default function Home() {
     }
   }
 
-  function addTask(date?: string) {
-    if (!taskDraft.trim()) return;
-    const subject = "Geral";
+  // Um só caminho para criar tarefas, testes e trabalhos (Tarefas e Calendário).
+  function createTask({ title, subject, kind, date }: NewTask) {
     setAppState((prev) => ({
       ...prev,
       tasks: [
         {
           id: crypto.randomUUID(),
-          title: taskDraft.trim(),
+          title,
           due: date ? formatDueDisplay(date) : "Sem prazo",
           date: date || undefined,
           subject,
+          kind,
           done: false,
         },
         ...prev.tasks,
       ],
     }));
-    setTaskDraft("");
+    // "Tarefa" é feminino; "Teste", "Trabalho" e "Exame" são masculinos.
+    const added = kind === "tarefa" ? "adicionada" : "adicionado";
     notify(
       date
-        ? `Tarefa adicionada para ${formatDueDisplay(date)}.`
-        : "Tarefa adicionada.",
+        ? `${kindLabel(kind)} ${added} para ${formatDueDisplay(date)}.`
+        : `${kindLabel(kind)} ${added}.`,
     );
   }
 
@@ -1111,30 +1120,14 @@ export default function Home() {
       {view === "calendar" && (
         <CalendarView
           state={appState}
-          onAdd={(title, date, subject) =>
-            setAppState((prev) => ({
-              ...prev,
-              tasks: [
-                {
-                  id: crypto.randomUUID(),
-                  title,
-                  due: formatDueDisplay(date),
-                  date,
-                  subject: subject || "Evento",
-                  done: false,
-                },
-                ...prev.tasks,
-              ],
-            }))
-          }
+          onCreate={createTask}
         />
       )}
       {view === "tasks" && (
         <TasksView
           tasks={appState.tasks}
-          draft={taskDraft}
-          setDraft={setTaskDraft}
-          add={addTask}
+          subjects={appState.subjects}
+          onCreate={createTask}
           toggle={toggleTask}
           remove={removeTask}
         />

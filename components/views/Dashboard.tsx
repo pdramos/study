@@ -3,6 +3,7 @@
 import { ArrowRight, Check, Plus } from "lucide-react";
 import type { SavedState, ThemeColor, View } from "@/lib/app-types";
 import GoalCard from "@/components/GoalCard";
+import TaskMeta from "@/components/TaskMeta";
 import {
   addDaysToKey,
   dayKey,
@@ -85,14 +86,14 @@ export default function Dashboard({
               {priority.title}
             </h2>
             <p className="focus-meta">
-              <span>{priority.subject || "Geral"}</span>
+              <TaskMeta task={priority} />
               <span className={`focus-when${daysLeft !== null && daysLeft <= 1 ? " is-urgent" : ""}`}>
                 {priorityWhen}
               </span>
             </p>
             <div className="focus-actions">
               {assistantReady ? (
-                <button className="primary" onClick={() => startStudy(priority.subject)}>
+                <button className="primary" onClick={() => startStudy(priority.subject || "Geral")}>
                   Começar a estudar <ArrowRight size={16} />
                 </button>
               ) : (
@@ -142,7 +143,7 @@ export default function Dashboard({
                 </button>
                 <div className="next-main">
                   <strong>{task.title}</strong>
-                  <span>{task.subject || "Geral"}</span>
+                  <TaskMeta task={task} />
                 </div>
                 <span className={dueClass(task, "next-due")}>{dueLabel(task)}</span>
               </li>

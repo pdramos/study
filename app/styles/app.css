@@ -496,14 +496,6 @@
   background: var(--accent-ink);
 }
 
-.event-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 170px auto;
-  gap: 12px;
-  align-items: end;
-  margin-bottom: 16px;
-}
-
 /* --- Resumos -------------------------------------------------------------- */
 
 .summary-layout .panel {
@@ -1127,10 +1119,6 @@
     left: 16px;
     max-width: none;
     text-align: center;
-  }
-
-  .event-form {
-    grid-template-columns: 1fr;
   }
   .calendar-day {
     height: 40px;

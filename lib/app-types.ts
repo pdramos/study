@@ -1,12 +1,17 @@
 import { getPlanLimits } from "@/lib/plans.mjs";
 
+export type TaskKind = "tarefa" | "teste" | "trabalho" | "exame";
+
 export type Task = {
   id: string;
   title: string;
   due: string;
+  /** Vazio quando a tarefa não é de nenhuma disciplina. */
   subject: string;
   done: boolean;
   date?: string;
+  /** Tipo da tarefa; sem valor conta como "tarefa". */
+  kind?: TaskKind;
 };
 
 export type ChatLine = {

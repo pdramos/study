@@ -1,29 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Clock3, Plus, X } from "lucide-react";
+import { Check, Clock3, X } from "lucide-react";
 import type { Task } from "@/lib/app-types";
-import { dayKey, daysBetweenKeys, dueClass, dueLabel, orderedTasks, taskDateKey } from "@/lib/date-utils";
+import { dueClass, dueLabel, orderedTasks } from "@/lib/date-utils";
 import PageHeader from "@/components/PageHeader";
+import TaskForm, { type NewTask } from "@/components/TaskForm";
+import TaskMeta from "@/components/TaskMeta";
 
 
 export default function TasksView({
   tasks,
-  draft,
-  setDraft,
-  add,
+  subjects,
+  onCreate,
   toggle,
   remove,
 }: {
   tasks: Task[];
-  draft: string;
-  setDraft: (v: string) => void;
-  add: (date?: string) => void;
+  subjects: string[];
+  onCreate: (task: NewTask) => void;
   toggle: (id: string) => void;
   remove: (id: string) => void;
 }) {
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
-  const [dueDate, setDueDate] = useState("");
   const visible = orderedTasks(
     tasks.filter(
       (task) =>
@@ -36,59 +35,8 @@ export default function TasksView({
         title="Tarefas"
         desc="Divide o teu trabalho em passos pequenos. O prazo é opcional."
       />
-      <div className="head-meta" aria-label="Resumo das tarefas">
-        <strong>{tasks.filter((t) => !t.done).length}</strong>{" "}
-        {tasks.filter((t) => !t.done).length === 1 ? "tarefa aberta" : "tarefas abertas"}
-        <span className="dot">·</span>
-        <strong>
-          {
-            tasks.filter(
-              (t) => !t.done && taskDateKey(t) && daysBetweenKeys(dayKey(new Date()), taskDateKey(t) as string) < 0,
-            ).length
-          }
-        </strong>{" "}
-        atrasadas
-        <span className="dot">·</span>
-        <strong>
-          {
-            tasks.filter(
-              (t) => !t.done && taskDateKey(t) === dayKey(new Date()),
-            ).length
-          }
-        </strong>{" "}
-        hoje
-      </div>
       <section className="panel">
-        <form
-          className="task-add"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!draft.trim()) return;
-            add(dueDate || undefined);
-            setDueDate("");
-          }}
-        >
-          <input
-            className="input task-title-input"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="O que precisas de fazer?"
-            aria-label="Nova tarefa"
-          />
-          <label className="task-due-field">
-            <span>Prazo (opcional)</span>
-            <input
-              className="input"
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              aria-label="Prazo da tarefa, opcional"
-            />
-          </label>
-          <button className="primary">
-            <Plus size={15} /> Adicionar
-          </button>
-        </form>
+        <TaskForm subjects={subjects} onSubmit={onCreate} />
         <div className="task-filter">
           <button
             className={filter === "all" ? "selected" : ""}
@@ -136,7 +84,7 @@ export default function TasksView({
                 >
                   {task.title}
                 </strong>
-                <small>{task.subject}</small>
+                <TaskMeta task={task} />
               </div>
               <span className={dueClass(task, "task-date")}>
                 <Clock3 />

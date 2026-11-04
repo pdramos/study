@@ -1,24 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock3, Plus, X } from "lucide-react";
 import type { SavedState } from "@/lib/app-types";
-import { dayKey, dueClass, dueLabel, formatDueDisplay, orderedTasks, taskDateKey } from "@/lib/date-utils";
+import { dayKey, dueClass, dueLabel, orderedTasks, taskDateKey } from "@/lib/date-utils";
 import PageHeader from "@/components/PageHeader";
+import TaskForm, { type NewTask } from "@/components/TaskForm";
+import TaskMeta from "@/components/TaskMeta";
 
 
 export default function CalendarView({
   state,
-  onAdd,
+  onCreate,
 }: {
   state: SavedState;
-  onAdd: (title: string, date: string, subject?: string) => void;
+  onCreate: (task: NewTask) => void;
 }) {
   const [offset, setOffset] = useState(0);
   const [form, setForm] = useState(false);
-  const [title, setTitle] = useState("");
-  const [due, setDue] = useState("");
-  const [taskSubject, setTaskSubject] = useState("");
+  const toggleRef = useRef<HTMLButtonElement>(null);
   // Chave do dia atual; atualiza ao voltar à página (ex.: depois da meia-noite).
   const [todayKey, setTodayKey] = useState(() => dayKey(new Date()));
   useEffect(() => {
@@ -63,63 +63,32 @@ export default function CalendarView({
         desc="Um olhar tranquilo à tua semana e ao que aí vem."
         action={
           <button
+            ref={toggleRef}
             className={form ? "secondary" : "primary"}
             onClick={() => setForm(!form)}
             aria-expanded={form}
           >
             {form ? <X size={18} /> : <Plus size={18} />}
-            {form ? "Fechar" : "Novo evento"}
+            {form ? "Fechar" : "Marcar teste ou prazo"}
           </button>
         }
       />
       {form && (
-        <form
-          className="panel event-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!title.trim() || !due) return;
-            onAdd(title.trim(), due, taskSubject);
-            setTitle("");
-            setDue("");
-            setTaskSubject("");
-            setForm(false);
-          }}
-        >
-          <label className="field">
-            <span>Nome do teste, trabalho ou evento</span>
-            <input
-              className="input"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ex.: Teste de Matemática"
-            />
-          </label>
-          <label className="field">
-            <span>Disciplina (opcional)</span>
-            <select
-              className="input"
-              value={taskSubject}
-              onChange={(e) => setTaskSubject(e.target.value)}
-            >
-              <option value="">Nenhuma</option>
-              {state.subjects.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Data</span>
-            <input
-              className="input"
-              required
-              type="date"
-              value={due}
-              onChange={(e) => setDue(e.target.value)}
-            />
-          </label>
-          <button className="primary">Guardar evento</button>
-        </form>
+        <section className="panel event-form" aria-label="Marcar teste ou prazo">
+          <TaskForm
+            subjects={state.subjects}
+            requireDate
+            defaults={{ kind: "teste" }}
+            submitLabel="Guardar"
+            titleLabel="Nome do teste ou prazo"
+            autoFocus
+            onSubmit={(task) => {
+              onCreate(task);
+              setForm(false);
+              window.requestAnimationFrame(() => toggleRef.current?.focus());
+            }}
+          />
+        </section>
       )}
       <section className="panel calendar-panel">
         <div className="calendar-controls">
@@ -175,7 +144,9 @@ export default function CalendarView({
       <div className="section-head">
         <h2>Próximos prazos</h2>
         <span className="subtle">
-          {state.tasks.filter((task) => !task.done).length} tarefas
+          {state.tasks.filter((task) => !task.done).length === 1
+            ? "1 tarefa"
+            : `${state.tasks.filter((task) => !task.done).length} tarefas`}
         </span>
       </div>
       <section className="panel">
@@ -185,7 +156,7 @@ export default function CalendarView({
               <div className="agenda-line" />
               <div className="task-content">
                 <strong>{task.title}</strong>
-                <small>{task.subject}</small>
+                <TaskMeta task={task} />
               </div>
               <span className={dueClass(task, "task-date")}>
                 <Clock3 />
@@ -195,7 +166,7 @@ export default function CalendarView({
           ))
         ) : (
           <div className="empty">
-            Ainda não há prazos. Cria um evento para começares.
+            Ainda não há prazos. Marca o próximo teste para começares.
           </div>
         )}
       </section>
