@@ -13,17 +13,22 @@ import TaskMeta from "@/components/TaskMeta";
 export default function CalendarView({
   state,
   onCreate,
-  startWithForm = false,
+  startWithForm = null,
   onFormStarted,
 }: {
   state: SavedState;
   onCreate: (task: NewTask) => void;
-  /** Abre logo o formulário de teste (ex.: primeiros passos na página Hoje). */
-  startWithForm?: boolean;
+  /**
+   * Abre logo o formulário de teste (ex.: primeiros passos na página Hoje ou
+   * "Marcar teste" numa disciplina, que já vem escolhida).
+   */
+  startWithForm?: { subject?: string } | null;
   onFormStarted?: () => void;
 }) {
   const [offset, setOffset] = useState(0);
-  const [form, setForm] = useState(startWithForm);
+  const [form, setForm] = useState(Boolean(startWithForm));
+  // Disciplina pré-escolhida só para o formulário aberto a partir de outra página.
+  const [formSubject, setFormSubject] = useState(startWithForm?.subject || "");
   useEffect(() => {
     if (startWithForm) onFormStarted?.();
     // Só à entrada na página.
@@ -65,7 +70,10 @@ export default function CalendarView({
           <button
             ref={toggleRef}
             className={form ? "secondary" : "primary"}
-            onClick={() => setForm(!form)}
+            onClick={() => {
+              setFormSubject("");
+              setForm(!form);
+            }}
             aria-expanded={form}
           >
             {form ? <X size={18} /> : <Plus size={18} />}
@@ -78,7 +86,7 @@ export default function CalendarView({
           <TaskForm
             subjects={state.subjects}
             requireDate
-            defaults={{ kind: "teste" }}
+            defaults={{ kind: "teste", subject: formSubject }}
             submitLabel="Guardar"
             titleLabel="Nome do teste ou prazo"
             autoFocus

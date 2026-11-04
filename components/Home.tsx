@@ -16,6 +16,7 @@ import {
   migrateChatsToConversations,
   newConversation,
   sortConversations,
+  studyConversationFor,
 } from "@/lib/chat-sessions.mjs";
 import type {
   AuthNotice,
@@ -36,6 +37,7 @@ import AuthOrLanding from "@/components/views/AuthOrLanding";
 import Dashboard from "@/components/views/Dashboard";
 import ChatView from "@/components/views/ChatView";
 import SubjectsView from "@/components/views/SubjectsView";
+import { SubjectsProvider } from "@/components/SubjectTone";
 import CalendarView from "@/components/views/CalendarView";
 import TasksView from "@/components/views/TasksView";
 import SummariesView from "@/components/views/SummariesView";
@@ -67,7 +69,7 @@ export default function Home() {
   // Texto a pôr na caixa do Assistente ao abri-lo (não é enviado sozinho).
   const [chatDraft, setChatDraft] = useState("");
   // Abrir o Calendário já com o formulário de teste (primeiros passos).
-  const [calendarForm, setCalendarForm] = useState(false);
+  const [calendarForm, setCalendarForm] = useState<{ subject?: string } | null>(null);
   const [activeChatId, setActiveChatId] = useState("");
   const startedRef = useRef(false);
   const [chatBusy, setChatBusy] = useState(false);
@@ -803,14 +805,11 @@ export default function Home() {
     // Sem disciplina estuda-se em "Geral", nunca na última disciplina usada.
     subject = subject || "Geral";
     setChatSubject(subject);
-    const existing = sortConversations(
-      appState.conversations.filter(
-        (conversation) => (conversation.subject || "Geral") === (subject || "Geral"),
-      ),
-    )[0];
+    // A mesma regra do rótulo "Continuar conversa" nas Disciplinas.
+    const existing = studyConversationFor(appState.conversations, subject);
     if (existing) {
-      setActiveChatId(existing.id);
-      navigate("chat");
+      // openConversation também limpa um erro de outra conversa.
+      openConversation(existing.id);
       return;
     }
     newChat(subject);
@@ -1144,6 +1143,7 @@ export default function Home() {
       ? null
       : Math.max(0, Number(freeLimits.summariesPerMonth) - summaryCount);
   return (
+    <SubjectsProvider value={appState.subjects}>
     <AppShell
       view={view}
       navigate={navigate}
@@ -1177,7 +1177,7 @@ export default function Home() {
           state={{ ...appState, streak, studyLog: minutesByDay }}
           onAskHelp={askForHelp}
           onMarkTest={() => {
-            setCalendarForm(true);
+            setCalendarForm({});
             navigate("calendar");
           }}
           newAccount={newAccount}
@@ -1229,15 +1229,18 @@ export default function Home() {
           conversations={appState.conversations}
           tasks={appState.tasks}
           go={navigate}
-          onOpenConversation={openConversation}
-          onNewChat={newChat}
+          onStudy={startStudy}
+          onMarkTest={(subject) => {
+            setCalendarForm({ subject });
+            navigate("calendar");
+          }}
         />
       )}
       {view === "calendar" && (
         <CalendarView
           state={appState}
           startWithForm={calendarForm}
-          onFormStarted={() => setCalendarForm(false)}
+          onFormStarted={() => setCalendarForm(null)}
           onCreate={createTask}
         />
       )}
@@ -1306,6 +1309,7 @@ export default function Home() {
         />
       )}
     </AppShell>
+    </SubjectsProvider>
   );
 }
 

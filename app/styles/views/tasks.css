@@ -138,6 +138,12 @@
   font-size: var(--text-sm);
 }
 
+.task-subject {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .task-kind {
   padding: 1px 8px;
   border-radius: var(--r-pill);

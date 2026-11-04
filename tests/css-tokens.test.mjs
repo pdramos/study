@@ -42,3 +42,41 @@ test('o token mais pequeno de texto tem pelo menos 13 px', () => {
   assert.ok(xs, 'falta --text-xs')
   assert.ok(Number(xs[1]) * 16 >= 13)
 })
+
+// Cores das disciplinas: legíveis sobre --surface (≥ 4,5:1) e diferentes das
+// cores de estado, nos dois temas.
+function themeBlock(css, selector) {
+  const start = css.indexOf(`${selector} {`)
+  assert.ok(start >= 0, `falta o bloco ${selector}`)
+  return css.slice(start, css.indexOf('}', start))
+}
+
+function tokenValues(block) {
+  return Object.fromEntries([...block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1], m[2].toLowerCase()]))
+}
+
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+
+test('as cores das disciplinas são legíveis e não imitam avisos', () => {
+  const css = readFileSync(new URL('tokens.css', stylesDir), 'utf8')
+  for (const selector of [':root', '[data-theme="dark"]']) {
+    const tokens = tokenValues(themeBlock(css, selector))
+    const subjects = Object.keys(tokens).filter((name) => /^subj-\d$/.test(name))
+    assert.equal(subjects.length, 8, `${selector}: faltam cores de disciplina`)
+    for (const name of subjects) {
+      const ratio = contrast(tokens[name], tokens.surface)
+      assert.ok(ratio >= 4.5, `${selector} --${name}: contraste ${ratio.toFixed(2)}`)
+      for (const status of ['danger', 'success', 'warning']) {
+        assert.notEqual(tokens[name], tokens[status], `${selector} --${name} igual a --${status}`)
+      }
+    }
+  }
+})

@@ -175,6 +175,16 @@ export function dueLabel(task: Task) {
   return "Sem prazo";
 }
 
+/**
+ * A tarefa diz quando é: tem uma data, ou um prazo antigo escrito à mão.
+ * "Sem prazo" (gravado nas tarefas criadas sem data) não conta.
+ */
+export function hasDueInfo(task: Task): boolean {
+  if (taskDateKey(task)) return true;
+  const due = String(task.due || "").trim();
+  return Boolean(due) && !/sem prazo/i.test(due);
+}
+
 export function dueClass(task: Task, base: string) {
   if (task.done) return base;
   const tone = taskDueTone(task);

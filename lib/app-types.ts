@@ -167,12 +167,3 @@ export const SCHOOL_YEARS = [
   "Ensino superior",
 ];
 
-/** Paleta para os cartões de disciplina. */
-export const subjectColors = [
-  "#2440b3",
-  "#1e7a52",
-  "#9a5b00",
-  "#6b4fa0",
-  "#b3261e",
-  "#0f6e7a",
-];

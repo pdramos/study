@@ -1,93 +1,74 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, CalendarDays, MessageCircle, Plus, Search, Settings2 } from "lucide-react";
-import {
-  subjectColors,
-  type Conversation,
-  type Task,
-  type View,
-} from "@/lib/app-types";
-import { conversationCount, sortConversations } from "@/lib/chat-sessions.mjs";
-import {
-  dueLabel,
-  nextTaskFor,
-  sortByNextProof,
-  taskDueTone,
-} from "@/lib/date-utils";
+import { ArrowRight, CalendarPlus, Search, Settings2 } from "lucide-react";
+import type { Conversation, Task, View } from "@/lib/app-types";
+import { conversationCount, studyConversationFor } from "@/lib/chat-sessions.mjs";
+import { dueLabel, hasDueInfo, nextTaskFor, sortByNextProof, taskDueTone } from "@/lib/date-utils";
 import PageHeader from "@/components/PageHeader";
 import { isAssessment } from "@/lib/tasks.mjs";
+import { subjectTone } from "@/lib/subjects.mjs";
 
-const PROOF_LABEL: Record<string, string> = {
-  overdue: "Teste atrasado",
-  today: "Teste hoje",
-  soon: "Teste amanhã",
-  "": "Próximo teste",
-};
+/** "Próximo teste" / "Próximo prazo"; em atraso deixa de ser "próximo". */
+function proofLabel(task: Task, overdue: boolean) {
+  const assessment = isAssessment(task);
+  if (!hasDueInfo(task)) return assessment ? "Teste sem data" : "Por fazer";
+  if (overdue) return assessment ? "Teste" : "Prazo";
+  return assessment ? "Próximo teste" : "Próximo prazo";
+}
 
-const DUE_LABEL: Record<string, string> = {
-  overdue: "Prazo atrasado",
-  today: "Prazo hoje",
-  soon: "Prazo amanhã",
-  "": "Próximo prazo",
-};
+/** A procura só aparece quando há disciplinas suficientes para precisar dela. */
+const SEARCH_FROM = 8;
 
+/**
+ * Disciplinas como separadores de um caderno: cada cartão tem a cor da
+ * disciplina (a mesma em todas as abas), o próximo teste numa linha e um
+ * toque abre o estudo dessa disciplina.
+ */
 export default function SubjectsView({
   subjects,
   conversations,
   tasks,
   go,
-  onOpenConversation,
-  onNewChat,
+  onStudy,
+  onMarkTest,
 }: {
   subjects: string[];
   conversations: Conversation[];
   tasks: Task[];
   go: (v: View) => void;
-  onOpenConversation: (id: string) => void;
-  onNewChat: (subject?: string) => void;
+  /** Abre a última conversa da disciplina (ou começa uma). */
+  onStudy: (subject: string) => void;
+  /** Abre o Calendário com o formulário de teste já nesta disciplina. */
+  onMarkTest: (subject: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const showSearch = subjects.length >= SEARCH_FROM;
 
   const cards = useMemo(() => {
     const entries = subjects.map((subject) => {
-      const subjectConversations = sortConversations(
-        conversations.filter(
-          (conversation) => (conversation.subject || "Geral") === subject,
-        ),
-      );
-      const asked = subjectConversations.reduce(
-        (total, conversation) => total + conversationCount(conversation),
-        0,
-      );
-      const openProofs = tasks.filter(
-        (task) => task.subject === subject && !task.done,
-      ).length;
       return {
         subject,
+        tone: subjectTone(subject, subjects),
         // Um teste ou exame tem prioridade sobre uma tarefa normal da mesma
         // disciplina, mesmo que a tarefa seja mais cedo.
         proof: nextTaskFor(tasks.filter(isAssessment), subject) || nextTaskFor(tasks, subject),
-        openProofs,
-        conversations: subjectConversations,
-        last: subjectConversations[0],
-        asked,
+        // A mesma conversa que onStudy abre (Home.startStudy).
+        hasConversation: conversationCount(studyConversationFor(conversations, subject)) > 0,
       };
     });
-    const ordered = sortByNextProof(
-      entries.map((entry) => ({ s: entry.subject, proof: entry.proof })),
-    ).map(({ s }) => entries.find((entry) => entry.subject === s)!);
-    const needle = query.trim().toLowerCase();
-    return needle
-      ? ordered.filter((entry) => entry.subject.toLowerCase().includes(needle))
-      : ordered;
-  }, [subjects, conversations, tasks, query]);
+    const ordered = sortByNextProof(entries.map((entry) => ({ s: entry.subject, proof: entry.proof }))).map(
+      ({ s }) => entries.find((entry) => entry.subject === s)!,
+    );
+    const needle = showSearch ? query.trim().toLocaleLowerCase("pt-PT") : "";
+    return needle ? ordered.filter((entry) => entry.subject.toLocaleLowerCase("pt-PT").includes(needle)) : ordered;
+  }, [subjects, conversations, tasks, query, showSearch]);
 
   return (
     <>
       <PageHeader
         title="Disciplinas"
-        desc="Cada disciplina reúne as tuas conversas e os testes que tens pela frente."
+        desc="O próximo teste e as conversas de cada disciplina."
         action={
           <button className="secondary" onClick={() => go("settings")}>
             <Settings2 size={18} /> Editar disciplinas
@@ -95,11 +76,12 @@ export default function SubjectsView({
         }
       />
 
-      {subjects.length > 0 && (
+      {showSearch && (
         <div className="subjects-toolbar">
           <label className="subjects-search">
-            <Search size={14} aria-hidden="true" />
+            <Search size={16} aria-hidden="true" />
             <input
+              type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Procurar disciplina…"
@@ -109,78 +91,66 @@ export default function SubjectsView({
         </div>
       )}
 
-      <div className="subject-cards">
-        {cards.map(({ subject, proof, openProofs, last, asked }, i) => {
-          const tone = proof ? taskDueTone(proof) : "";
-          const color = subjectColors[i % subjectColors.length];
-          return (
-            <article className="subject-large" key={subject}>
-              <header className="subject-top">
-                <div
-                  className="subject-icon"
-                  style={{ color, background: `${color}18` }}
-                >
-                  <BookOpen />
-                </div>
-                <div className="subject-title">
-                  <strong>{subject}</strong>
-                  <small>
-                    {asked === 0
-                      ? "Ainda sem perguntas"
-                      : `${asked} ${asked === 1 ? "pergunta feita" : "perguntas feitas"}`}
-                  </small>
-                </div>
-              </header>
-
-              {proof ? (
-                <div className={`next-proof${tone ? ` is-${tone}` : ""}`}>
-                  <strong>{(isAssessment(proof) ? PROOF_LABEL : DUE_LABEL)[tone]}</strong>
-                  <span>{proof.title}</span>
-                  <small>
-                    {dueLabel(proof)}
-                    {openProofs > 1 ? ` · +${openProofs - 1} por fazer` : ""}
-                  </small>
-                </div>
-              ) : (
-                <div className="next-proof is-empty">
-                  <strong>Sem testes marcados</strong>
-                  <span>Adiciona o próximo teste no calendário.</span>
-                </div>
-              )}
-
-              <div className="subject-actions">
-                {last ? (
-                  <button className="subject-open" onClick={() => onOpenConversation(last.id)}>
-                    <MessageCircle size={15} /> Continuar conversa
+      {cards.length > 0 && (
+        <ul className="subject-tabs" role="list" aria-label="As tuas disciplinas">
+          {cards.map(({ subject, tone, proof, hasConversation }, index) => {
+            const dueTone = proof ? taskDueTone(proof) : "";
+            const titleId = `subject-tab-${index}`;
+            const cta = hasConversation ? "Continuar conversa" : "Começar a estudar";
+            return (
+              <li key={subject}>
+                <article className="subject-tab" data-tone={tone ?? undefined} aria-labelledby={titleId}>
+                  <h2 id={titleId} className="subject-tab-name">
+                    {subject}
+                  </h2>
+                  {proof && (
+                    <p className={`subject-tab-next${dueTone ? ` is-${dueTone}` : ""}`}>
+                      <span className="subject-tab-when">
+                        <strong>{proofLabel(proof, dueTone === "overdue")}</strong>
+                        {hasDueInfo(proof) && (
+                          <>
+                            {" · "}
+                            <span className="subject-tab-date">{dueLabel(proof)}</span>
+                          </>
+                        )}
+                      </span>
+                      <span className="subject-tab-title">{proof.title}</span>
+                    </p>
+                  )}
+                  {/* O botão principal cobre o cartão todo (sem botões dentro de botões). */}
+                  <button
+                    type="button"
+                    className="subject-tab-cta"
+                    onClick={() => onStudy(subject)}
+                    aria-label={`${cta}: ${subject}`}
+                  >
+                    {cta} <ArrowRight size={16} aria-hidden="true" />
                   </button>
-                ) : (
-                  <button className="subject-open" onClick={() => onNewChat(subject)}>
-                    <Plus size={15} /> Começar a estudar
+                  <button
+                    type="button"
+                    className="icon-btn subject-tab-test"
+                    onClick={() => onMarkTest(subject)}
+                    aria-label={`Marcar teste de ${subject}`}
+                    title={`Marcar teste de ${subject}`}
+                  >
+                    <CalendarPlus size={20} aria-hidden="true" />
                   </button>
-                )}
-                <button className="subject-add-proof" onClick={() => go("calendar")}>
-                  <CalendarDays size={13} /> Marcar teste
-                </button>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {subjects.length > 0 && cards.length === 0 && (
         <div className="panel empty">Nenhuma disciplina corresponde à procura.</div>
       )}
 
       {subjects.length === 0 && (
-        <div className="panel empty">
-          Ainda não tens disciplinas. Adiciona-as no Perfil para começares.
-          <br />
-          <button
-            className="secondary"
-            style={{ marginTop: 10 }}
-            onClick={() => go("settings")}
-          >
-            Ir para o Perfil
+        <div className="panel empty subjects-empty">
+          <p>Ainda não tens disciplinas. Escolhe-as no Perfil e cada uma fica com o seu separador aqui.</p>
+          <button className="primary" onClick={() => go("settings")}>
+            Escolher disciplinas
           </button>
         </div>
       )}

@@ -361,8 +361,6 @@
    redesenhados (Disciplinas, Tarefas, Currículo). */
 @media (max-width: 900px), (pointer: coarse) {
   .subjects-search input,
-  .subject-open,
-  .subject-add-proof,
   .career-grid .secondary {
     min-height: 44px;
   }

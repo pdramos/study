@@ -7,6 +7,7 @@ import {
   migrateChatsToConversations,
   newConversation,
   sortConversations,
+  studyConversationFor,
 } from '../lib/chat-sessions.mjs'
 
 test('uma conversa nova começa vazia, com disciplina e timestamps', () => {
@@ -87,4 +88,21 @@ test('não migra duas vezes quando já existem conversas', () => {
   }
   const migrated = migrateChatsToConversations(state)
   assert.deepEqual(migrated, state)
+})
+
+test('estudar uma disciplina abre a conversa mais recente com perguntas', () => {
+  const ask = (text) => [{ role: 'user', text }, { role: 'ai', text: 'ok' }]
+  const conversations = [
+    { id: 'velha', subject: 'Matemática', messages: ask('a'), updatedAt: '2026-11-01T10:00:00.000Z' },
+    { id: 'vazia', subject: 'Matemática', messages: [], updatedAt: '2026-11-03T10:00:00.000Z' },
+    { id: 'outra', subject: 'Português', messages: ask('b'), updatedAt: '2026-11-04T10:00:00.000Z' },
+  ]
+  assert.equal(studyConversationFor(conversations, 'Matemática').id, 'velha')
+})
+
+test('sem perguntas, reaproveita a conversa vazia; sem conversas, nada', () => {
+  const conversations = [{ id: 'vazia', subject: 'Biologia', messages: [], updatedAt: '2026-11-03T10:00:00.000Z' }]
+  assert.equal(studyConversationFor(conversations, 'Biologia').id, 'vazia')
+  assert.equal(studyConversationFor(conversations, 'Física'), null)
+  assert.equal(studyConversationFor([{ id: 'g', messages: [] }], 'Geral').id, 'g')
 })

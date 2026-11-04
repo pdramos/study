@@ -100,7 +100,28 @@
      branco, nos dois temas. */
   --cover: var(--brand);
   --cover-band: #ffffff2e;
+
+  /* Cores das disciplinas (lib/subjects.mjs): todas com ≥ 4,5:1 sobre
+     --surface, para servirem de ponto, faixa ou texto. */
+  --subj-0: #2440b3;
+  --subj-1: #0f6e7a;
+  --subj-2: #a3367a;
+  --subj-3: #4f6b1c;
+  --subj-4: #6b4fa0;
+  --subj-5: #7a5a44;
+  --subj-6: #1b6a9c;
+  --subj-7: #4c5a75;
 }
+
+/* Cada elemento com data-tone recebe a cor da sua disciplina em --subject. */
+[data-tone="0"] { --subject: var(--subj-0); }
+[data-tone="1"] { --subject: var(--subj-1); }
+[data-tone="2"] { --subject: var(--subj-2); }
+[data-tone="3"] { --subject: var(--subj-3); }
+[data-tone="4"] { --subject: var(--subj-4); }
+[data-tone="5"] { --subject: var(--subj-5); }
+[data-tone="6"] { --subject: var(--subj-6); }
+[data-tone="7"] { --subject: var(--subj-7); }
 
 /* --- Cor pessoal ----------------------------------------------------------
    A cor escolhida no perfil substitui a marca em toda a app. Todas têm
@@ -146,6 +167,15 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 18px 40px rgba(0, 0, 0, 0.55);
   --scrim: rgba(0, 0, 0, 0.55);
+
+  --subj-0: #8fa5ff;
+  --subj-1: #5cc6d3;
+  --subj-2: #ec8ac4;
+  --subj-3: #a8c96a;
+  --subj-4: #b9a3ff;
+  --subj-5: #c9a68c;
+  --subj-6: #6fb6e6;
+  --subj-7: #a9b5cc;
 }
 
 [data-theme="dark"][data-color="blue"]   { --brand: #8fa5ff; --brand-ink: #b9c6ff; --brand-soft: #1e2742; --cover: #2440b3; }

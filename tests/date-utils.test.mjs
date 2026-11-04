@@ -6,7 +6,7 @@ import { stripTypeScriptTypes } from 'node:module'
 // Testa o código real de lib/date-utils.ts: o Node remove os tipos e o
 // módulo é carregado como ESM.
 const source = stripTypeScriptTypes(readFileSync(new URL('../lib/date-utils.ts', import.meta.url), 'utf8'))
-const { addDaysToKey, parseLegacyDue } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+const { addDaysToKey, hasDueInfo, parseLegacyDue } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
 
 const at = (iso) => new Date(iso)
 
@@ -61,4 +61,11 @@ test('uma tarefa feita nunca diz "Atrasada"', () => {
   const label = doneLabel({ id: 'f', title: 'f', due: '', date: '2020-01-05', done: true })
   assert.equal(label.includes('Atrasada'), false)
   assert.ok(label.startsWith('Feita'))
+})
+
+test('"Sem prazo" não conta como prazo; uma data ou texto antigo contam', () => {
+  assert.equal(hasDueInfo({ title: 'a', due: 'Sem prazo', done: false }), false)
+  assert.equal(hasDueInfo({ title: 'a', due: '', done: false }), false)
+  assert.equal(hasDueInfo({ title: 'a', due: 'Sem prazo', date: '2026-11-06', done: false }), true)
+  assert.equal(hasDueInfo({ title: 'a', due: 'Próxima aula', done: false }), true)
 })

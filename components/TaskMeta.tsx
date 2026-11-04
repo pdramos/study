@@ -1,5 +1,6 @@
 import type { Task } from "@/lib/app-types";
 import { effectiveKind, isAssessment, kindLabel } from "@/lib/tasks.mjs";
+import { SubjectDot } from "@/components/SubjectTone";
 
 /**
  * Disciplina e tipo de uma tarefa, numa linha. Não mostra nada para uma
@@ -14,7 +15,12 @@ export default function TaskMeta({ task }: { task: Task }) {
       {showKind && (
         <span className={`task-kind${isAssessment(task) ? " is-assessment" : ""}`}>{kindLabel(kind)}</span>
       )}
-      {task.subject && <span>{task.subject}</span>}
+      {task.subject && (
+        <span className="task-subject">
+          <SubjectDot subject={task.subject} />
+          {task.subject}
+        </span>
+      )}
     </span>
   );
 }

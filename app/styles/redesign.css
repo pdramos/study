@@ -81,31 +81,6 @@
   outline: none;
 }
 
-.subject-spark {
-  margin-left: auto;
-  opacity: 0.35;
-  transition: opacity var(--t-fast) var(--ease);
-}
-
-.subject-large:hover .subject-spark {
-  opacity: 0.9;
-}
-
-.next-proof.is-empty {
-  border-left-color: var(--rule-strong);
-  background: transparent;
-}
-
-.next-proof.is-empty strong {
-  color: var(--ink-3);
-}
-
-.next-proof.is-empty span {
-  color: var(--ink-3);
-  font-weight: 500;
-  font-style: italic;
-}
-
 .subject-blank {
   margin: 10px 0 0;
   color: var(--ink-3);
@@ -351,23 +326,6 @@
 /* --- Assistente: conversa centrada, sem esticar em ecrãs largos -------- */
 
 /* --- Disciplinas: grelha estável e igual altura ---------------------- */
-
-.subject-cards {
-  grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
-  align-items: stretch;
-}
-
-.subject-large {
-  gap: 8px;
-}
-
-.subject-large .next-proof {
-  width: 100%;
-}
-
-.subject-large .subject-last {
-  margin-top: 0;
-}
 
 .subject-blank {
   flex: 1;

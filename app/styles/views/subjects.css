@@ -1,0 +1,157 @@
+/* Disciplinas: um separador de caderno por disciplina.
+   A cor vem de data-tone (lib/subjects.mjs + tokens.css) e é a mesma em
+   todas as abas. */
+
+.subject-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subject-tabs > li {
+  display: flex;
+  min-width: 0;
+}
+
+.subject-tab {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 64px 4px 26px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+/* A lombada do separador, na cor da disciplina. */
+.subject-tab::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 8px;
+  background: var(--subject, var(--ink-3));
+  content: "";
+}
+
+.subject-tab:hover {
+  border-color: color-mix(in srgb, var(--subject, var(--ink-3)) 45%, var(--rule));
+  box-shadow: var(--shadow-1);
+}
+
+.subject-tab-name {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.subject-tab-next {
+  display: grid;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.subject-tab-when strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.subject-tab-next.is-today .subject-tab-date,
+.subject-tab-next.is-soon .subject-tab-date {
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.subject-tab-next.is-overdue .subject-tab-date {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* O nome do teste pode ocupar até duas linhas. */
+.subject-tab-title {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Botão principal: o ::after estende o toque ao cartão todo. */
+.subject-tab-cta {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--subject, var(--ink-3));
+  font-size: var(--text-md);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.subject-tab-cta::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+  content: "";
+}
+
+.subject-tab-cta svg { transition: transform var(--t-fast) var(--ease); }
+.subject-tab:hover .subject-tab-cta svg { transform: translateX(3px); }
+
+.subject-tab-cta:focus-visible { outline: none; }
+
+.subject-tab-cta:focus-visible::after {
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
+}
+
+.subject-tab-test {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+}
+
+.subject-tab-test:hover { color: var(--subject, var(--ink-3)); }
+.subject-tab-test svg { width: 20px; height: 20px; }
+
+.subjects-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.subjects-empty p { margin: 0; }
+
+/* Ponto com a cor da disciplina (Hoje, Tarefas, Calendário). */
+.subject-dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--subject, var(--ink-3));
+}
+
+@media (max-width: 560px) {
+  .subject-tab { padding: 12px 60px 2px 22px; }
+}
