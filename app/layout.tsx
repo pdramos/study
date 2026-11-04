@@ -6,6 +6,7 @@ import './styles/app.css'
 import './styles/shell.css'
 import './styles/today.css'
 import './styles/redesign.css'
+import './styles/views/chat.css'
 import './styles/marketing.css'
 
 const display = Bricolage_Grotesque({

@@ -64,3 +64,26 @@ export const CHAT_SUGGESTIONS: [string, string][] = [
     "Ajuda-me a organizar 5 sessões para estudar Matemática A esta semana. Pergunta primeiro a data do teste.",
   ],
 ];
+
+/**
+ * Sugestões ligadas à disciplina da conversa. Tocar numa sugestão só preenche
+ * a caixa de escrita: o aluno revê e envia, por isso não gasta perguntas.
+ */
+export function chatSuggestions(subject?: string): [string, string][] {
+  const name = subject && subject !== "Geral" ? subject : "";
+  if (!name) return CHAT_SUGGESTIONS;
+  return [
+    [
+      "Explicar um tema",
+      `Explica-me, passo a passo, um tema de ${name}. Pergunta-me primeiro qual é.`,
+    ],
+    [
+      "Testa-me",
+      `Faz-me 3 perguntas de ${name}, uma de cada vez, e explica os meus erros. Pergunta primeiro a matéria.`,
+    ],
+    [
+      "Plano de estudo",
+      `Ajuda-me a organizar a semana para estudar ${name}. Pergunta primeiro a data do teste.`,
+    ],
+  ];
+}

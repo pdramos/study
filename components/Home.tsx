@@ -606,6 +606,8 @@ export default function Home() {
 
   function openConversation(id: string) {
     setActiveChatId(id);
+    // Um erro de outra conversa não deve oferecer "Tentar de novo" aqui.
+    setChatError("");
     navigate("chat");
   }
 
