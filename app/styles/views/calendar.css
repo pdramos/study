@@ -1,0 +1,383 @@
+/* Calendário: semana (por omissão) e mês com dias que se podem tocar. */
+
+.cal-panel { padding: 16px 18px 8px; }
+
+.cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+/* Semana | Mês */
+.cal-mode {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+
+.cal-mode button {
+  min-width: 76px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.cal-mode button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.cal-nav {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cal-nav .icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.cal-nav .icon-btn svg { width: 20px; height: 20px; }
+
+.cal-period {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.cal-period-name {
+  color: var(--ink-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.cal-today {
+  flex: none;
+  min-height: 44px;
+}
+
+/* No período atual o botão fica escondido mas guarda o lugar. */
+.cal-today[data-hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.cal-overdue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin: 0 0 6px;
+  padding: 4px 12px;
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.cal-overdue .sub-link { min-height: 44px; }
+
+/* --- Semana ------------------------------------------------------------- */
+
+.cal-week {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-day {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 44px;
+  align-items: start;
+  gap: 6px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.cal-day:first-child { border-top: 0; }
+
+.cal-day.is-today {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-top-color: transparent;
+  border-radius: var(--r-md);
+  background: var(--brand-soft);
+}
+
+.cal-day.is-today + .cal-day { border-top-color: transparent; }
+
+.cal-day-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding-top: 2px;
+  line-height: 1.15;
+}
+
+.cal-day-wd {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.cal-day-n {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-day.is-today .cal-day-wd,
+.cal-day.is-today .cal-day-n { color: var(--brand-ink); }
+
+.cal-day.is-past .cal-day-n { color: var(--ink-3); }
+
+.cal-day-items {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.cal-day-empty {
+  margin: 0;
+  padding: 10px 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.cal-day-add {
+  width: 44px;
+  height: 44px;
+}
+
+.cal-day-add svg { width: 20px; height: 20px; }
+
+.cal-day-form {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+/* Tarefas de um dia (semana e dia escolhido no mês). */
+.cal-items {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-item {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 10px 7px 12px;
+  border-left: 4px solid var(--subject, var(--rule-strong));
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--surface-2);
+}
+
+.cal-item strong {
+  color: var(--ink);
+  font-size: var(--text-md);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cal-late {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.cal-item.is-done strong {
+  color: var(--ink-3);
+  font-weight: 600;
+  text-decoration: line-through;
+}
+
+.cal-day.is-today .cal-item { background: var(--surface); }
+
+/* --- Mês ---------------------------------------------------------------- */
+
+.cal-month-head,
+.cal-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cal-month-head span {
+  padding: 4px 0;
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-align: center;
+}
+
+.cal-mday {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-mday:hover { background: var(--surface-2); }
+
+.cal-mday[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.cal-mday.is-past { color: var(--ink-3); }
+
+.cal-mday-n {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+/* Hoje: número em círculo na cor do caderno (≥ 4,5:1 nos dois temas). */
+.cal-mday[aria-current="date"] .cal-mday-n {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.cal-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+  min-height: 13px;
+  overflow: hidden;
+}
+
+.cal-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--subject, var(--ink-3));
+}
+
+.cal-more {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+.cal-selected {
+  margin-top: 12px;
+  padding: 12px 0 10px;
+  border-top: 1px solid var(--rule);
+}
+
+.cal-selected-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.cal-selected-head .secondary { min-height: 44px; }
+
+.cal-selected-head h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.cal-selected-today { color: var(--ink-3); font-weight: 600; }
+
+.cal-selected .cal-day-form { margin-bottom: 10px; }
+
+/* Telemóvel: o calendário ocupa a largura toda, para os 7 dias do mês
+   terem pelo menos 44 px cada. */
+@media (max-width: 420px) {
+  .cal-panel {
+    /* Anula o padding de .main (16 px no telemóvel, shell.css). */
+    margin-inline: -16px;
+    padding: 12px 0 4px;
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .cal-toolbar,
+  .cal-overdue,
+  .cal-week,
+  .cal-selected { margin-inline: 16px; }
+
+  .cal-month-head,
+  .cal-month-grid { gap: 0; }
+
+  .cal-mode { flex: 1 1 100%; }
+  .cal-mode button { flex: 1; }
+  .cal-nav { flex-basis: 100%; }
+}
+
+/* Alto Contraste do Windows: estados que dependem de cores de fundo. */
+@media (forced-colors: active) {
+  .cal-mode button[aria-pressed="true"],
+  .cal-mday[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .cal-mday[aria-current="date"] .cal-mday-n {
+    forced-color-adjust: none;
+    background: ButtonText;
+    color: ButtonFace;
+  }
+
+  .cal-dot {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  /* O foco continua visível por cima da marca de "escolhido". */
+  .cal-mode button[aria-pressed="true"]:focus-visible,
+  .cal-mday[aria-pressed="true"]:focus-visible {
+    outline: 3px solid CanvasText;
+    outline-offset: 2px;
+  }
+}

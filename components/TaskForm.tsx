@@ -50,11 +50,23 @@ export default function TaskForm({
   const [title, setTitle] = useState(defaults?.title || "");
   const [kind, setKind] = useState<TaskKind>(initialKind);
   const [subject, setSubject] = useState(initialSubject);
-  const [due, setDue] = useState<DueChoice>(defaults?.date || requireDate ? "pick" : "none");
+  const [due, setDue] = useState<DueChoice>(() => {
+    // Uma data já escolhida (ex.: "+" num dia do Calendário) acende o chip certo.
+    if (defaults?.date) {
+      const now = dayKey(new Date());
+      if (defaults.date === now) return "today";
+      if (defaults.date === addDaysToKey(now, 1)) return "tomorrow";
+      return "pick";
+    }
+    return requireDate ? "pick" : "none";
+  });
   const [date, setDate] = useState(defaults?.date || "");
   const [titleError, setTitleError] = useState("");
   const [dateError, setDateError] = useState("");
   const [touched, setTouched] = useState(false);
+  // O aluno ainda não mexeu no prazo: um "Hoje"/"Amanhã" vindo de defaults.date
+  // continua a ser essa data, mesmo que passe a meia-noite com o formulário aberto.
+  const [dueTouched, setDueTouched] = useState(false);
   const expanded = requireDate || startExpanded || touched || title.trim().length > 0;
 
   useEffect(() => {
@@ -62,8 +74,25 @@ export default function TaskForm({
   }, [autoFocus]);
 
   const today = dayKey(new Date());
-  const resolvedDate =
-    due === "today" ? today : due === "tomorrow" ? addDaysToKey(today, 1) : due === "pick" ? date : "";
+  // Enquanto o aluno não mexe no prazo, vale a data recebida, e o chip aceso
+  // acompanha o dia de hoje (depois da meia-noite "Hoje" passa a "Escolher data").
+  const pristineDate = !dueTouched && defaults?.date ? defaults.date : null;
+  const shownDue: DueChoice = pristineDate
+    ? pristineDate === today
+      ? "today"
+      : pristineDate === addDaysToKey(today, 1)
+        ? "tomorrow"
+        : "pick"
+    : due;
+  const resolvedDate = pristineDate
+    ? pristineDate
+    : due === "today"
+        ? today
+        : due === "tomorrow"
+          ? addDaysToKey(today, 1)
+          : due === "pick"
+            ? date
+            : "";
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -72,7 +101,7 @@ export default function TaskForm({
       titleRef.current?.focus();
       return;
     }
-    if ((requireDate || due === "pick") && !resolvedDate) {
+    if ((requireDate || shownDue === "pick") && !resolvedDate) {
       setDateError("Escolhe a data.");
       dateRef.current?.focus();
       return;
@@ -173,16 +202,17 @@ export default function TaskForm({
                   <input
                     type="radio"
                     name={`${id}-due`}
-                    checked={due === value}
+                    checked={shownDue === value}
                     onChange={() => {
                       setDue(value);
+                      setDueTouched(true);
                       setDateError("");
                     }}
                   />
                   <span>{label}</span>
                 </label>
               ))}
-              {due === "pick" && (
+              {shownDue === "pick" && (
                 <input
                   ref={dateRef}
                   className="input task-form-date"
@@ -190,6 +220,8 @@ export default function TaskForm({
                   value={date}
                   onChange={(event) => {
                     setDate(event.target.value);
+                    setDue("pick");
+                    setDueTouched(true);
                     if (event.target.value) setDateError("");
                   }}
                   aria-label={requireDate ? "Data (obrigatória)" : "Data"}

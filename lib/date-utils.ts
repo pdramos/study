@@ -100,6 +100,69 @@ export function formatFullDate(key: string) {
   }).format(new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12)));
 }
 
+/** Segunda-feira da semana de `key` (em Portugal a semana começa à segunda). */
+export function weekStartKey(key: string) {
+  const parts = dateKeyParts(key);
+  if (!parts) return key;
+  const weekday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12)).getUTCDay();
+  return addDaysToKey(key, -((weekday + 6) % 7));
+}
+
+/** Os 7 dias (segunda a domingo) da semana que começa em `startKey`. */
+export function weekKeys(startKey: string) {
+  return Array.from({ length: 7 }, (_, index) => addDaysToKey(startKey, index));
+}
+
+/** "4–10 nov" ou "30 out – 5 nov". */
+export function formatWeekRange(startKey: string) {
+  const start = dateKeyParts(startKey);
+  const end = dateKeyParts(addDaysToKey(startKey, 6));
+  if (!start || !end) return "";
+  if (start.month === end.month) return `${start.day}–${end.day} ${MONTHS_SHORT[end.month - 1]}`;
+  return `${start.day} ${MONTHS_SHORT[start.month - 1]} – ${end.day} ${MONTHS_SHORT[end.month - 1]}`;
+}
+
+/** "novembro de 2026". */
+export function formatMonthYear(year: number, month: number) {
+  return new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, month - 1, 15, 12)),
+  );
+}
+
+/** Dias de um mês numa grelha de segunda a domingo; null nas casas vazias. */
+export function monthGrid(year: number, month: number): (string | null)[] {
+  const first = new Date(Date.UTC(year, month - 1, 1, 12));
+  const lead = (first.getUTCDay() + 6) % 7;
+  const count = new Date(Date.UTC(year, month, 0, 12)).getUTCDate();
+  const cells: (string | null)[] = Array.from({ length: lead }, () => null);
+  for (let day = 1; day <= count; day += 1) {
+    cells.push(`${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
+  }
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
+/**
+ * Tarefas de um dia: por fazer primeiro (testes e exames à frente), depois as
+ * concluídas.
+ */
+export function tasksOnDay(
+  tasks: Task[],
+  key: string,
+  // Quem chama pode passar isAssessment (lib/tasks.mjs), que deduz o tipo de
+  // tarefas antigas; aqui não se importa nada para o módulo continuar puro.
+  isPriority: (task: Task) => boolean = (task) => task.kind === "teste" || task.kind === "exame",
+) {
+  const rank = (task: Task) => (task.done ? 2 : isPriority(task) ? 0 : 1);
+  return tasks.filter((task) => taskDateKey(task) === key).sort((a, b) => rank(a) - rank(b));
+}
+
+/** "1 prazo", "2 prazos", "sem prazos". */
+export function countLabel(count: number, singular: string, plural: string, none = `sem ${plural}`) {
+  if (count === 0) return none;
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 /** Datas antigas ficaram guardadas como texto ("Sex, 24 out"). */
 export function parseLegacyDue(value: string, now = new Date()): string | null {
   if (!value || /sem prazo/i.test(value)) return null;

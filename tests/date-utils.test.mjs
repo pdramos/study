@@ -6,7 +6,7 @@ import { stripTypeScriptTypes } from 'node:module'
 // Testa o código real de lib/date-utils.ts: o Node remove os tipos e o
 // módulo é carregado como ESM.
 const source = stripTypeScriptTypes(readFileSync(new URL('../lib/date-utils.ts', import.meta.url), 'utf8'))
-const { addDaysToKey, hasDueInfo, parseLegacyDue } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+const { addDaysToKey, countLabel, formatWeekRange, hasDueInfo, monthGrid, parseLegacyDue, tasksOnDay, weekKeys, weekStartKey } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
 
 const at = (iso) => new Date(iso)
 
@@ -68,4 +68,49 @@ test('"Sem prazo" não conta como prazo; uma data ou texto antigo contam', () =>
   assert.equal(hasDueInfo({ title: 'a', due: '', done: false }), false)
   assert.equal(hasDueInfo({ title: 'a', due: 'Sem prazo', date: '2026-11-06', done: false }), true)
   assert.equal(hasDueInfo({ title: 'a', due: 'Próxima aula', done: false }), true)
+})
+
+test('a semana começa à segunda-feira', () => {
+  assert.equal(weekStartKey('2026-11-04'), '2026-11-02') // quarta
+  assert.equal(weekStartKey('2026-11-02'), '2026-11-02') // segunda
+  assert.equal(weekStartKey('2026-11-08'), '2026-11-02') // domingo
+  assert.deepEqual(weekKeys('2026-12-28').slice(-2), ['2027-01-02', '2027-01-03'])
+})
+
+test('intervalo da semana no mesmo mês e entre meses', () => {
+  assert.equal(formatWeekRange('2026-11-02'), '2–8 nov')
+  assert.equal(formatWeekRange('2026-10-26'), '26 out – 1 nov')
+})
+
+test('grelha do mês começa à segunda e completa a última semana', () => {
+  const cells = monthGrid(2026, 11) // 1 de novembro de 2026 é domingo
+  assert.equal(cells.length % 7, 0)
+  assert.equal(cells.slice(0, 6).every((cell) => cell === null), true)
+  assert.equal(cells[6], '2026-11-01')
+  assert.equal(cells.filter(Boolean).length, 30)
+})
+
+test('tarefas de um dia: testes primeiro, concluídas no fim', () => {
+  const tasks = [
+    { id: 'a', title: 'Ficha', kind: 'tarefa', due: '', date: '2026-11-06', done: false },
+    { id: 'b', title: 'Feito', kind: 'teste', due: '', date: '2026-11-06', done: true },
+    { id: 'c', title: 'Teste', kind: 'teste', due: '', date: '2026-11-06', done: false },
+    { id: 'd', title: 'Outro dia', kind: 'teste', due: '', date: '2026-11-07', done: false },
+  ]
+  assert.deepEqual(tasksOnDay(tasks, '2026-11-06').map((task) => task.id), ['c', 'a', 'b'])
+})
+
+test('contagens no singular e no plural', () => {
+  assert.equal(countLabel(0, 'prazo', 'prazos'), 'sem prazos')
+  assert.equal(countLabel(1, 'prazo', 'prazos'), '1 prazo')
+  assert.equal(countLabel(3, 'prazo', 'prazos'), '3 prazos')
+})
+
+test('tarefas de um dia: quem chama decide o que é um teste (tipo deduzido)', () => {
+  const tasks = [
+    { id: 'ficha', title: 'Ficha 3', kind: 'tarefa', due: '', date: '2026-11-06', done: false },
+    { id: 'antigo', title: 'Teste de Matemática', due: '', date: '2026-11-06', done: false },
+  ]
+  const deduced = (task) => task.kind === 'teste' || /teste/i.test(task.title)
+  assert.deepEqual(tasksOnDay(tasks, '2026-11-06', deduced).map((task) => task.id), ['antigo', 'ficha'])
 })

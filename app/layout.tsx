@@ -10,6 +10,7 @@ import './styles/views/chat.css'
 import './styles/views/tasks.css'
 import './styles/views/focus.css'
 import './styles/views/subjects.css'
+import './styles/views/calendar.css'
 import './styles/marketing.css'
 
 const display = Bricolage_Grotesque({

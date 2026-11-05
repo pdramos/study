@@ -1239,6 +1239,7 @@ export default function Home() {
       {view === "calendar" && (
         <CalendarView
           state={appState}
+          onOpenTasks={() => navigate("tasks")}
           startWithForm={calendarForm}
           onFormStarted={() => setCalendarForm(null)}
           onCreate={createTask}
