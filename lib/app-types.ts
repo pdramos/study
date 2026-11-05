@@ -120,7 +120,9 @@ export type View =
   | "career"
   | "premium"
   | "pomodoro"
-  | "settings";
+  | "settings"
+  /** Atalho da navegação: abre a Agenda no último modo (Lista, Semana ou Mês). */
+  | "agenda";
 
 /** Limites do plano gratuito, partilhados por toda a interface. */
 export const freeLimits = getPlanLimits("free");

@@ -38,6 +38,10 @@ import Dashboard from "@/components/views/Dashboard";
 import ChatView from "@/components/views/ChatView";
 import SubjectsView from "@/components/views/SubjectsView";
 import { SubjectsProvider } from "@/components/SubjectTone";
+import type { AgendaMode } from "@/components/AgendaSwitch";
+
+const AGENDA_MODE_KEY = "studyai_agenda_mode";
+const CALENDAR_MODE_KEY = "studyai_calendar_mode";
 import CalendarView from "@/components/views/CalendarView";
 import TasksView from "@/components/views/TasksView";
 import SummariesView from "@/components/views/SummariesView";
@@ -70,6 +74,34 @@ export default function Home() {
   const [chatDraft, setChatDraft] = useState("");
   // Abrir o Calendário já com o formulário de teste (primeiros passos).
   const [calendarForm, setCalendarForm] = useState<{ subject?: string } | null>(null);
+  // Modo da Agenda (Lista = Tarefas; Semana/Mês = Calendário), guardado neste
+  // dispositivo: "Agenda" na navegação abre o último usado.
+  const [agendaMode, setAgendaModeState] = useState<AgendaMode>("list");
+  // Semana ou Mês, à parte: escolher a Lista não apaga esta preferência.
+  const [calendarMode, setCalendarMode] = useState<"week" | "month">("week");
+  // O que estava a ser escrito no formulário da Agenda (Lista ou Calendário).
+  const [agendaDraft, setAgendaDraft] = useState("");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(AGENDA_MODE_KEY);
+      const calendar = localStorage.getItem(CALENDAR_MODE_KEY);
+      if (saved === "list" || saved === "week" || saved === "month") setAgendaModeState(saved);
+      if (calendar === "week" || calendar === "month") setCalendarMode(calendar);
+    } catch {}
+  }, []);
+
+  function rememberAgendaMode(mode: AgendaMode) {
+    setAgendaModeState(mode);
+    try {
+      localStorage.setItem(AGENDA_MODE_KEY, mode);
+    } catch {}
+    if (mode !== "list") {
+      setCalendarMode(mode);
+      try {
+        localStorage.setItem(CALENDAR_MODE_KEY, mode);
+      } catch {}
+    }
+  }
   const [activeChatId, setActiveChatId] = useState("");
   const startedRef = useRef(false);
   const [chatBusy, setChatBusy] = useState(false);
@@ -81,6 +113,7 @@ export default function Home() {
   const [summaryError, setSummaryError] = useState("");
   // Ao sair da conta, nada do resumo (texto, resultado, erro) passa para a seguinte.
   function resetSummaryDraft() {
+    setAgendaDraft("");
     setSummaryBusy(false);
     setSummaryText("");
     setSummaryOutput("");
@@ -810,8 +843,19 @@ export default function Home() {
   }
 
   function navigate(next: View) {
-    setView(next);
+    // "agenda" é só um atalho: abre a Lista (Tarefas) ou o Calendário.
+    const target: View = next === "agenda" ? (agendaMode === "list" ? "tasks" : "calendar") : next;
+    // Abrir a Lista ou o Calendário por outro caminho também conta como o
+    // último modo usado (o destino "Agenda" ativo leva ao ecrã que se vê).
+    if (target === "tasks" && agendaMode !== "list") rememberAgendaMode("list");
+    else if (target === "calendar" && agendaMode === "list") rememberAgendaMode(calendarMode);
+    setView(target);
     window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function changeAgendaMode(mode: AgendaMode) {
+    rememberAgendaMode(mode);
+    setView(mode === "list" ? "tasks" : "calendar");
   }
 
   function startStudy(subject?: string) {
@@ -1260,6 +1304,10 @@ export default function Home() {
       {view === "calendar" && (
         <CalendarView
           state={appState}
+          mode={agendaMode === "list" ? calendarMode : agendaMode}
+          onModeChange={changeAgendaMode}
+          draftTitle={agendaDraft}
+          onDraftTitle={setAgendaDraft}
           onOpenTasks={() => navigate("tasks")}
           startWithForm={calendarForm}
           onFormStarted={() => setCalendarForm(null)}
@@ -1275,6 +1323,9 @@ export default function Home() {
           onClearDone={clearDoneTasks}
           toggle={toggleTask}
           remove={removeTask}
+          onAgendaMode={changeAgendaMode}
+          draftTitle={agendaDraft}
+          onDraftTitle={setAgendaDraft}
         />
       )}
       {view === "summaries" && (

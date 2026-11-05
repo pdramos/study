@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { SavedState, Task } from "@/lib/app-types";
 import { useTodayKey } from "@/components/useTodayKey";
@@ -24,20 +24,9 @@ import PageHeader from "@/components/PageHeader";
 import TaskForm, { type NewTask } from "@/components/TaskForm";
 import TaskMeta from "@/components/TaskMeta";
 import { useSubjectTone } from "@/components/SubjectTone";
+import AgendaSwitch, { type AgendaMode } from "@/components/AgendaSwitch";
 
-type Mode = "week" | "month";
-
-/** A vista escolhida fica neste dispositivo (conveniência, não é dado da conta). */
-const MODE_KEY = "studyai_calendar_mode";
 const MONTH_HEAD = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
-
-function readMode(): Mode {
-  try {
-    return localStorage.getItem(MODE_KEY) === "month" ? "month" : "week";
-  } catch {
-    return "week";
-  }
-}
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -48,18 +37,25 @@ function weekdayShort(key: string) {
 }
 
 /**
- * Calendário: por omissão a semana (segunda a domingo), com o "+" de cada dia
+ * Agenda em Semana ou Mês (a Lista é o TasksView). Semana (segunda a domingo), com o "+" de cada dia
  * a abrir o formulário já com a data. O Mês mostra os dias como botões; tocar
  * num dia mostra o que tem.
  */
 export default function CalendarView({
   state,
+  mode,
+  onModeChange,
   onCreate,
   onOpenTasks,
   startWithForm = null,
   onFormStarted,
+  draftTitle = "",
+  onDraftTitle,
 }: {
   state: SavedState;
+  /** Modo da Agenda (Home guarda-o neste dispositivo). */
+  mode: "week" | "month";
+  onModeChange: (mode: AgendaMode) => void;
   onCreate: (task: NewTask) => void;
   /** Vai para Tarefas (prazos em atraso de semanas anteriores). */
   onOpenTasks?: () => void;
@@ -69,26 +65,36 @@ export default function CalendarView({
    */
   startWithForm?: { subject?: string } | null;
   onFormStarted?: () => void;
+  /** O que estava a ser escrito na Agenda: reabre o formulário com esse texto. */
+  draftTitle?: string;
+  onDraftTitle?: (title: string) => void;
 }) {
   const todayKey = useTodayKey();
-  // Começa na semana (igual no servidor e no browser) e lê a vista guardada
-  // antes de pintar, para não piscar nem haver diferenças na hidratação.
-  const [mode, setModeState] = useState<Mode>("week");
-  useLayoutEffect(() => {
-    const saved = readMode();
-    if (saved !== "week") setModeState(saved);
-  }, []);
   const [weekOffset, setWeekOffset] = useState(0);
   const [monthOffset, setMonthOffset] = useState(0);
   const [selected, setSelected] = useState(todayKey);
   // Onde está aberto o formulário: "top" (cabeçalho), um dia (YYYY-MM-DD) ou fechado.
-  const [formAt, setFormAt] = useState<string | null>(startWithForm ? "top" : null);
+  const [formAt, setFormAt] = useState<string | null>(startWithForm || draftTitle ? "top" : null);
+  // Porque está aberto o formulário do cabeçalho: vindo de outra página
+  // ("Marcar teste", com o título vazio), reaberto pelo rascunho (sem roubar
+  // o foco) ou aberto pelo botão.
+  const [topSource, setTopSource] = useState<"elsewhere" | "draft" | "button">(
+    startWithForm ? "elsewhere" : draftTitle ? "draft" : "button",
+  );
   // Disciplina pré-escolhida só para o formulário aberto a partir de outra página.
   const [formSubject, setFormSubject] = useState(startWithForm?.subject || "");
   const toggleRef = useRef<HTMLButtonElement>(null);
   const prevRef = useRef<HTMLButtonElement>(null);
   // Resumo curto anunciado ao escolher um dia no Mês.
   const [dayAnnounce, setDayAnnounce] = useState("");
+
+  // Trocar Semana/Mês fecha só um formulário de dia; o do cabeçalho (com o que
+  // já foi escrito) fica.
+  const [seenMode, setSeenMode] = useState(mode);
+  if (seenMode !== mode) {
+    setSeenMode(mode);
+    setFormAt((at) => (at === "top" ? at : null));
+  }
 
   // O dia mudou com a página aberta (ex.: depois da meia-noite).
   const [seenToday, setSeenToday] = useState(todayKey);
@@ -123,22 +129,18 @@ export default function CalendarView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function setMode(next: Mode) {
-    setModeState(next);
-    // Fecha só um formulário de dia; o do cabeçalho (com o que já foi escrito) fica.
-    setFormAt((at) => (at === "top" ? at : null));
-    try {
-      localStorage.setItem(MODE_KEY, next);
-    } catch {}
-  }
-
   function openForm(at: string) {
     setFormSubject("");
     setFormAt(at);
+    if (at === "top") setTopSource("button");
+    // O formulário de um dia substitui o do cabeçalho: o rascunho deste sai.
+    else onDraftTitle?.("");
   }
 
   function closeForm(at: string) {
     setFormAt(null);
+    // Fechar de propósito (ou guardar) deita fora o rascunho do cabeçalho.
+    if (at === "top") onDraftTitle?.("");
     // O foco volta ao botão que abriu o formulário.
     window.requestAnimationFrame(() => {
       const origin =
@@ -154,10 +156,16 @@ export default function CalendarView({
         key={`${at}|${formSubject}`}
         subjects={state.subjects}
         requireDate
-        defaults={{ kind: "teste", subject: formSubject, date }}
+        defaults={{
+          kind: "teste",
+          subject: formSubject,
+          date,
+          title: at === "top" && topSource !== "elsewhere" ? draftTitle : undefined,
+        }}
+        onTitleChange={at === "top" ? onDraftTitle : undefined}
         submitLabel="Guardar"
         titleLabel="Nome do teste ou prazo"
-        autoFocus
+        autoFocus={!(at === "top" && topSource === "draft")}
         onSubmit={(task) => {
           onCreate(task);
           closeForm(at);
@@ -233,8 +241,8 @@ export default function CalendarView({
   return (
     <>
       <PageHeader
-        title="Calendário"
-        desc="A tua semana de testes e prazos, dia a dia."
+        title="Agenda"
+        desc="Tarefas, testes e prazos: em lista, por semana ou por mês."
         action={
           <button
             ref={toggleRef}
@@ -248,6 +256,8 @@ export default function CalendarView({
         }
       />
 
+      <AgendaSwitch mode={mode} onChange={onModeChange} />
+
       {formAt === "top" && (
         <section className="panel event-form" aria-label="Marcar teste ou prazo">
           {renderForm("top")}
@@ -256,14 +266,6 @@ export default function CalendarView({
 
       <section className="panel cal-panel" aria-labelledby="cal-period">
         <div className="cal-toolbar">
-          <div className="cal-mode" role="group" aria-label="Vista do calendário">
-            <button type="button" aria-pressed={mode === "week"} onClick={() => setMode("week")}>
-              Semana
-            </button>
-            <button type="button" aria-pressed={mode === "month"} onClick={() => setMode("month")}>
-              Mês
-            </button>
-          </div>
           <div className="cal-nav">
             <button
               ref={prevRef}
@@ -306,7 +308,7 @@ export default function CalendarView({
             <span>{countLabel(overdueBefore, "prazo em atraso", "prazos em atraso")} de semanas anteriores.</span>
             {onOpenTasks && (
               <button type="button" className="sub-link" onClick={onOpenTasks}>
-                Ver em Tarefas
+                Ver na Lista
               </button>
             )}
           </p>

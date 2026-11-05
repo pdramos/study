@@ -6,6 +6,7 @@ import type { Task } from "@/lib/app-types";
 import { doneLabel, dueClass, dueLabel, groupTasksByWhen, orderedTasks, taskDateKey } from "@/lib/date-utils";
 import { effectiveKind } from "@/lib/tasks.mjs";
 import PageHeader from "@/components/PageHeader";
+import AgendaSwitch, { type AgendaMode } from "@/components/AgendaSwitch";
 import TaskForm, { type NewTask } from "@/components/TaskForm";
 import TaskMeta from "@/components/TaskMeta";
 import { useTodayKey } from "@/components/useTodayKey";
@@ -30,6 +31,9 @@ export default function TasksView({
   onClearDone,
   toggle,
   remove,
+  onAgendaMode,
+  draftTitle = "",
+  onDraftTitle,
 }: {
   tasks: Task[];
   subjects: string[];
@@ -38,6 +42,11 @@ export default function TasksView({
   onClearDone: () => boolean;
   toggle: (id: string) => void;
   remove: (id: string) => boolean;
+  /** Muda a Agenda para Semana ou Mês (sem isto, não há interruptor). */
+  onAgendaMode?: (mode: AgendaMode) => void;
+  /** O que estava a ser escrito na Agenda (Lista ou Calendário). */
+  draftTitle?: string;
+  onDraftTitle?: (title: string) => void;
 }) {
   const today = useTodayKey();
   const [editingId, setEditingId] = useState("");
@@ -146,12 +155,19 @@ export default function TasksView({
   return (
     <>
       <PageHeader
-        title="Tarefas"
-        desc="Divide o teu trabalho em passos pequenos. O prazo é opcional."
+        title="Agenda"
+        desc="Tarefas, testes e prazos: em lista, por semana ou por mês."
       />
 
+      {onAgendaMode && <AgendaSwitch mode="list" onChange={onAgendaMode} />}
+
       <section className="panel tl-new" aria-label="Nova tarefa">
-        <TaskForm subjects={subjects} onSubmit={onCreate} />
+        <TaskForm
+          subjects={subjects}
+          onSubmit={onCreate}
+          defaults={draftTitle ? { title: draftTitle } : undefined}
+          onTitleChange={onDraftTitle}
+        />
       </section>
 
       {open === 0 && recentlyDone.size === 0 && (

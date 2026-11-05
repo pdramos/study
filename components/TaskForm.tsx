@@ -30,6 +30,7 @@ export default function TaskForm({
   autoFocus = false,
   startExpanded = false,
   onCancel,
+  onTitleChange,
 }: {
   subjects: string[];
   onSubmit: (task: NewTask) => void;
@@ -41,6 +42,8 @@ export default function TaskForm({
   /** Mostra logo todas as opções (ao editar uma tarefa existente). */
   startExpanded?: boolean;
   onCancel?: () => void;
+  /** Acompanha o título escrito (para não se perder ao trocar de vista). */
+  onTitleChange?: (title: string) => void;
 }) {
   const id = useId();
   const titleRef = useRef<HTMLInputElement>(null);
@@ -110,6 +113,7 @@ export default function TaskForm({
     // Recomeça do zero: o tipo e a disciplina da tarefa anterior não passam,
     // escondidos, para a seguinte.
     setTitle("");
+    onTitleChange?.("");
     setKind(initialKind);
     setSubject(initialSubject);
     setTitleError("");
@@ -141,6 +145,7 @@ export default function TaskForm({
         value={title}
         onChange={(event) => {
           setTitle(event.target.value);
+          onTitleChange?.(event.target.value);
           if (event.target.value) {
             setTouched(true);
             setTitleError("");

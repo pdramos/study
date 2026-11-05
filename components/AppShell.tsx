@@ -6,7 +6,7 @@ import type { View } from "@/lib/app-types";
 import { freeLimits } from "@/lib/app-types";
 import { Brand } from "@/components/Brand";
 import { NavButton } from "@/components/NavButton";
-import { mobileDrawerGroups, mobileTabs, navGroups, navigation } from "@/components/navigation";
+import { isNavActive, mobileDrawerGroups, mobileTabs, navGroups, navigation, viewLabel } from "@/components/navigation";
 
 /**
  * Esqueleto da app com sessão iniciada: menu lateral, barra de topo,
@@ -46,7 +46,7 @@ export default function AppShell({
   // Ao mudar de aba: o título do separador acompanha e o foco vai para o
   // título da página (quem usa teclado ou leitor de ecrã sabe onde está).
   useEffect(() => {
-    const label = navigation.find((item) => item.id === view)?.label || "Hoje";
+    const label = viewLabel(view);
     document.title = `${label} · StudyAI`;
     if (firstViewRef.current) {
       firstViewRef.current = false;
@@ -79,17 +79,28 @@ export default function AppShell({
     };
   }, [mobileMenu]);
 
+  // O Perfil abre-se aqui (e pelo avatar da barra de topo).
   const profile = (
     <div className="profile">
-      <div className="avatar" aria-hidden="true">
-        {initial}
-      </div>
-      <div className="profile-text">
-        <span>{name}</span>
-        <small>
-          {year}, plano {planLabel}
-        </small>
-      </div>
+      <button
+        type="button"
+        className={`profile-link${view === "settings" ? " active" : ""}`}
+        onClick={() => go("settings")}
+        aria-current={view === "settings" ? "page" : undefined}
+      >
+        <span className="avatar" aria-hidden="true">
+          {initial}
+        </span>
+        <span className="profile-text">
+          <span>
+            <span className="sr-only">Perfil: </span>
+            {name}
+          </span>
+          <small>
+            {year}, plano {planLabel}
+          </small>
+        </span>
+      </button>
       <button className="icon-btn" aria-label="Terminar sessão" onClick={onLogout}>
         <LogOut size={16} />
       </button>
@@ -113,8 +124,8 @@ export default function AppShell({
                   <NavButton
                     key={item.id}
                     item={item}
-                    active={view === item.id}
-                    count={item.id === "tasks" ? openTasks : undefined}
+                    active={isNavActive(item, view)}
+                    count={item.id === "agenda" ? openTasks : undefined}
                     onClick={() => go(item.id)}
                   />
                 ))}
@@ -202,12 +213,13 @@ export default function AppShell({
                   <div className="nav-label">{group}</div>
                   <nav className="nav" aria-label={group}>
                     {navigation
-                      .filter((item) => item.group === group)
+                      // Os separadores de baixo já estão sempre à vista.
+                      .filter((item) => item.group === group && !mobileTabs.includes(item.id))
                       .map((item) => (
                         <NavButton
                           key={item.id}
                           item={item}
-                          active={view === item.id}
+                          active={isNavActive(item, view)}
                           onClick={() => go(item.id)}
                         />
                       ))}
@@ -225,20 +237,33 @@ export default function AppShell({
           const item = navigation.find((entry) => entry.id === id);
           if (!item) return null;
           const Icon = item.icon;
+          const active = isNavActive(item, view);
           return (
             <button
               key={id}
-              className={view === id ? "active" : ""}
-              aria-current={view === id ? "page" : undefined}
+              className={active ? "active" : ""}
+              aria-current={active ? "page" : undefined}
               onClick={() => go(id)}
             >
               <Icon />
-              {item.label}
+              {item.shortLabel ? (
+                <>
+                  <span className="tab-long">{item.label}</span>
+                  <span className="tab-short">{item.shortLabel}</span>
+                </>
+              ) : (
+                item.label
+              )}
             </button>
           );
         })}
         <button
-          className={!mobileTabs.includes(view) || mobileMenu ? "active" : ""}
+          className={
+            mobileMenu ||
+            !navigation.some((item) => mobileTabs.includes(item.id) && isNavActive(item, view))
+              ? "active"
+              : ""
+          }
           aria-haspopup="dialog"
           aria-controls="more-drawer"
           aria-expanded={mobileMenu}

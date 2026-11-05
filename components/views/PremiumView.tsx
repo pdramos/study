@@ -42,7 +42,7 @@ export default function PremiumView({ plan }: { plan: "free" | "premium" }) {
           <ul>
             <li>{Number(freeLimits.questionsPerDay)} perguntas à IA por dia</li>
             <li>{Number(freeLimits.summariesPerMonth)} resumos por mês</li>
-            <li>Tarefas, calendário, foco e currículo sem limite</li>
+            <li>Agenda, foco e currículo sem limite</li>
           </ul>
         </section>
         <section className={`panel${isPremium ? " is-current" : ""}`}>

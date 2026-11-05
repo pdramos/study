@@ -435,7 +435,7 @@ ${prompt}` : prompt));
                 <p>
                   {assistantReady
                     ? "Escreve a tua dúvida ou cola um exercício. Explico passo a passo e digo-te quando não sei."
-                    : "Neste momento não há ligação à IA. Nada do que escreveres será respondido com texto inventado. Tarefas, Calendário e Foco continuam a funcionar."}
+                    : "Neste momento não há ligação à IA. Nada do que escreveres será respondido com texto inventado. A Agenda e o Foco continuam a funcionar."}
                 </p>
                 {assistantReady && (
                   <div className="chat-suggestions" aria-label="Sugestões para começar">
