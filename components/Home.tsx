@@ -77,6 +77,16 @@ export default function Home() {
   const [summaryBusy, setSummaryBusy] = useState(false);
   const [summaryText, setSummaryText] = useState("");
   const [summaryOutput, setSummaryOutput] = useState("");
+  // Erro do último resumo: fica na página (não num aviso de 3 s) até nova ação.
+  const [summaryError, setSummaryError] = useState("");
+  // Ao sair da conta, nada do resumo (texto, resultado, erro) passa para a seguinte.
+  function resetSummaryDraft() {
+    setSummaryBusy(false);
+    setSummaryText("");
+    setSummaryOutput("");
+    setSummaryError("");
+    setSummarySubject("Geral");
+  }
   const [summarySubject, setSummarySubject] = useState("Geral");
   const [summaryYear, setSummaryYear] = useState("11.º ano");
   const cvForm = { ...emptyCvProfile, ...appState.cvProfile };
@@ -346,6 +356,7 @@ export default function Home() {
             setPlan("free");
             setAiCount(0);
             setSummaryCount(0);
+            resetSummaryDraft();
             setChatError("");
             setLoaded(true);
           } else if (event === "SIGNED_IN" && session?.user) {
@@ -616,6 +627,7 @@ export default function Home() {
       setPlan("free");
       setAiCount(0);
       setSummaryCount(0);
+      resetSummaryDraft();
       setView("overview");
     }
   }
@@ -767,6 +779,7 @@ export default function Home() {
     setPlan("free");
     setAiCount(0);
     setSummaryCount(0);
+    resetSummaryDraft();
     notify("Conta eliminada.");
   }
 
@@ -908,14 +921,18 @@ export default function Home() {
     }
   }
 
+  // Uma disciplina retirada do Perfil deixa de ser enviada (o seletor mostra "Geral").
+  const effectiveSummarySubject = appState.subjects.includes(summarySubject) ? summarySubject : "Geral";
+
   async function generateSummary() {
     if (!runtimeStatus.assistantConfigured) {
-      notify(
-        "Os resumos com IA ainda não têm credenciais configuradas neste servidor.",
-      );
+      setSummaryError("Os resumos com IA ainda não têm credenciais configuradas neste servidor.");
       return;
     }
+    // A resposta só conta para a conta que fez o pedido (pode sair entretanto).
+    const account = activeAccountRef.current;
     setSummaryBusy(true);
+    setSummaryError("");
     setSummaryOutput("");
     try {
       const response = await fetch("/api/summaries", {
@@ -924,10 +941,11 @@ export default function Home() {
         body: JSON.stringify({
           text: summaryText,
           year: summaryYear,
-          subject: summarySubject,
+          subject: effectiveSummarySubject,
         }),
       });
       const data = await response.json().catch(() => ({}));
+      if (activeAccountRef.current !== account) return;
       if (response.status === 429 && plan === "free")
         setSummaryCount(Number(freeLimits.summariesPerMonth));
       if (!response.ok || !data.summary) {
@@ -935,19 +953,22 @@ export default function Home() {
         throw new Error(data.error || "Não foi possível gerar o resumo. Tenta novamente.");
       }
       setSummaryOutput(data.summary);
+      notify("Resumo pronto.");
       setSummaryCount((value) => value + 1);
       setAppState((prev) => ({
         ...prev,
         summaries: [data.summary, ...prev.summaries].slice(0, 30),
       }));
     } catch (error) {
-      notify(
-        error instanceof Error
+      if (activeAccountRef.current !== account) return;
+      // Um TypeError vem do fetch (sem rede): a mensagem do browser vem em inglês.
+      setSummaryError(
+        error instanceof Error && !(error instanceof TypeError)
           ? error.message
-          : "Não foi possível gerar o resumo.",
+          : "Sem ligação. Verifica a internet e tenta novamente.",
       );
     } finally {
-      setSummaryBusy(false);
+      if (activeAccountRef.current === account) setSummaryBusy(false);
     }
   }
 
@@ -1260,20 +1281,26 @@ export default function Home() {
         <SummariesView
           busy={summaryBusy}
           text={summaryText}
-          setText={setSummaryText}
+          setText={(value) => {
+            setSummaryText(value);
+            setSummaryError("");
+          }}
           output={summaryOutput}
+          error={summaryError}
           generate={generateSummary}
           history={appState.summaries}
-          onSelectSummary={setSummaryOutput}
-          subject={summarySubject}
+          onSelectSummary={(summary) => {
+            setSummaryError("");
+            setSummaryOutput(summary);
+          }}
+          onNewSummary={() => setSummaryOutput("")}
+          subject={effectiveSummarySubject}
           setSubject={setSummarySubject}
           year={summaryYear}
           setYear={setSummaryYear}
           subjects={appState.subjects}
           assistantReady={runtimeStatus.assistantConfigured}
           summaryRemaining={summaryRemaining}
-          conversations={appState.conversations}
-          onOpenConversation={openConversation}
         />
       )}
       {view === "career" && (

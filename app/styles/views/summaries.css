@@ -1,0 +1,290 @@
+/* Resumos: primeiro escrever (um bloco), depois ler. */
+
+.sum-writer,
+.sum-result {
+  --sum-pad: 18px;
+  display: grid;
+  gap: 12px;
+  max-width: var(--focus-max);
+  padding: var(--sum-pad);
+}
+
+.sum-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.sum-subject {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sum-subject label {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.sum-subject select {
+  min-width: 0;
+  max-width: 220px;
+  min-height: 44px;
+}
+
+.sum-label {
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.sum-textarea {
+  width: 100%;
+  min-height: 260px;
+  padding: 14px;
+  font-size: var(--text-base);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.sum-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.sum-help .text-btn,
+.sum-year .text-btn {
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+.sum-year {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.sum-year strong { color: var(--ink); }
+
+.sum-year-field { max-width: 280px; }
+
+.sum-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--rule));
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.sum-submit {
+  display: grid;
+  gap: 8px;
+}
+
+.sum-generate {
+  justify-content: center;
+  min-height: 48px;
+  font-size: var(--text-base);
+}
+
+.sum-privacy {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+/* --- Resultado ---------------------------------------------------------- */
+
+.sum-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.sum-result-head h2 {
+  margin: 0;
+  font-size: var(--text-2xl);
+}
+
+.sum-result-head h2:focus { outline: none; }
+.sum-result-head h2:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
+
+.sum-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sum-actions button { min-height: 44px; }
+
+.sum-output {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.sum-output h3 {
+  margin: 8px 0 0;
+  color: var(--brand-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+.sum-output h3:first-child { margin-top: 0; }
+
+.sum-output p,
+.sum-output ul,
+.sum-output ol { margin: 0; }
+
+.sum-output ul,
+.sum-output ol {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.3em;
+}
+
+.sum-output strong { font-weight: 700; }
+
+.sum-steps {
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--brand-soft);
+}
+
+.sum-steps h3 {
+  margin: 0 0 6px;
+  font-size: var(--text-md);
+}
+
+.sum-steps ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.3em;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.sum-steps b { color: var(--ink); }
+
+.sum-note {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
+/* --- Guardados ---------------------------------------------------------- */
+
+.sum-history {
+  display: grid;
+  gap: 8px;
+  max-width: var(--focus-max);
+  margin-bottom: 16px;
+}
+
+.sum-history-note {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.sum-history-list {
+  display: grid;
+  gap: 6px;
+  max-height: 360px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.sum-history-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-2);
+  text-align: left;
+}
+
+.sum-history-item:hover { border-color: var(--brand); }
+
+.sum-history-item[aria-current="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.sum-history-item svg { flex: none; margin-top: 2px; color: var(--ink-3); }
+
+.sum-history-item span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.sum-history-item b { color: var(--ink); }
+
+.sum-history-item small {
+  overflow-wrap: anywhere;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* Telemóvel: o título do resultado não fica por baixo da barra de topo. */
+@media (max-width: 900px) {
+  .sum-result-head h2 { scroll-margin-top: calc(var(--header-h) + 12px); }
+  .sum-textarea { min-height: 200px; }
+}
+
+/* Telemóvel com altura suficiente: o botão fica sempre à vista, por cima da
+   barra de navegação (na horizontal ficaria a ocupar o ecrã). */
+@media (max-width: 900px) and (min-height: 500px) {
+  .app:has(.sum-submit) .toast { bottom: calc(200px + env(safe-area-inset-bottom)); }
+
+  .sum-submit {
+    position: sticky;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    z-index: 5;
+    margin: 0 calc(-1 * var(--sum-pad)) calc(-1 * var(--sum-pad));
+    padding: 10px var(--sum-pad) 12px;
+    border-top: 1px solid var(--rule);
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    background: var(--surface);
+  }
+}
+
+@media (max-width: 560px) {
+  .sum-writer,
+  .sum-result { --sum-pad: 15px; }
+
+  .sum-output { padding: 14px 14px; }
+  .sum-actions { width: 100%; }
+  .sum-actions button { flex: 1 1 auto; justify-content: center; }
+}

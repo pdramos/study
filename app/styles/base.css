@@ -386,6 +386,8 @@ textarea::placeholder { color: var(--ink-3); }
   right: 24px;
   bottom: 24px;
   z-index: 90;
+  /* Só mostra texto: nunca rouba toques ao que está por baixo. */
+  pointer-events: none;
   max-width: min(380px, calc(100vw - 32px));
   padding: 10px 16px;
   border-radius: var(--r-md);
