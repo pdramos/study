@@ -6,6 +6,7 @@ import type { Conversation, Task, View } from "@/lib/app-types";
 import { conversationCount, studyConversationFor } from "@/lib/chat-sessions.mjs";
 import { dueLabel, hasDueInfo, nextTaskFor, sortByNextProof, taskDueTone } from "@/lib/date-utils";
 import PageHeader from "@/components/PageHeader";
+import SubjectPicker from "@/components/SubjectPicker";
 import { isAssessment } from "@/lib/tasks.mjs";
 import { subjectTone } from "@/lib/subjects.mjs";
 
@@ -32,6 +33,8 @@ export default function SubjectsView({
   go,
   onStudy,
   onMarkTest,
+  year,
+  onSaveSubjects,
 }: {
   subjects: string[];
   conversations: Conversation[];
@@ -41,8 +44,18 @@ export default function SubjectsView({
   onStudy: (subject: string) => void;
   /** Abre o Calendário com o formulário de teste já nesta disciplina. */
   onMarkTest: (subject: string) => void;
+  /** Ano escolar, para sugerir as disciplinas certas. */
+  year: string;
+  onSaveSubjects: (subjects: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
+  // Editar aqui mesmo, com toques (sem ir ao Perfil nem escrever vírgulas).
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<string[]>(subjects);
+  function startEditing() {
+    setDraft(subjects);
+    setEditing(true);
+  }
   const showSearch = subjects.length >= SEARCH_FROM;
 
   const cards = useMemo(() => {
@@ -70,11 +83,37 @@ export default function SubjectsView({
         title="Disciplinas"
         desc="O próximo teste e as conversas de cada disciplina."
         action={
-          <button className="secondary" onClick={() => go("settings")}>
-            <Settings2 size={18} /> Editar disciplinas
+          <button
+            className="secondary"
+            onClick={() => (editing ? setEditing(false) : startEditing())}
+            aria-expanded={editing}
+            aria-controls="subjects-editor"
+          >
+            <Settings2 size={18} /> {editing ? "Fechar" : "Editar disciplinas"}
           </button>
         }
       />
+
+      {editing && (
+        <section id="subjects-editor" className="panel subjects-editor" aria-label="Escolher disciplinas">
+          <SubjectPicker value={draft} onChange={setDraft} year={year} legend="Toca nas tuas disciplinas" />
+          <div className="subjects-editor-actions">
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                onSaveSubjects(draft);
+                setEditing(false);
+              }}
+            >
+              Guardar disciplinas
+            </button>
+            <button type="button" className="secondary" onClick={() => setEditing(false)}>
+              Cancelar
+            </button>
+          </div>
+        </section>
+      )}
 
       {showSearch && (
         <div className="subjects-toolbar">
@@ -146,10 +185,10 @@ export default function SubjectsView({
         <div className="panel empty">Nenhuma disciplina corresponde à procura.</div>
       )}
 
-      {subjects.length === 0 && (
+      {subjects.length === 0 && !editing && (
         <div className="panel empty subjects-empty">
-          <p>Ainda não tens disciplinas. Escolhe-as no Perfil e cada uma fica com o seu separador aqui.</p>
-          <button className="primary" onClick={() => go("settings")}>
+          <p>Ainda não tens disciplinas. Escolhe-as e cada uma fica com o seu separador aqui.</p>
+          <button className="primary" onClick={startEditing}>
             Escolher disciplinas
           </button>
         </div>

@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Brand } from "@/components/Brand";
+import SubjectPicker from "@/components/SubjectPicker";
 import type { AuthNotice } from "@/lib/app-types";
 import { freeLimits, SCHOOL_YEARS } from "@/lib/app-types";
 
@@ -42,6 +43,9 @@ export default function AuthOrLanding({
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [emailInput, setEmailInput] = useState("");
+  // Registo: as disciplinas escolhem-se com toques, conforme o ano.
+  const [signupYear, setSignupYear] = useState("11.º ano");
+  const [signupSubjects, setSignupSubjects] = useState<string[]>([]);
   const [linkNotice, setLinkNotice] = useState("");
   const [linkTone, setLinkTone] = useState<"error" | "success">("error");
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -198,7 +202,8 @@ export default function AuthOrLanding({
                     id="year"
                     name="year"
                     className="select-input"
-                    defaultValue="11.º ano"
+                    value={signupYear}
+                    onChange={(e) => setSignupYear(e.target.value)}
                   >
                     {SCHOOL_YEARS.map((year) => (
                       <option key={year}>{year}</option>
@@ -206,17 +211,13 @@ export default function AuthOrLanding({
                   </select>
                 </div>
                 <div className="field">
-                  <label htmlFor="subjects">Disciplinas</label>
-                  <input
-                    id="subjects"
+                  <SubjectPicker
+                    value={signupSubjects}
+                    onChange={setSignupSubjects}
+                    year={signupYear}
                     name="subjects"
-                    className="input"
-                    placeholder="Ex.: Matemática A, Português"
                   />
-                  <small className="field-hint">
-                    Separa as disciplinas por vírgulas. Podes alterá-las mais
-                    tarde.
-                  </small>
+                  <small className="field-hint">Toca nas tuas disciplinas. Podes alterá-las mais tarde.</small>
                 </div>
               </>
             )}

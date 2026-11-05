@@ -1299,6 +1299,8 @@ export default function Home() {
             setCalendarForm({ subject });
             navigate("calendar");
           }}
+          year={appState.year}
+          onSaveSubjects={(subjects) => void saveProfile(appState.name, appState.year, subjects)}
         />
       )}
       {view === "calendar" && (

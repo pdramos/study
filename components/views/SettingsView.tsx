@@ -5,6 +5,7 @@ import { FileText, ShieldCheck, Zap } from "lucide-react";
 import { SCHOOL_YEARS, type SavedState, type ThemeColor, type User } from "@/lib/app-types";
 import GoalCard from "@/components/GoalCard";
 import PageHeader from "@/components/PageHeader";
+import SubjectPicker from "@/components/SubjectPicker";
 
 
 export default function SettingsView({
@@ -30,7 +31,7 @@ export default function SettingsView({
 }) {
   const [name, setName] = useState(state.name);
   const [year, setYear] = useState(state.year);
-  const [subjects, setSubjects] = useState(state.subjects.join(", "));
+  const [subjects, setSubjects] = useState<string[]>(state.subjects);
   return (
     <>
       <PageHeader
@@ -86,24 +87,12 @@ export default function SettingsView({
             </select>
           </div>
           <div className="field">
-            <label>Disciplinas (separadas por vírgulas)</label>
-            <input
-              className="input"
-              value={subjects}
-              onChange={(e) => setSubjects(e.target.value)}
-            />
+            <SubjectPicker value={subjects} onChange={setSubjects} year={year} legend="As tuas disciplinas" />
           </div>
           <button
             className="primary"
             onClick={() =>
-              save(
-                name,
-                year,
-                subjects
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean),
-              )
+              save(name, year, subjects)
             }
           >
             Guardar perfil

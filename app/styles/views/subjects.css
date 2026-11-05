@@ -155,3 +155,46 @@
 @media (max-width: 560px) {
   .subject-tab { padding: 12px 60px 2px 22px; }
 }
+
+/* Escolher disciplinas (Perfil, registo e Disciplinas). */
+.subject-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.subject-picker-count {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.subject-picker-other {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subject-picker-other .input {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.subject-picker-other .secondary { min-height: 44px; }
+
+.choice-chip input:disabled + span {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.subjects-editor {
+  display: grid;
+  gap: 14px;
+  max-width: var(--focus-max);
+  margin-bottom: 16px;
+}
+
+.subjects-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
