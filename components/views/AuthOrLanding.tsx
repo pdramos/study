@@ -723,6 +723,14 @@ export default function AuthOrLanding({
         </div>
         <div className="team-grid">
           <div className="team-card">
+            <img
+              className="team-photo"
+              src="/equipa/pedro-ramos.jpg"
+              alt="Pedro Ramos"
+              width={64}
+              height={64}
+              loading="lazy"
+            />
             <b>Pedro Ramos</b>
             <small>Produto e desenvolvimento</small>
           </div>
@@ -748,4 +756,4 @@ export default function AuthOrLanding({
     </div>
   );
 }
-
+
