@@ -526,3 +526,9 @@ _Se estes comandos derem outro resultado, a nota está desatualizada: atualiza-a
 - Rever no telemóvel real com sessão iniciada (a pré-visualização usou dados de
   exemplo). Ainda há CSS antigo em `app.css`/`redesign.css` para as outras
   vistas; pode ser consolidado por vista, como foi feito para Hoje.
+
+### 2026-11-09 — Claude (Claude Code) — foto do Pedro na secção "Quem somos"
+
+- **Facto:** adicionada `public/equipa/pedro-ramos.jpg` (400×400, espelhada na horizontal a pedido do autor) ao cartão do Pedro Ramos em `components/views/AuthOrLanding.tsx`; estilo `.team-photo` em `app/styles/marketing.css`.
+- **Facto:** `npm test` → 99 ok, 2 falhas (`css-guard`, `css-tokens`) que já existiam antes da alteração; `npm install`/`npm ci` falharam nesta sessão ("Exit handler never called"), por isso **`npm run build` não foi corrido**. Correr antes de deploy.
+- **Opinião:** Martim e Vicente continuam sem foto; se as adicionarem, usar o mesmo formato.
