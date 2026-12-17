@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Privacy and personal data · StudyAI",
+  description: "What data StudyAI stores, why, and how to export or delete it.",
+};
 
 export default function PrivacyPage() {
   return (
@@ -34,8 +40,12 @@ export default function PrivacyPage() {
           hosted in the European Union (Ireland).
         </p>
         <p>
-          The browser only stores your theme preference and the focus timer
-          currently running. Account data is not stored in the browser.
+          The browser only stores your theme preference, accessibility settings,
+          the focus timer currently running and your sign-in session. Account
+          data is not stored in the browser. If you choose "Try without an
+          account", we create an anonymous guest session (no email or
+          password): its data is kept under a random identifier, and it is lost
+          when you sign out or clear the browser.
         </p>
       </section>
 

@@ -82,7 +82,7 @@ export async function PUT(request: Request) {
     const { data: current, error } = await supabase.from('user_state').select('data,updated_at').eq('user_id', user.id).maybeSingle()
     if (error) return NextResponse.json({ error: 'Could not save your data.' }, { status: 503 })
     return NextResponse.json(
-      { error: 'Os dados mudaram noutro dispositivo.', state: current?.data ?? null, updatedAt: current?.updated_at ?? null },
+      { error: 'Your data changed on another device.', state: current?.data ?? null, updatedAt: current?.updated_at ?? null },
       { status: 409 },
     )
   }

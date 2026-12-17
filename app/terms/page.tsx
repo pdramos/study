@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getPlanLimits } from "@/lib/plans.mjs";
 
 const freeLimits = getPlanLimits("free");
+
+export const metadata: Metadata = {
+  title: "Terms of use · StudyAI",
+  description: "The terms for using StudyAI, a school project for students in grades 7–12.",
+};
 
 export default function TermsPage() {
   return (
@@ -41,7 +47,7 @@ export default function TermsPage() {
       <section>
         <h2>Student accounts</h2>
         <p>
-          Creating an account requires a valid email and email confirmation. The
+          Creating an account requires a valid email and email confirmation (a guest session needs neither, but has no recovery). The
           form asks minors to confirm permission from a parent or guardian, but
           the app does not verify age or that permission.
         </p>
