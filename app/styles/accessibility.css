@@ -36,7 +36,7 @@ html[data-a11y-contrast="high"] :focus-visible {
 /* --- Botão flutuante e painel --- */
 .a11y-fab {
   position: fixed;
-  left: 1rem;
+  right: 1rem;
   bottom: 1rem;
   z-index: 900;
   display: inline-flex;
@@ -58,7 +58,7 @@ html[data-a11y-contrast="high"] :focus-visible {
 
 .a11y-panel {
   position: fixed;
-  left: 1rem;
+  right: 1rem;
   bottom: 4.5rem;
   z-index: 901;
   width: min(23rem, calc(100vw - 2rem));
