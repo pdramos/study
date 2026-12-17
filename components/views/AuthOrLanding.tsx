@@ -29,6 +29,8 @@ export default function AuthOrLanding({
   busy,
   resendBusy,
   hasSupabase,
+  onGuest,
+  guestBusy,
 }: {
   authView: "login" | "signup";
   setAuthView: (view: "login" | "signup") => void;
@@ -39,6 +41,8 @@ export default function AuthOrLanding({
   busy: boolean;
   resendBusy: boolean;
   hasSupabase: boolean;
+  onGuest: () => void;
+  guestBusy: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -359,6 +363,12 @@ export default function AuthOrLanding({
                 {authView === "login" ? "Criar conta" : "Iniciar sessão"}
               </button>
             </div>
+            <div className="auth-switch">
+              Só queres espreitar?{" "}
+              <button type="button" disabled={busy || guestBusy} onClick={onGuest}>
+                Experimentar sem conta
+              </button>
+            </div>
           </form>
         </div>
       </div>
@@ -446,12 +456,28 @@ export default function AuthOrLanding({
           <div className="landing-buttons">
             <button
               className="primary"
+              onClick={onGuest}
+              disabled={guestBusy}
+              aria-describedby="guest-note"
+            >
+              {guestBusy ? (
+                <>
+                  <LoaderCircle className="spin" size={15} /> A entrar…
+                </>
+              ) : (
+                <>
+                  Experimentar sem conta <ArrowRight size={15} />
+                </>
+              )}
+            </button>
+            <button
+              className="secondary"
               onClick={() => {
                 setAuthView("signup");
                 setOpen(true);
               }}
             >
-              Criar conta grátis <ArrowRight size={15} />
+              Criar conta grátis
             </button>
             <button
               className="learn-link"
@@ -464,8 +490,16 @@ export default function AuthOrLanding({
             </button>
           </div>
           <div className="trustline">
-            <span>Grátis para começar. Sem cartão.</span>
+            <span id="guest-note">
+              Sem email nem palavra-passe. Grátis, sem cartão. Se és menor,
+              pede autorização a um encarregado de educação.
+            </span>
           </div>
+          {notice && !open && (
+            <div className={`auth-feedback ${notice.tone}`} role="alert">
+              <p>{notice.message}</p>
+            </div>
+          )}
         </div>
         <div className="landing-visual">
           <div className="visual-glow" />

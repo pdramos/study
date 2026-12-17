@@ -60,6 +60,7 @@ export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [authView, setAuthView] = useState<"login" | "signup">("login");
   const [authBusy, setAuthBusy] = useState(false);
+  const [guestBusy, setGuestBusy] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState<AuthNotice | null>(null);
   const [appState, setAppState] = useState<SavedState>(emptyState);
@@ -165,7 +166,7 @@ export default function Home() {
   const focusTimer = useFocusTimer({
     // Só depois de a conta carregar: antes disso o temporizador espera (não
     // apaga o que estava guardado nem regista sessões sobre um estado provisório).
-    owner: loaded ? user?.email || null : undefined,
+    owner: loaded ? user?.email || (user?.guest ? "convidado" : null) : undefined,
     onFocusDone: (minutes, endedAt, taskId) => {
       // Cada sessão é um registo, no dia em que acabou (mesmo que seja
       // registada mais tarde, ex.: telemóvel bloqueado).
@@ -288,6 +289,7 @@ export default function Home() {
       setUser({
         email: current.email || "",
         name: current.user_metadata?.full_name || "Estudante",
+        guest: current.is_anonymous === true,
       });
       setAppState(
         accountStateFromCloud({
@@ -602,6 +604,50 @@ export default function Home() {
     } finally {
       setAuthBusy(false);
     }
+  }
+
+  // "Experimentar sem conta": sessão anónima do Supabase. Tem um utilizador
+  // real (RLS, quotas e limites iguais aos do plano Free), mas sem email.
+  async function enterAsGuest() {
+    if (guestBusy || authBusy) return;
+    if (!supabase) {
+      setAuthNotice({
+        tone: "error",
+        message: "As contas online ainda não estão configuradas neste servidor.",
+      });
+      return;
+    }
+    setGuestBusy(true);
+    setAuthNotice(null);
+    startedRef.current = false;
+    try {
+      const { data, error } = await supabase.auth.signInAnonymously({
+        options: { data: { full_name: "Visitante", school_year: "11.º ano" } },
+      });
+      if (error || !data.user) {
+        setAuthNotice({
+          tone: "error",
+          message:
+            "Não foi possível entrar como convidado agora. Cria uma conta gratuita (demora um minuto) ou tenta de novo.",
+        });
+        return;
+      }
+      await loadAccount(data.user);
+      setView("overview");
+    } catch {
+      setAuthNotice({
+        tone: "error",
+        message:
+          "Não foi possível entrar como convidado agora. Cria uma conta gratuita ou tenta de novo.",
+      });
+    } finally {
+      setGuestBusy(false);
+    }
+  }
+
+  async function guestToSignup() {
+    await logout();
+    changeAuthView("signup");
   }
 
   async function resendConfirmation(email: string) {
@@ -1193,6 +1239,8 @@ export default function Home() {
         busy={authBusy}
         resendBusy={resendBusy}
         hasSupabase={Boolean(supabase)}
+        onGuest={enterAsGuest}
+        guestBusy={guestBusy}
       />
     );
 
@@ -1222,6 +1270,17 @@ export default function Home() {
       toast={toast}
       notices={
         <>
+          {user.guest && (
+            <div className="notice guest-notice" role="status">
+              <span>
+                Estás a experimentar sem conta. Os teus dados ficam só neste
+                navegador e perdem-se ao sair.
+              </span>
+              <button type="button" className="secondary" onClick={() => void guestToSignup()}>
+                Criar conta grátis
+              </button>
+            </div>
+          )}
           {!runtimeStatus.assistantConfigured && (
             <div className="notice" role="status">
               Assistente de IA indisponível: faltam credenciais de IA e/ou
@@ -1393,4 +1452,4 @@ export default function Home() {
     </SubjectsProvider>
   );
 }
-
+

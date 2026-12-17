@@ -72,7 +72,7 @@ export default function SettingsView({
           </div>
           <div className="field">
             <label>Email</label>
-            <input className="input" value={user.email} disabled />
+            <input className="input" value={user.email || "Modo convidado (sem email)"} disabled />
           </div>
           <div className="field">
             <label>Ano escolar</label>

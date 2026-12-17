@@ -73,7 +73,12 @@ export type SavedState = {
   firstStepsHidden?: boolean;
 };
 
-export type User = { email: string; name: string };
+export type User = {
+  email: string;
+  name: string;
+  /** Sessão anónima ("Experimentar sem conta"): sem email nem palavra-passe. */
+  guest?: boolean;
+};
 
 export type FocusSession = {
   id: string;
