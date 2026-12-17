@@ -43,7 +43,9 @@ export async function GET() {
       .eq("month_start", month)
       .maybeSingle(),
   ]);
-  const limits = getPlanLimits(plan);
+  const limits = getPlanLimits(
+    plan === "free" && user.is_anonymous === true ? "guest" : plan,
+  );
   return NextResponse.json(
     {
       plan,

@@ -86,7 +86,8 @@ async function authorizeAndCount() {
     };
   }
 
-  const limit = getPlanLimits(plan).questionsPerDay;
+  const isGuest = user.is_anonymous === true;
+  const limit = getPlanLimits(isGuest ? "guest" : plan).questionsPerDay;
   if (limit === null)
     return {
       error: "Could not verify your plan limit.",
@@ -107,8 +108,9 @@ async function authorizeAndCount() {
     };
   if (!allowed) {
     return {
-      error:
-        "You have reached today's question limit on the Free plan. Premium has no such limit.",
+      error: isGuest
+        ? `Guest sessions get ${limit} questions per day. Create a free account for more.`
+        : "You have reached today's question limit on the Free plan. Premium has no such limit.",
       status: 429 as const,
     };
   }

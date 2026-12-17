@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LogOut, Menu, Moon, MoreHorizontal, Sun, X } from "lucide-react";
 import type { View } from "@/lib/app-types";
-import { freeLimits } from "@/lib/app-types";
+import { freeLimits, guestLimits } from "@/lib/app-types";
 import { Brand } from "@/components/Brand";
 import { NavButton } from "@/components/NavButton";
 import { isNavActive, mobileDrawerGroups, mobileTabs, navGroups, navigation, viewLabel } from "@/components/navigation";
@@ -19,6 +19,7 @@ export default function AppShell({
   name,
   year,
   plan,
+  guest = false,
   openTasks,
   dark,
   onToggleTheme,
@@ -32,6 +33,7 @@ export default function AppShell({
   name: string;
   year: string;
   plan: "free" | "premium";
+  guest?: boolean;
   openTasks: number;
   dark: boolean;
   onToggleTheme: () => void;
@@ -135,7 +137,9 @@ export default function AppShell({
         <div className="sidebar-bottom">
           {plan === "free" && (
             <button className="plan-note" onClick={() => go("premium")}>
-              Free plan: {Number(freeLimits.questionsPerDay)} questions per day
+              {guest ? "Guest" : "Free plan"}:{" "}
+              {Number((guest ? guestLimits : freeLimits).questionsPerDay)}{" "}
+              questions per day
             </button>
           )}
           {profile}

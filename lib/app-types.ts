@@ -132,6 +132,9 @@ export type View =
 /** Free-plan limits, shared across the whole interface. */
 export const freeLimits = getPlanLimits("free");
 
+/** Smaller limits for anonymous guest sessions. */
+export const guestLimits = getPlanLimits("guest");
+
 /** Empty CV profile, used as the form's starting point. */
 export const emptyCvProfile: CvProfile = {
   name: "",

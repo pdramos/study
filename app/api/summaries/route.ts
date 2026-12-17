@@ -76,7 +76,8 @@ export async function POST(request: Request) {
         { status: 503 },
       );
     }
-    const limit = getPlanLimits(plan).summariesPerMonth;
+    const isGuest = user.is_anonymous === true;
+    const limit = getPlanLimits(isGuest ? "guest" : plan).summariesPerMonth;
     if (limit === null) {
       return NextResponse.json(
         { error: "Could not verify your plan limit." },
@@ -101,8 +102,9 @@ export async function POST(request: Request) {
     if (!ok) {
       return NextResponse.json(
         {
-          error:
-            "You have reached the monthly summary limit on the Free plan. Premium has no such limit.",
+          error: isGuest
+            ? `Guest sessions get ${limit} summaries per month. Create a free account for more.`
+            : "You have reached the monthly summary limit on the Free plan. Premium has no such limit.",
         },
         { status: 429 },
       );

@@ -29,7 +29,12 @@ import type {
   User,
   View,
 } from "@/lib/app-types";
-import { emptyCvProfile, emptyState, freeLimits } from "@/lib/app-types";
+import {
+  emptyCvProfile,
+  emptyState,
+  freeLimits,
+  guestLimits,
+} from "@/lib/app-types";
 import { authMessage } from "@/lib/auth-messages";
 import { addDaysToKey, dayKey, formatDueDisplay } from "@/lib/date-utils";
 import AppShell from "@/components/AppShell";
@@ -58,6 +63,7 @@ function prepareState(state: unknown) {
 export default function Home() {
   const [view, setView] = useState<View>("overview");
   const [user, setUser] = useState<User | null>(null);
+  const activeLimits = user?.guest ? guestLimits : freeLimits;
   const [authView, setAuthView] = useState<"login" | "signup">("login");
   const [authBusy, setAuthBusy] = useState(false);
   const [guestBusy, setGuestBusy] = useState(false);
@@ -978,7 +984,7 @@ export default function Home() {
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 429 && plan === "free")
-        setAiCount(Number(freeLimits.questionsPerDay));
+        setAiCount(Number(activeLimits.questionsPerDay));
       if (!response.ok || !data.answer)
         throw new Error(
           data.error ||
@@ -1037,7 +1043,7 @@ export default function Home() {
       const data = await response.json().catch(() => ({}));
       if (activeAccountRef.current !== account) return;
       if (response.status === 429 && plan === "free")
-        setSummaryCount(Number(freeLimits.summariesPerMonth));
+        setSummaryCount(Number(activeLimits.summariesPerMonth));
       if (!response.ok || !data.summary) {
         void refreshUsage();
         throw new Error(data.error || "We could not generate the summary. Please try again.");
@@ -1250,11 +1256,11 @@ export default function Home() {
   const remaining =
     plan === "premium"
       ? null
-      : Math.max(0, Number(freeLimits.questionsPerDay) - aiCount);
+      : Math.max(0, Number(activeLimits.questionsPerDay) - aiCount);
   const summaryRemaining =
     plan === "premium"
       ? null
-      : Math.max(0, Number(freeLimits.summariesPerMonth) - summaryCount);
+      : Math.max(0, Number(activeLimits.summariesPerMonth) - summaryCount);
   return (
     <SubjectsProvider value={appState.subjects}>
     <AppShell
@@ -1263,6 +1269,7 @@ export default function Home() {
       name={appState.name}
       year={appState.year}
       plan={plan}
+      guest={Boolean(user?.guest)}
       openTasks={openTasks}
       dark={dark}
       onToggleTheme={toggleTheme}

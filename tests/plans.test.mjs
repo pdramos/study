@@ -16,3 +16,13 @@ test("plano gratuito tem limites e Premium não tem limite de IA", () => {
 test("planos desconhecidos usam limites gratuitos por segurança", () => {
   assert.deepEqual(getPlanLimits("unknown"), getPlanLimits("free"));
 });
+
+test("guest sessions get smaller limits than the Free plan", () => {
+  const guest = getPlanLimits("guest");
+  const free = getPlanLimits("free");
+  assert.equal(guest.questionsPerDay, 5);
+  assert.equal(guest.summariesPerMonth, 3);
+  assert.ok(guest.questionsPerDay < free.questionsPerDay);
+  assert.ok(guest.summariesPerMonth < free.summariesPerMonth);
+  assert.equal(guest.unlimited, false);
+});
