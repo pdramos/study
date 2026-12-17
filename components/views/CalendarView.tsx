@@ -26,7 +26,7 @@ import TaskMeta from "@/components/TaskMeta";
 import { useSubjectTone } from "@/components/SubjectTone";
 import AgendaSwitch, { type AgendaMode } from "@/components/AgendaSwitch";
 
-const MONTH_HEAD = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const MONTH_HEAD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -163,8 +163,8 @@ export default function CalendarView({
           title: at === "top" && topSource !== "elsewhere" ? draftTitle : undefined,
         }}
         onTitleChange={at === "top" ? onDraftTitle : undefined}
-        submitLabel="Guardar"
-        titleLabel="Nome do teste ou prazo"
+        submitLabel="Save"
+        titleLabel="Name of the test or deadline"
         autoFocus={!(at === "top" && topSource === "draft")}
         onSubmit={(task) => {
           onCreate(task);
@@ -180,11 +180,11 @@ export default function CalendarView({
   const weekDays = weekKeys(weekStart);
   const weekLabel =
     weekOffset === 0
-      ? "Esta semana"
+      ? "This week"
       : weekOffset === 1
-        ? "Próxima semana"
+        ? "Next week"
         : weekOffset === -1
-          ? "Semana passada"
+          ? "Last week"
           : "";
 
   // Mês visível.
@@ -223,7 +223,7 @@ export default function CalendarView({
   }
 
   const onCurrentPeriod = mode === "week" ? weekOffset === 0 : monthOffset === 0;
-  // Semana: nome em cima ("Esta semana") e intervalo por baixo; Mês: uma linha.
+  // Semana: nome em cima ("This week") e intervalo por baixo; Mês: uma linha.
   const periodName = mode === "week" ? weekLabel : "";
   const periodMain = mode === "week" ? formatWeekRange(weekStart) : capitalize(formatMonthYear(year, month));
 
@@ -241,8 +241,8 @@ export default function CalendarView({
   return (
     <>
       <PageHeader
-        title="Agenda"
-        desc="Tarefas, testes e prazos: em lista, por semana ou por mês."
+        title="Planner"
+        desc="Tasks, tests and deadlines: as a list, by week or by month."
         action={
           <button
             ref={toggleRef}
@@ -251,7 +251,7 @@ export default function CalendarView({
             aria-expanded={formAt === "top"}
           >
             {formAt === "top" ? <X size={18} /> : <Plus size={18} />}
-            {formAt === "top" ? "Fechar" : "Marcar teste ou prazo"}
+            {formAt === "top" ? "Close" : "Add a test or deadline"}
           </button>
         }
       />
@@ -259,7 +259,7 @@ export default function CalendarView({
       <AgendaSwitch mode={mode} onChange={onModeChange} />
 
       {formAt === "top" && (
-        <section className="panel event-form" aria-label="Marcar teste ou prazo">
+        <section className="panel event-form" aria-label="Add a test or deadline">
           {renderForm("top")}
         </section>
       )}
@@ -271,7 +271,7 @@ export default function CalendarView({
               ref={prevRef}
               type="button"
               className="icon-btn"
-              aria-label={mode === "week" ? "Semana anterior" : "Mês anterior"}
+              aria-label={mode === "week" ? "Previous week" : "Previous month"}
               onClick={() => (mode === "week" ? moveWeek(-1) : moveMonth(-1))}
             >
               <ChevronLeft />
@@ -283,7 +283,7 @@ export default function CalendarView({
             <button
               type="button"
               className="icon-btn"
-              aria-label={mode === "week" ? "Semana seguinte" : "Mês seguinte"}
+              aria-label={mode === "week" ? "Next week" : "Next month"}
               onClick={() => (mode === "week" ? moveWeek(1) : moveMonth(1))}
             >
               <ChevronRight />
@@ -298,17 +298,17 @@ export default function CalendarView({
               aria-hidden={onCurrentPeriod || undefined}
               tabIndex={onCurrentPeriod ? -1 : undefined}
             >
-              Hoje
+              Today
             </button>
           </div>
         </div>
 
         {overdueBefore > 0 && (
           <p className="cal-overdue">
-            <span>{countLabel(overdueBefore, "prazo em atraso", "prazos em atraso")} de semanas anteriores.</span>
+            <span>{countLabel(overdueBefore, "overdue deadline", "overdue deadlines")} from previous weeks.</span>
             {onOpenTasks && (
               <button type="button" className="sub-link" onClick={onOpenTasks}>
-                Ver na Lista
+                See in List
               </button>
             )}
           </p>
@@ -326,8 +326,8 @@ export default function CalendarView({
                   className={`cal-day${isToday ? " is-today" : ""}${key < todayKey ? " is-past" : ""}`}
                   aria-current={isToday ? "date" : undefined}
                 >
-                  <h3 className="cal-day-date" aria-label={`${capitalize(full)}${isToday ? ", hoje" : ""}`}>
-                    <span className="cal-day-wd">{isToday ? "Hoje" : weekdayShort(key)}</span>
+                  <h3 className="cal-day-date" aria-label={`${capitalize(full)}${isToday ? ", today" : ""}`}>
+                    <span className="cal-day-wd">{isToday ? "Today" : weekdayShort(key)}</span>
                     <span className="cal-day-n">{dateKeyParts(key)?.day}</span>
                   </h3>
                   <div className="cal-day-items">
@@ -338,14 +338,14 @@ export default function CalendarView({
                         ))}
                       </ul>
                     ) : (
-                      <p className="cal-day-empty">Livre</p>
+                      <p className="cal-day-empty">Free</p>
                     )}
                   </div>
                   <button
                     type="button"
                     className="icon-btn cal-day-add"
                     data-add-day={key}
-                    aria-label={`Marcar teste ou prazo: ${full}`}
+                    aria-label={`Add a test or deadline: ${full}`}
                     aria-expanded={formAt === key}
                     onClick={() => (formAt === key ? closeForm(key) : openForm(key))}
                   >
@@ -377,7 +377,7 @@ export default function CalendarView({
                       setSelected(key);
                       setFormAt((at) => (at === "top" ? at : null));
                       const pending = tasksOnDay(state.tasks, key).filter((task) => !task.done).length;
-                      setDayAnnounce(`${capitalize(formatFullDate(key))}: ${countLabel(pending, "prazo", "prazos")}`);
+                      setDayAnnounce(`${capitalize(formatFullDate(key))}: ${countLabel(pending, "deadline", "deadlines")}`);
                     }}
                   />
                 ) : (
@@ -393,7 +393,7 @@ export default function CalendarView({
               <div className="cal-selected-head">
                 <h3 id="cal-selected-title">
                   {capitalize(formatFullDate(selected))}
-                  {selected === todayKey && <span className="cal-selected-today"> · hoje</span>}
+                  {selected === todayKey && <span className="cal-selected-today"> · today</span>}
                 </h3>
                 <button
                   type="button"
@@ -403,7 +403,7 @@ export default function CalendarView({
                   onClick={() => (formAt === selected ? closeForm(selected) : openForm(selected))}
                 >
                   {formAt === selected ? <X size={18} /> : <Plus size={18} />}
-                  {formAt === selected ? "Fechar" : "Adicionar neste dia"}
+                  {formAt === selected ? "Close" : "Add on this day"}
                 </button>
               </div>
               {formAt === selected && <div className="cal-day-form">{renderForm(selected)}</div>}
@@ -414,7 +414,7 @@ export default function CalendarView({
                   ))}
                 </ul>
               ) : (
-                <p className="cal-day-empty">Nada marcado neste dia.</p>
+                <p className="cal-day-empty">Nothing scheduled on this day.</p>
               )}
             </section>
           </div>
@@ -435,8 +435,8 @@ function CalendarItem({ task, todayKey }: { task: Task; todayKey: string }) {
     >
       <strong>
         {task.title}
-        {task.done && <span className="sr-only"> (feita)</span>}
-        {late && <span className="cal-late"> · em atraso</span>}
+        {task.done && <span className="sr-only"> (done)</span>}
+        {late && <span className="cal-late"> · overdue</span>}
       </strong>
       <TaskMeta task={task} />
     </li>
@@ -460,10 +460,10 @@ function MonthDay({
 }) {
   const pending = tasks.filter((task) => !task.done);
   const shown = pending.slice(0, 3);
-  const label = `${capitalize(formatFullDate(key))}${isToday ? ", hoje" : ""}, ${countLabel(
+  const label = `${capitalize(formatFullDate(key))}${isToday ? ", today" : ""}, ${countLabel(
     pending.length,
-    "prazo",
-    "prazos",
+    "deadline",
+    "deadlines",
   )}`;
   return (
     <button

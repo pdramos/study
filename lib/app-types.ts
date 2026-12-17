@@ -6,20 +6,20 @@ export type Task = {
   id: string;
   title: string;
   due: string;
-  /** Vazio quando a tarefa não é de nenhuma disciplina. */
+  /** Empty when the task does not belong to any subject. */
   subject: string;
   done: boolean;
   date?: string;
-  /** Tipo da tarefa; sem valor conta como "tarefa". */
+  /** Task type; no value counts as "tarefa" (a plain task). */
   kind?: TaskKind;
-  /** Quando foi alterada (ISO); decide a versão que ganha entre dispositivos. */
+  /** When it was last changed (ISO); decides which version wins across devices. */
   updatedAt?: string;
 };
 
 export type ChatLine = {
   role: "user" | "assistant";
   content: string;
-  /** Aviso automático do servidor (não é uma resposta da IA). */
+  /** Automatic server notice (not an AI answer). */
   notice?: boolean;
 };
 
@@ -59,44 +59,44 @@ export type SavedState = {
   subjects: string[];
   cv: string;
   cvProfile?: CvProfile;
-  /** Objetivo pessoal, frase e cor escolhidos pelo estudante. */
+  /** Personal goal, motto and colour chosen by the student. */
   goal?: string;
   motto?: string;
   themeColor?: ThemeColor;
-  /** Sessões de foco (uma por sessão concluída). Somam ao studyLog antigo. */
+  /** Focus sessions (one per completed session). They add to the old studyLog. */
   focusSessions?: FocusSession[];
-  /** Ids de tarefas/conversas eliminadas, para a fusão entre dispositivos. */
+  /** Ids of deleted tasks/conversations, for merging across devices. */
   deletedIds?: string[];
-  /** A conta era nova quando abriu a página Hoje: mostra os primeiros passos. */
+  /** The account was new when it opened the Today page: show the first steps. */
   firstStepsStarted?: boolean;
-  /** Os primeiros passos foram feitos ou escondidos: o cartão não volta. */
+  /** The first steps were done or hidden: the card does not come back. */
   firstStepsHidden?: boolean;
 };
 
 export type User = {
   email: string;
   name: string;
-  /** Sessão anónima ("Experimentar sem conta"): sem email nem palavra-passe. */
+  /** Anonymous session ("Try without an account"): no email or password. */
   guest?: boolean;
 };
 
 export type FocusSession = {
   id: string;
-  /** Dia (YYYY-MM-DD) em que a sessão acabou. */
+  /** Day (YYYY-MM-DD) the session ended. */
   day: string;
   minutes: number;
   endedAt: string;
   taskId?: string;
 };
 
-/** Cores de "capa" que o estudante pode escolher para a app. */
+/** Accent colours the student can pick for the app. */
 export const THEME_COLORS = [
-  { id: "blue", label: "Azul" },
-  { id: "green", label: "Verde" },
-  { id: "purple", label: "Roxo" },
-  { id: "red", label: "Vermelho" },
-  { id: "teal", label: "Petróleo" },
-  { id: "orange", label: "Laranja" },
+  { id: "blue", label: "Blue" },
+  { id: "green", label: "Green" },
+  { id: "purple", label: "Purple" },
+  { id: "red", label: "Red" },
+  { id: "teal", label: "Teal" },
+  { id: "orange", label: "Orange" },
 ] as const;
 export type ThemeColor = (typeof THEME_COLORS)[number]["id"];
 
@@ -126,13 +126,13 @@ export type View =
   | "premium"
   | "pomodoro"
   | "settings"
-  /** Atalho da navegação: abre a Agenda no último modo (Lista, Semana ou Mês). */
+  /** Navigation shortcut: opens the Planner in its last mode (List, Week or Month). */
   | "agenda";
 
-/** Limites do plano gratuito, partilhados por toda a interface. */
+/** Free-plan limits, shared across the whole interface. */
 export const freeLimits = getPlanLimits("free");
 
-/** Perfil de CV vazio, usado como base do formulário. */
+/** Empty CV profile, used as the form's starting point. */
 export const emptyCvProfile: CvProfile = {
   name: "",
   email: "",
@@ -147,7 +147,7 @@ export const emptyCvProfile: CvProfile = {
   languages: "",
 };
 
-/** Estado inicial de uma conta sem dados guardados. */
+/** Initial state of an account with no saved data. */
 export const emptyState: SavedState = {
   tasks: [],
   chats: {},
@@ -156,21 +156,21 @@ export const emptyState: SavedState = {
   pomodoroSessions: 0,
   streak: 0,
   studyLog: {},
-  name: "Estudante",
-  year: "11.º ano",
+  name: "Student",
+  year: "Grade 11",
   subjects: [],
   cv: "",
   cvProfile: { ...emptyCvProfile },
 };
 
-/** Anos escolares aceites pela aplicação. */
+/** School years accepted by the app. */
 export const SCHOOL_YEARS = [
-  "7.º ano",
-  "8.º ano",
-  "9.º ano",
-  "10.º ano",
-  "11.º ano",
-  "12.º ano",
-  "Ensino superior",
+  "Grade 7",
+  "Grade 8",
+  "Grade 9",
+  "Grade 10",
+  "Grade 11",
+  "Grade 12",
+  "University",
 ];
 

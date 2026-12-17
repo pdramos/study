@@ -31,7 +31,7 @@ const schema = z
     ) {
       context.addIssue({
         code: "custom",
-        message: "A conversa excede o limite de texto permitido.",
+        message: "The conversation exceeds the allowed text limit.",
       });
     }
   });
@@ -48,7 +48,7 @@ async function authorizeAndCount() {
   const supabase = await createClient();
   if (!supabase) {
     return {
-      error: "As contas online ainda não estão configuradas neste servidor.",
+      error: "Online accounts are not configured on this server yet.",
       status: 503 as const,
     };
   }
@@ -59,7 +59,7 @@ async function authorizeAndCount() {
   } = await supabase.auth.getUser();
   if (error || !user)
     return {
-      error: "Inicia sessão para usar o assistente.",
+      error: "Sign in to use the assistant.",
       status: 401 as const,
     };
 
@@ -81,7 +81,7 @@ async function authorizeAndCount() {
   if (!admin) {
     return {
       error:
-        "O assistente está indisponível neste momento. Tenta mais tarde.",
+        "The assistant is unavailable right now. Please try again later.",
       status: 503 as const,
     };
   }
@@ -89,7 +89,7 @@ async function authorizeAndCount() {
   const limit = getPlanLimits(plan).questionsPerDay;
   if (limit === null)
     return {
-      error: "Não foi possível confirmar o limite do plano.",
+      error: "Could not verify your plan limit.",
       status: 503 as const,
     };
 
@@ -102,13 +102,13 @@ async function authorizeAndCount() {
   );
   if (quotaError)
     return {
-      error: "Não foi possível confirmar o limite diário. Tenta novamente.",
+      error: "Could not verify the daily limit. Please try again.",
       status: 503 as const,
     };
   if (!allowed) {
     return {
       error:
-        "Atingiste o limite de perguntas de hoje do plano Free. O Premium não tem este limite.",
+        "You have reached today's question limit on the Free plan. Premium has no such limit.",
       status: 429 as const,
     };
   }
@@ -120,7 +120,7 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Pedido inválido. Revê a mensagem e tenta novamente." },
+      { error: "Invalid request. Check your message and try again." },
       { status: 400 },
     );
   }
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "A IA real ainda não está configurada neste servidor. Nenhuma resposta de demonstração será apresentada como resposta de IA.",
+          "The real AI is not configured on this server yet. No demo reply will be shown as an AI reply.",
       },
       { status: 503 },
     );
@@ -167,7 +167,7 @@ export async function POST(request: Request) {
     if (!answer) {
       await refundQuestion(auth.plan, auth.userId);
       return NextResponse.json(
-        { error: "A IA não produziu uma resposta. Tenta reformular a pergunta." },
+        { error: "The AI did not produce a reply. Try rephrasing your question." },
         { status: 502 },
       );
     }
@@ -181,7 +181,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "O assistente está temporariamente indisponível. Tenta novamente dentro de momentos.",
+          "The assistant is temporarily unavailable. Please try again in a moment.",
       },
       { status: 502 },
     );

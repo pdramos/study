@@ -5,7 +5,7 @@ import { mergeStates } from '../lib/state-sync.mjs'
 
 const empty = { tasks: [], conversations: [], summaries: [], studyLog: {}, pomodoroSessions: 0 }
 
-test('dois dispositivos a estudar no mesmo dia somam os minutos', () => {
+test('two devices studying on the same day add up their minutes', () => {
   const day = '2026-11-04'
   const phone = newFocusSession({ minutes: 25, day, endedAt: '2026-11-04T14:00:00Z' })
   const laptop = newFocusSession({ minutes: 45, day, endedAt: '2026-11-04T15:00:00Z' })
@@ -16,16 +16,16 @@ test('dois dispositivos a estudar no mesmo dia somam os minutos', () => {
   assert.equal(studyMinutesByDay(merged)[day], 10 + 25 + 45)
 })
 
-test('a mesma sessão vinda dos dois lados conta uma vez', () => {
+test('the same session coming from both sides counts once', () => {
   const session = newFocusSession({ minutes: 25, day: '2026-11-04', endedAt: '2026-11-04T14:00:00Z' })
   assert.equal(mergeFocusSessions([session], [session]).length, 1)
 })
 
-test('o registo antigo por dia continua a contar', () => {
+test('the old per-day log still counts', () => {
   assert.deepEqual(studyMinutesByDay({ studyLog: { '2026-11-01': 50 } }), { '2026-11-01': 50 })
 })
 
-test('a sessão fica no dia em que acabou', () => {
+test('the session stays on the day it ended', () => {
   const session = newFocusSession({ minutes: 25, day: '2026-11-04', endedAt: '2026-11-04T23:55:00Z' })
   assert.equal(studyMinutesByDay({ focusSessions: [session] })['2026-11-04'], 25)
 })

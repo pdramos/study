@@ -14,7 +14,7 @@ import { useTodayKey } from "@/components/useTodayKey";
 const count = (n: number) => (
   <span>
     {n}
-    <span className="sr-only"> {n === 1 ? "tarefa" : "tarefas"}</span>
+    <span className="sr-only"> {n === 1 ? "task" : "tasks"}</span>
   </span>
 );
 
@@ -120,8 +120,8 @@ export default function TasksView({
             defaults={editBase}
             startExpanded
             autoFocus
-            titleLabel="Editar tarefa"
-            submitLabel="Guardar"
+            titleLabel="Edit task"
+            submitLabel="Save"
             onCancel={() => closeEdit(task.id)}
             onSubmit={(next) => {
               // Só os campos que mudaram (e o tipo deduzido de uma tarefa
@@ -155,13 +155,13 @@ export default function TasksView({
   return (
     <>
       <PageHeader
-        title="Agenda"
-        desc="Tarefas, testes e prazos: em lista, por semana ou por mês."
+        title="Planner"
+        desc="Tasks, tests and deadlines: as a list, by week or by month."
       />
 
       {onAgendaMode && <AgendaSwitch mode="list" onChange={onAgendaMode} />}
 
-      <section className="panel tl-new" aria-label="Nova tarefa">
+      <section className="panel tl-new" aria-label="New task">
         <TaskForm
           subjects={subjects}
           onSubmit={onCreate}
@@ -173,8 +173,8 @@ export default function TasksView({
       {open === 0 && recentlyDone.size === 0 && (
         <p className="tl-empty">
           {done.length
-            ? "Não tens nada por fazer. Bom trabalho."
-            : "Ainda não tens tarefas. Escreve o próximo passo acima."}
+            ? "Nothing left to do. Great work."
+            : "You have no tasks yet. Write your next step above."}
         </p>
       )}
 
@@ -206,7 +206,7 @@ export default function TasksView({
                 }}
               >
                 <ChevronDown size={18} className={showDone ? "is-open" : ""} aria-hidden="true" />
-                Concluídas {count(done.length)}
+                Completed {count(done.length)}
               </button>
             </h2>
             {showDone && (
@@ -217,7 +217,7 @@ export default function TasksView({
                   if (onClearDone()) focusNext.current = "title";
                 }}
               >
-                <Trash2 size={16} /> Limpar concluídas
+                <Trash2 size={16} /> Clear completed
               </button>
             )}
           </div>
@@ -289,7 +289,7 @@ function TaskRow({
         aria-checked={task.done}
         className="tl-check"
         onClick={onToggle}
-        aria-label={`Tarefa concluída: ${task.title}`}
+        aria-label={`Task completed: ${task.title}`}
         data-focus-key={`check-${task.id}`}
       >
         <span aria-hidden="true">{task.done && <Check size={16} />}</span>
@@ -317,7 +317,7 @@ function TaskRow({
           ref={toggleRef}
           type="button"
           className="icon-btn"
-          aria-label={`Mais ações: ${task.title}`}
+          aria-label={`More actions: ${task.title}`}
           aria-expanded={menuOpen}
           onClick={() => onMenu(!menuOpen)}
           data-focus-key={`menu-${task.id}`}
@@ -326,11 +326,11 @@ function TaskRow({
         </button>
         {menuOpen && (
           <div className={`tl-menu-pop${openUp ? " is-up" : ""}`}>
-            <button type="button" onClick={onEdit} disabled={!canEdit} title={canEdit ? undefined : "Termina primeiro a edição aberta"}>
-              <Pencil size={16} /> Editar
+            <button type="button" onClick={onEdit} disabled={!canEdit} title={canEdit ? undefined : "Finish the open edit first"}>
+              <Pencil size={16} /> Edit
             </button>
             <button type="button" className="is-danger" onClick={onRemove}>
-              <Trash2 size={16} /> Eliminar
+              <Trash2 size={16} /> Delete
             </button>
           </div>
         )}

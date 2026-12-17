@@ -70,7 +70,7 @@ export default function Home() {
   const [aiCount, setAiCount] = useState(0);
   const [summaryCount, setSummaryCount] = useState(0);
   const [plan, setPlan] = useState<"free" | "premium">("free");
-  const [chatSubject, setChatSubject] = useState("Geral");
+  const [chatSubject, setChatSubject] = useState("General");
   // Texto a pôr na caixa do Assistente ao abri-lo (não é enviado sozinho).
   const [chatDraft, setChatDraft] = useState("");
   // Abrir o Calendário já com o formulário de teste (primeiros passos).
@@ -119,10 +119,10 @@ export default function Home() {
     setSummaryText("");
     setSummaryOutput("");
     setSummaryError("");
-    setSummarySubject("Geral");
+    setSummarySubject("General");
   }
-  const [summarySubject, setSummarySubject] = useState("Geral");
-  const [summaryYear, setSummaryYear] = useState("11.º ano");
+  const [summarySubject, setSummarySubject] = useState("General");
+  const [summaryYear, setSummaryYear] = useState("Grade 11");
   const cvForm = { ...emptyCvProfile, ...appState.cvProfile };
   const setCvForm = (profile: CvProfile) =>
     setAppState((prev) => ({ ...prev, cvProfile: profile }));
@@ -178,11 +178,11 @@ export default function Home() {
       const task = taskId ? stateRef.current.tasks.find((item) => item.id === taskId) : undefined;
       notify(
         task
-          ? `Sessão de foco concluída (${minutes} min): ${task.title}. Faz uma pausa.`
-          : `Sessão de foco concluída (${minutes} min). Faz uma pausa.`,
+          ? `Focus session complete (${minutes} min): ${task.title}. Take a break.`
+          : `Focus session complete (${minutes} min). Take a break.`,
       );
     },
-    onBreakDone: () => notify("A pausa terminou. Quando quiseres, começa outra sessão."),
+    onBreakDone: () => notify("Break over. Start another session whenever you are ready."),
   });
 
   const refreshUsage = useCallback(async () => {
@@ -237,7 +237,7 @@ export default function Home() {
         skipSaveRef.current = true;
         setAppState(state as SavedState);
         notify(
-          `Removemos ${removed} conversa${removed === 1 ? "" : "s"} antiga${removed === 1 ? "" : "s"} para os teus dados caberem na conta.`,
+          `We removed ${removed} old conversation${removed === 1 ? "" : "s"} so your data fits in your account.`,
         );
       }
       const response = await fetch("/api/state", {
@@ -288,7 +288,7 @@ export default function Home() {
       setSyncStatus("saving");
       setUser({
         email: current.email || "",
-        name: current.user_metadata?.full_name || "Estudante",
+        name: current.user_metadata?.full_name || "Student",
         guest: current.is_anonymous === true,
       });
       setAppState(
@@ -514,14 +514,14 @@ export default function Home() {
     if (!supabase) {
       setAuthNotice({
         tone: "error",
-        message: "As contas online ainda não estão configuradas neste servidor.",
+        message: "Online accounts are not configured on this server yet.",
       });
       return;
     }
     const email = String(form.get("email") || "").trim();
     const password = String(form.get("password") || "");
-    const name = String(form.get("name") || "").trim() || "Estudante";
-    const year = String(form.get("year") || "11.º ano");
+    const name = String(form.get("name") || "").trim() || "Student";
+    const year = String(form.get("year") || "Grade 11");
     const subjects = String(form.get("subjects") || "")
       .split(",")
       .map((value) => value.trim())
@@ -531,7 +531,7 @@ export default function Home() {
       setAuthNotice({
         tone: "error",
         message:
-          "Indica um email e uma palavra-passe com pelo menos 8 caracteres.",
+          "Enter an email and a password with at least 8 characters.",
       });
       return;
     }
@@ -540,7 +540,7 @@ export default function Home() {
         setAuthNotice({
           tone: "error",
           message:
-            "Confirma a autorização e a leitura dos termos para criar a conta.",
+            "Confirm the authorization and that you have read the terms to create your account.",
         });
         return;
       }
@@ -566,7 +566,7 @@ export default function Home() {
         if (!data.session || !data.user) {
           setAuthNotice({
             tone: "success",
-            message: `Conta criada. Enviámos um link de confirmação para ${email}. Abre esse link antes de iniciares sessão. Se não chegar em alguns minutos, verifica o spam ou reenvia.`,
+            message: `Account created. We sent a confirmation link to ${email}. Open that link before logging in. If it does not arrive within a few minutes, check your spam folder or resend it.`,
             email,
             canResend: true,
           });
@@ -599,7 +599,7 @@ export default function Home() {
         message:
           error instanceof Error
             ? error.message
-            : "Não foi possível concluir a operação.",
+            : "We could not complete the operation.",
       });
     } finally {
       setAuthBusy(false);
@@ -613,7 +613,7 @@ export default function Home() {
     if (!supabase) {
       setAuthNotice({
         tone: "error",
-        message: "As contas online ainda não estão configuradas neste servidor.",
+        message: "Online accounts are not configured on this server yet.",
       });
       return;
     }
@@ -622,13 +622,13 @@ export default function Home() {
     startedRef.current = false;
     try {
       const { data, error } = await supabase.auth.signInAnonymously({
-        options: { data: { full_name: "Visitante", school_year: "11.º ano" } },
+        options: { data: { full_name: "Guest", school_year: "Grade 11" } },
       });
       if (error || !data.user) {
         setAuthNotice({
           tone: "error",
           message:
-            "Não foi possível entrar como convidado agora. Cria uma conta gratuita (demora um minuto) ou tenta de novo.",
+            "We could not sign you in as a guest right now. Create a free account (it takes a minute) or try again.",
         });
         return;
       }
@@ -638,7 +638,7 @@ export default function Home() {
       setAuthNotice({
         tone: "error",
         message:
-          "Não foi possível entrar como convidado agora. Cria uma conta gratuita ou tenta de novo.",
+          "We could not sign you in as a guest right now. Create a free account or try again.",
       });
     } finally {
       setGuestBusy(false);
@@ -672,15 +672,15 @@ export default function Home() {
       }
       setAuthNotice({
         tone: "success",
-        message: `Email reenviado para ${email}. Verifica a caixa de entrada e o spam.`,
+        message: `Email resent to ${email}. Check your inbox and spam folder.`,
         email,
         canResend: true,
       });
-      notify("Email de confirmação reenviado.");
+      notify("Confirmation email resent.");
     } catch {
       setAuthNotice({
         tone: "error",
-        message: "Não foi possível reenviar o email agora. Tenta novamente.",
+        message: "We could not resend the email right now. Please try again.",
         email,
         canResend: true,
       });
@@ -762,7 +762,7 @@ export default function Home() {
   }
 
   function removeConversation(id: string) {
-    if (!confirm("Queres eliminar esta conversa? Não pode ser recuperada.")) return;
+    if (!confirm("Do you want to delete this conversation? It cannot be recovered.")) return;
     setAppState((prev) => ({
       ...prev,
       conversations: prev.conversations.filter((conversation) => conversation.id !== id),
@@ -822,16 +822,16 @@ export default function Home() {
         type: "application/json",
       }),
     );
-    link.download = "studyai-dados.json";
+    link.download = "studyai-data.json";
     link.click();
     URL.revokeObjectURL(link.href);
-    notify("A tua exportação foi transferida para este dispositivo.");
+    notify("Your export has been downloaded to this device.");
   }
 
   async function deleteAccount() {
     if (
       !confirm(
-        "Queres mesmo eliminar a tua conta online e os dados guardados? Esta ação é permanente.",
+        "Do you really want to delete your online account and saved data? This action is permanent.",
       )
     )
       return;
@@ -839,12 +839,12 @@ export default function Home() {
     try {
       response = await fetch("/api/account", { method: "DELETE" });
     } catch {
-      notify("Sem ligação. A conta não foi eliminada; tenta novamente.");
+      notify("No connection. Your account was not deleted; please try again.");
       return;
     }
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      notify(data.error || "Não foi possível eliminar a conta.");
+      notify(data.error || "We could not delete the account.");
       return;
     }
     try {
@@ -859,7 +859,7 @@ export default function Home() {
     setAiCount(0);
     setSummaryCount(0);
     resetSummaryDraft();
-    notify("Conta eliminada.");
+    notify("Account deleted.");
   }
 
   async function saveProfile(name: string, year: string, subjects: string[]) {
@@ -880,12 +880,12 @@ export default function Home() {
           })
           .eq("id", current.id);
         if (error) {
-          notify("Não foi possível guardar o perfil. Tenta novamente.");
+          notify("We could not save your profile. Please try again.");
           return;
         }
       }
     }
-    notify("Perfil guardado.");
+    notify("Profile saved.");
   }
 
   function navigate(next: View) {
@@ -905,8 +905,8 @@ export default function Home() {
   }
 
   function startStudy(subject?: string) {
-    // Sem disciplina estuda-se em "Geral", nunca na última disciplina usada.
-    subject = subject || "Geral";
+    // Sem disciplina estuda-se em "General", nunca na última disciplina usada.
+    subject = subject || "General";
     setChatSubject(subject);
     // A mesma regra do rótulo "Continuar conversa" nas Disciplinas.
     const existing = studyConversationFor(appState.conversations, subject);
@@ -922,17 +922,17 @@ export default function Home() {
   // "Pedir ajuda" numa tarefa: conversa nova da disciplina com um rascunho
   // que o aluno revê e envia. Só gasta uma pergunta quando carregar em enviar.
   function askForHelp(task: Task) {
-    const subject = task.subject || "Geral";
+    const subject = task.subject || "General";
     setChatSubject(subject);
     const empty = sortConversations(appState.conversations).find(
-      (conversation) => !conversation.messages?.length && (conversation.subject || "Geral") === subject,
+      (conversation) => !conversation.messages?.length && (conversation.subject || "General") === subject,
     );
     if (empty) setActiveChatId(empty.id);
     else newChat(subject);
     // Um erro antigo não deve aparecer por cima do pedido novo.
     setChatError("");
     const title = task.title.trim().replace(/[\s.!?…:;,]+$/u, "");
-    setChatDraft(isAssessment(task) ? `Ajuda-me a preparar: ${title}. ` : `Ajuda-me com esta tarefa: ${title}. `);
+    setChatDraft(isAssessment(task) ? `Help me prepare for: ${title}. ` : `Help me with this task: ${title}. `);
     navigate("chat");
   }
 
@@ -941,7 +941,7 @@ export default function Home() {
     if (!prompt || chatBusy) return false;
     if (!runtimeStatus.assistantConfigured) {
       notify(
-        "O assistente ainda não tem as credenciais necessárias neste servidor.",
+        "The assistant does not have the required credentials on this server yet.",
       );
       return false;
     }
@@ -982,7 +982,7 @@ export default function Home() {
       if (!response.ok || !data.answer)
         throw new Error(
           data.error ||
-            "O assistente está indisponível. Tenta novamente dentro de momentos.",
+            "The assistant is unavailable. Please try again in a moment.",
         );
       // Um aviso automático do servidor não é uma resposta da IA nem gasta quota.
       const notice = data.mode === "guard";
@@ -998,7 +998,7 @@ export default function Home() {
       return true;
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Erro inesperado.";
+        error instanceof Error ? error.message : "Unexpected error.";
       setChatError(message);
       void refreshUsage();
       patchConversation(conversation.id, (item) => ({
@@ -1011,12 +1011,12 @@ export default function Home() {
     }
   }
 
-  // Uma disciplina retirada do Perfil deixa de ser enviada (o seletor mostra "Geral").
-  const effectiveSummarySubject = appState.subjects.includes(summarySubject) ? summarySubject : "Geral";
+  // Uma disciplina retirada do Perfil deixa de ser enviada (o seletor mostra "General").
+  const effectiveSummarySubject = appState.subjects.includes(summarySubject) ? summarySubject : "General";
 
   async function generateSummary() {
     if (!runtimeStatus.assistantConfigured) {
-      setSummaryError("Os resumos com IA ainda não têm credenciais configuradas neste servidor.");
+      setSummaryError("AI summaries do not have credentials configured on this server yet.");
       return;
     }
     // A resposta só conta para a conta que fez o pedido (pode sair entretanto).
@@ -1040,10 +1040,10 @@ export default function Home() {
         setSummaryCount(Number(freeLimits.summariesPerMonth));
       if (!response.ok || !data.summary) {
         void refreshUsage();
-        throw new Error(data.error || "Não foi possível gerar o resumo. Tenta novamente.");
+        throw new Error(data.error || "We could not generate the summary. Please try again.");
       }
       setSummaryOutput(data.summary);
-      notify("Resumo pronto.");
+      notify("Summary ready.");
       setSummaryCount((value) => value + 1);
       setAppState((prev) => ({
         ...prev,
@@ -1055,7 +1055,7 @@ export default function Home() {
       setSummaryError(
         error instanceof Error && !(error instanceof TypeError)
           ? error.message
-          : "Sem ligação. Verifica a internet e tenta novamente.",
+          : "No connection. Check your internet and try again.",
       );
     } finally {
       if (activeAccountRef.current === account) setSummaryBusy(false);
@@ -1070,7 +1070,7 @@ export default function Home() {
         {
           id: crypto.randomUUID(),
           title,
-          due: date ? formatDueDisplay(date) : "Sem prazo",
+          due: date ? formatDueDisplay(date) : "No due date",
           date: date || undefined,
           subject,
           kind,
@@ -1081,10 +1081,10 @@ export default function Home() {
       ],
     }));
     // "Tarefa" é feminino; "Teste", "Trabalho" e "Exame" são masculinos.
-    const added = kind === "tarefa" ? "adicionada" : "adicionado";
+    const added = "added";
     notify(
       date
-        ? `${kindLabel(kind)} ${added} para ${formatDueDisplay(date)}.`
+        ? `${kindLabel(kind)} ${added} for ${formatDueDisplay(date)}.`
         : `${kindLabel(kind)} ${added}.`,
     );
   }
@@ -1109,18 +1109,18 @@ export default function Home() {
         const next = { ...task, ...patch, updatedAt: new Date().toISOString() };
         if ("date" in patch) {
           next.date = patch.date || undefined;
-          next.due = patch.date ? formatDueDisplay(patch.date) : "Sem prazo";
+          next.due = patch.date ? formatDueDisplay(patch.date) : "No due date";
         }
         return next;
       }),
     }));
-    notify("Alterações guardadas.");
+    notify("Changes saved.");
   }
 
   function clearDoneTasks(): boolean {
     const count = appState.tasks.filter((task) => task.done).length;
     if (!count) return false;
-    if (!confirm(`Queres eliminar ${count === 1 ? "a tarefa concluída" : `as ${count} tarefas concluídas`}?`)) return false;
+    if (!confirm(`Do you want to delete ${count === 1 ? "the completed task" : `the ${count} completed tasks`}?`)) return false;
     // As feitas e os ids eliminados calculam-se no mesmo passo, sobre o
     // estado mais recente.
     setAppState((prev) => {
@@ -1129,35 +1129,35 @@ export default function Home() {
       for (const taskId of ids) deletedIds = withDeleted({ ...prev, deletedIds }, taskId);
       return { ...prev, tasks: prev.tasks.filter((task) => !task.done), deletedIds };
     });
-    notify(count === 1 ? "Tarefa concluída eliminada." : `${count} tarefas concluídas eliminadas.`);
+    notify(count === 1 ? "Completed task deleted." : `${count} completed tasks deleted.`);
     return true;
   }
 
   function removeTask(id: string): boolean {
-    if (!confirm("Queres eliminar esta tarefa?")) return false;
+    if (!confirm("Do you want to delete this task?")) return false;
     setAppState((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((task) => task.id !== id),
       deletedIds: withDeleted(prev, id),
     }));
-    notify("Tarefa eliminada.");
+    notify("Task deleted.");
     return true;
   }
 
   function createCv() {
     if (!cvHasContent(cvForm)) {
-      notify("Indica o teu nome e pelo menos uma secção de formação, projeto ou competências.");
+      notify("Enter your name and at least one section for education, projects or skills.");
       return;
     }
     const cv = formatCvText(cvForm);
     setAppState((prev) => ({ ...prev, cv }));
-    notify("CV guardado. Revê todos os dados antes de o enviares.");
+    notify("CV saved. Review all details before sending it.");
   }
 
   function downloadCv() {
     const text = cvHasContent(cvForm) ? formatCvText(cvForm) : appState.cv;
     if (!text) {
-      notify("Preenche o CV antes de o transferires.");
+      notify("Fill in your CV before downloading it.");
       return;
     }
     const a = document.createElement("a");
@@ -1172,7 +1172,7 @@ export default function Home() {
   function printCv() {
     const text = cvHasContent(cvForm) ? formatCvText(cvForm) : appState.cv;
     if (!text) {
-      notify("Preenche o CV antes de o guardares em PDF.");
+      notify("Fill in your CV before saving it as a PDF.");
       return;
     }
     window.print();
@@ -1182,13 +1182,13 @@ export default function Home() {
     if (!supabase || !email) {
       setAuthNotice({
         tone: "error",
-        message: "Escreve primeiro o email da tua conta.",
+        message: "Enter your account email first.",
       });
       return;
     }
     setAuthNotice({
       tone: "info",
-      message: "A enviar instruções de reposição…",
+      message: "Sending reset instructions…",
     });
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${location.origin}/auth/callback?next=/reset-password`,
@@ -1197,7 +1197,7 @@ export default function Home() {
       tone: error ? "error" : "success",
       message: error
         ? authMessage(error.message)
-        : "Se o email existir, receberás instruções para repor a palavra-passe.",
+        : "If that email exists, you will receive instructions to reset your password.",
       email,
     });
   }
@@ -1209,7 +1209,7 @@ export default function Home() {
 
   function saveGoal(goal: string, motto: string, themeColor: ThemeColor) {
     setAppState((prev) => ({ ...prev, goal, motto, themeColor }));
-    notify(goal ? "Objetivo guardado." : "Objetivo removido.");
+    notify(goal ? "Goal saved." : "Goal removed.");
   }
 
   function toggleTheme() {
@@ -1273,24 +1273,24 @@ export default function Home() {
           {user.guest && (
             <div className="notice guest-notice" role="status">
               <span>
-                Estás a experimentar sem conta. Os teus dados ficam só neste
-                navegador e perdem-se ao sair.
+                You are trying StudyAI without an account. Your data stays only in this
+                browser and is lost when you leave.
               </span>
               <button type="button" className="secondary" onClick={() => void guestToSignup()}>
-                Criar conta grátis
+                Create a free account
               </button>
             </div>
           )}
           {!runtimeStatus.assistantConfigured && (
             <div className="notice" role="status">
-              Assistente de IA indisponível: faltam credenciais de IA e/ou
-              configuração de conta e limites no servidor.
+              AI Assistant unavailable: AI credentials and/or account and limits
+              configuration are missing on the server.
             </div>
           )}
           {syncStatus === "error" && (
             <div className="notice" role="alert">
-              Sem ligação à cloud. As alterações ficam nesta página e voltamos a
-              tentar automaticamente. Não feches o separador até ver que guardou.
+              No connection to the cloud. Your changes stay on this page and we will
+              retry automatically. Do not close the tab until you see it has saved.
             </div>
           )}
         </>
@@ -1311,7 +1311,7 @@ export default function Home() {
           }
           onHideSteps={(completed) => {
             setAppState((prev) => (prev.firstStepsHidden ? prev : { ...prev, firstStepsHidden: true }));
-            if (completed) notify("Fizeste os primeiros passos. Bom trabalho!");
+            if (completed) notify("You completed the getting-started steps. Great work!");
           }}
           onFocus={(taskId) => {
             focusTimer.selectTask(taskId);

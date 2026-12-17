@@ -2,25 +2,26 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SUBJECT_TONES, subjectTone } from '../lib/subjects.mjs'
 
-const subjects = ['Matemática A', 'Português', 'Biologia e Geologia', 'Físico-Química']
+const subjects = ['Mathematics (A)', 'Portuguese', 'Biology & Geology', 'Physics & Chemistry']
 
-test('a cor segue a posição da disciplina no Perfil', () => {
-  assert.equal(subjectTone('Matemática A', subjects), 0)
-  assert.equal(subjectTone('Português', subjects), 1)
-  assert.equal(subjectTone('Físico-Química', subjects), 3)
+test('the colour follows the subject position in the Profile', () => {
+  assert.equal(subjectTone('Mathematics (A)', subjects), 0)
+  assert.equal(subjectTone('Portuguese', subjects), 1)
+  assert.equal(subjectTone('Physics & Chemistry', subjects), 3)
 })
 
-test('maiúsculas e espaços não mudam a cor', () => {
-  assert.equal(subjectTone('  português ', subjects), 1)
+test('case and spaces do not change the colour', () => {
+  assert.equal(subjectTone('  portuguese ', subjects), 1)
 })
 
-test('sem disciplina ou "Geral" não há cor', () => {
+test('no subject or "General" means no colour', () => {
   assert.equal(subjectTone('', subjects), null)
   assert.equal(subjectTone(undefined, subjects), null)
+  assert.equal(subjectTone('General', subjects), null)
   assert.equal(subjectTone('Geral', subjects), null)
 })
 
-test('a lista dá a volta depois do último tom', () => {
+test('the list wraps around after the last tone', () => {
   const many = Array.from({ length: SUBJECT_TONES + 2 }, (_, i) => `D${i}`)
   assert.equal(subjectTone(`D${SUBJECT_TONES}`, many), 0)
   assert.equal(subjectTone(`D${SUBJECT_TONES + 1}`, many), 1)

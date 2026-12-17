@@ -61,32 +61,32 @@ export default function Dashboard({
   const weeklyMinutes = Object.entries(state.studyLog)
     .filter(([date]) => date >= addDaysToKey(todayKey, -6))
     .reduce((total, [, minutes]) => total + minutes, 0);
-  const todayLong = new Intl.DateTimeFormat("pt-PT", {
+  const todayLong = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     day: "numeric",
     month: "long",
   }).format(new Date());
-  const firstName = (state.name || "").split(" ")[0] || "Estudante";
+  const firstName = (state.name || "").split(" ")[0] || "Student";
 
-  // Primeiros passos: cada passo marca-se sozinho quando é feito. Só contas
+  // Getting started: cada passo marca-se sozinho quando é feito. Só contas
   // novas (sem nada guardado no servidor) os veem, e isso fica guardado na
   // conta; a partir daí o cartão fica até os passos estarem todos feitos ou
   // até o aluno o esconder, sem depender de contadores que sobem e descem.
   const studiedEver = Object.values(state.studyLog).some((minutes) => minutes > 0);
   const askedEver = state.conversations.some((conversation) => conversation.messages?.length > 0);
   const steps = [
-    { id: "goal", label: "Escreve o teu objetivo", done: Boolean(state.goal), hint: "No cartão acima." },
+    { id: "goal", label: "Write your goal", done: Boolean(state.goal), hint: "In the card above." },
     {
       id: "test",
-      label: "Marca o próximo teste",
+      label: "Add your next test",
       done: state.tasks.some((task) => isAssessment(task) && Boolean(taskDateKey(task))),
-      action: "Marcar teste",
+      action: "Add test",
       run: onMarkTest,
     },
-    { id: "focus", label: "Faz uma sessão de foco de 25 min", done: studiedEver, action: "Abrir o Foco", run: () => go("pomodoro") },
+    { id: "focus", label: "Do a 25-minute focus session", done: studiedEver, action: "Open Focus", run: () => go("pomodoro") },
     // Enquanto não se sabe se o Assistente existe, o passo fica na lista.
     ...(assistantReady || !assistantKnown
-      ? [{ id: "ask", label: "Faz a primeira pergunta ao Assistente", done: askedEver, action: "Perguntar", run: () => go("chat") }]
+      ? [{ id: "ask", label: "Ask the Assistant your first question", done: askedEver, action: "Ask", run: () => go("chat") }]
       : []),
   ];
   const doneSteps = steps.filter((step) => step.done).length;
@@ -116,21 +116,21 @@ export default function Dashboard({
   const daysLeft = priorityKey ? daysBetweenKeys(todayKey, priorityKey) : null;
   const priorityWhen =
     daysLeft === null
-      ? "Sem prazo"
+      ? "No due date"
       : daysLeft < 0
-        ? `Atrasada ${-daysLeft} ${daysLeft === -1 ? "dia" : "dias"}`
+        ? `${-daysLeft} ${daysLeft === -1 ? "day" : "days"} overdue`
         : daysLeft === 0
-          ? "É para hoje"
+          ? "Due today"
           : daysLeft === 1
-            ? "É para amanhã"
-            : `Faltam ${daysLeft} dias`;
+            ? "Due tomorrow"
+            : `${daysLeft} days left`;
 
   return (
     <div className="today-page">
       <header className="today-head">
         <p className="today-date">{todayLong.charAt(0).toUpperCase() + todayLong.slice(1)}</p>
         <h1 className="view-title" tabIndex={-1}>
-          Olá, {firstName}.
+          Hi, {firstName}.
         </h1>
       </header>
 
@@ -144,9 +144,9 @@ export default function Dashboard({
       {showSteps && (
         <section className="first-steps" aria-labelledby="first-steps-title">
           <div className="first-steps-head">
-            <h2 id="first-steps-title">Primeiros passos</h2>
+            <h2 id="first-steps-title">Getting started</h2>
             <span className="first-steps-count">
-              {doneSteps} de {steps.length}
+              {doneSteps} of {steps.length}
             </span>
           </div>
           <ol>
@@ -157,7 +157,7 @@ export default function Dashboard({
                 </span>
                 <span className="first-steps-label">
                   {step.label}
-                  <span className="sr-only">{step.done ? " (feito)" : " (por fazer)"}</span>
+                  <span className="sr-only">{step.done ? " (done)" : " (to do)"}</span>
                 </span>
                 {!step.done && step.run && (
                   <button type="button" className="secondary" onClick={step.run}>
@@ -169,14 +169,14 @@ export default function Dashboard({
             ))}
           </ol>
           <button type="button" className="text-btn first-steps-hide" onClick={hideSteps}>
-            Esconder estes passos
+            Hide these steps
           </button>
         </section>
       )}
 
       {(priority || !showSteps) && (
       <section className="focus" aria-labelledby="focus-title">
-        <p className="focus-label">Agora</p>
+        <p className="focus-label">Now</p>
         {priority ? (
           <>
             <h2 id="focus-title" className="focus-title">
@@ -191,29 +191,29 @@ export default function Dashboard({
             {/* Focar funciona sempre (não usa IA nem gasta perguntas). */}
             <div className="focus-actions">
               <button className="primary" onClick={() => onFocus(priority.id)}>
-                <Timer size={16} /> Focar 25 min
+                <Timer size={16} /> Focus for 25 min
               </button>
               {assistantReady && (
                 <button className="secondary" onClick={() => onAskHelp(priority)}>
-                  Pedir ajuda <ArrowRight size={16} />
+                  Ask for help <ArrowRight size={16} />
                 </button>
               )}
               <button className="text-btn focus-done-btn" onClick={() => toggleTask(priority.id)}>
-                <Check size={16} /> Marcar como feita
+                <Check size={16} /> Mark as done
               </button>
             </div>
           </>
         ) : (
           <>
             <h2 id="focus-title" className="focus-title">
-              Não tens nada pendente.
+              Nothing pending.
             </h2>
             <p className="focus-meta">
-              <span>Escreve o próximo passo e ele aparece aqui.</span>
+              <span>Write your next step and it will show up here.</span>
             </p>
             <div className="focus-actions">
               <button className="primary" onClick={() => go("tasks")}>
-                <Plus size={16} /> Criar tarefa
+                <Plus size={16} /> Create task
               </button>
             </div>
           </>
@@ -224,9 +224,9 @@ export default function Dashboard({
       {upcoming.length > 0 && (
         <section aria-labelledby="next-title">
           <div className="section-head">
-            <h2 id="next-title">A seguir</h2>
+            <h2 id="next-title">Up next</h2>
             <button className="sub-link" onClick={() => go("tasks")}>
-              Ver todas
+              See all
             </button>
           </div>
           <ul className="next-list">
@@ -235,7 +235,7 @@ export default function Dashboard({
                 <button
                   className="next-check"
                   onClick={() => toggleTask(task.id)}
-                  aria-label={`Marcar como feita: ${task.title}`}
+                  aria-label={`Mark as done: ${task.title}`}
                 >
                   <Check size={14} />
                 </button>
@@ -253,19 +253,19 @@ export default function Dashboard({
       {!showSteps && (
       <button className="today-progress" onClick={() => go("pomodoro")}>
         {weeklyMinutes === 0 ? (
-          <span>Faz uma sessão de 25 min para começares a tua sequência.</span>
+          <span>Do a 25-minute session to start your streak.</span>
         ) : (
         <span>
-          Esta semana estudaste <strong>{formatMinutes(weeklyMinutes)}</strong>
+          This week you studied <strong>{formatMinutes(weeklyMinutes)}</strong>
           {state.streak > 0 && (
             <>
-              {" "}e vais em <strong>{state.streak} {state.streak === 1 ? "dia" : "dias"} seguidos</strong>
+              {" "}and you are on a <strong>{state.streak}-day streak</strong>
             </>
           )}
           .
         </span>
         )}
-        <span className="today-progress-link">{weeklyMinutes === 0 ? "Abrir o Foco" : "Ver o meu foco"}</span>
+        <span className="today-progress-link">{weeklyMinutes === 0 ? "Open Focus" : "See my focus time"}</span>
       </button>
       )}
     </div>

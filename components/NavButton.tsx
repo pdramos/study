@@ -23,7 +23,7 @@ export function NavButton({
       <Icon />
       <span>{item.label}</span>
       {typeof count === "number" && count > 0 && (
-        <span className="nav-count" aria-label={`${count} tarefas abertas`}>
+        <span className="nav-count" aria-label={`${count} open ${count === 1 ? "task" : "tasks"}`}>
           {count}
         </span>
       )}

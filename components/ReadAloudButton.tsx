@@ -9,7 +9,7 @@ let stopCurrent: (() => void) | null = null;
 
 export default function ReadAloudButton({
   text,
-  label = "Ouvir",
+  label = "Listen",
   className = "chat-copy",
   withLabel = false,
 }: {
@@ -51,7 +51,7 @@ export default function ReadAloudButton({
         return;
       }
       const utterance = new SpeechSynthesisUtterance(chunks[index++]);
-      utterance.lang = voice?.lang || "pt-PT";
+      utterance.lang = voice?.lang || "en-US";
       if (voice) utterance.voice = voice;
       utterance.rate = 0.95;
       utterance.onend = speakNext;
@@ -78,11 +78,11 @@ export default function ReadAloudButton({
       className={className}
       onClick={() => (speaking ? stopRef.current() : start())}
       aria-pressed={speaking}
-      aria-label={speaking ? "Parar leitura em voz alta" : `${label} em voz alta`}
-      title={speaking ? "Parar leitura" : "Ouvir em voz alta"}
+      aria-label={speaking ? "Stop reading aloud" : `${label} aloud`}
+      title={speaking ? "Stop reading" : "Listen aloud"}
     >
       {speaking ? <Square size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
-      {withLabel && <span>{speaking ? "Parar" : label}</span>}
+      {withLabel && <span>{speaking ? "Stop" : label}</span>}
     </button>
   );
 }

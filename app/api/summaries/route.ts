@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Introduz um texto com pelo menos 40 caracteres (máximo de 18 000).",
+          "Enter text with at least 40 characters (maximum 18,000).",
       },
       { status: 400 },
     );
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "A IA real ainda não está configurada neste servidor. Não será criado um resumo fictício.",
+          "The real AI is not configured on this server yet. No fake summary will be created.",
       },
       { status: 503 },
     );
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   if (!supabase) {
     return NextResponse.json(
       {
-        error: "As contas online ainda não estão configuradas neste servidor.",
+        error: "Online accounts are not configured on this server yet.",
       },
       { status: 503 },
     );
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user)
     return NextResponse.json(
-      { error: "Inicia sessão para criar resumos." },
+      { error: "Sign in to create summaries." },
       { status: 401 },
     );
 
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     if (!admin) {
       return NextResponse.json(
         {
-          error: "Os resumos estão indisponíveis neste momento. Tenta mais tarde.",
+          error: "Summaries are unavailable right now. Please try again later.",
         },
         { status: 503 },
       );
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     const limit = getPlanLimits(plan).summariesPerMonth;
     if (limit === null) {
       return NextResponse.json(
-        { error: "Não foi possível confirmar o limite do plano." },
+        { error: "Could not verify your plan limit." },
         { status: 503 },
       );
     }
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     if (quotaError) {
       return NextResponse.json(
         {
-          error: "Não foi possível confirmar o limite mensal. Tenta novamente.",
+          error: "Could not verify the monthly limit. Please try again.",
         },
         { status: 503 },
       );
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Atingiste o limite mensal de resumos do plano Free. O Premium não tem este limite.",
+            "You have reached the monthly summary limit on the Free plan. Premium has no such limit.",
         },
         { status: 429 },
       );
@@ -125,7 +125,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "A IA não produziu um resumo. Tenta novamente com apontamentos mais completos.",
+            "The AI did not produce a summary. Try again with more complete notes.",
         },
         { status: 502 },
       );
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
     console.error("StudyAI summary error", error);
     await refundSummary(plan, user.id);
     return NextResponse.json(
-      { error: "Não foi possível criar o resumo agora." },
+      { error: "Could not create the summary right now." },
       { status: 502 },
     );
   }

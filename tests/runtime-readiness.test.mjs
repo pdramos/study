@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getRuntimeReadiness } from "../lib/runtime-readiness.mjs";
 
-test("a IA só fica ativa com fornecedor e contas protegidas no servidor", () => {
+test("AI is only active with a provider and server-protected accounts", () => {
   const withoutAccounts = getRuntimeReadiness({
     AI_PROVIDER: "groq",
     GROQ_API_KEY: "server-secret",
@@ -25,7 +25,7 @@ test("a IA só fica ativa com fornecedor e contas protegidas no servidor", () =>
   assert.equal(complete.accountConfigured, true);
 });
 
-test("sem chave de IA o assistente nunca é anunciado como configurado", () => {
+test("without an AI key the assistant is never announced as configured", () => {
   const readiness = getRuntimeReadiness({
     NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public",
@@ -36,7 +36,7 @@ test("sem chave de IA o assistente nunca é anunciado como configurado", () => {
   assert.equal(readiness.quotaEnforced, true);
 });
 
-test("quotas por conta só existem com Supabase público e chave administrativa", () => {
+test("per-account quotas only exist with public Supabase and an admin key", () => {
   const partial = getRuntimeReadiness({
     AI_PROVIDER: "groq",
     GROQ_API_KEY: "server-secret",
@@ -57,7 +57,7 @@ test("quotas por conta só existem com Supabase público e chave administrativa"
   assert.equal(complete.assistantConfigured, true);
 });
 
-test("proveedor desconhecido nunca é anunciado como configurado", () => {
+test("an unknown provider is never announced as configured", () => {
   assert.equal(
     getRuntimeReadiness({ AI_PROVIDER: "unknown", GROQ_API_KEY: "key" })
       .aiCredentialsPresent,
@@ -65,7 +65,7 @@ test("proveedor desconhecido nunca é anunciado como configurado", () => {
   );
 });
 
-test("a presença de credenciais não é apresentada como ligação testada", () => {
+test("the presence of credentials is not presented as a tested connection", () => {
   const readiness = getRuntimeReadiness({
     AI_PROVIDER: "groq",
     GROQ_API_KEY: "key",

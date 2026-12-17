@@ -10,7 +10,7 @@ import {
   studyConversationFor,
 } from '../lib/chat-sessions.mjs'
 
-test('uma conversa nova começa vazia, com disciplina e timestamps', () => {
+test('a new conversation starts empty, with a subject and timestamps', () => {
   const conversation = newConversation('Geografia')
   assert.ok(conversation.id)
   assert.equal(conversation.subject, 'Geografia')
@@ -19,27 +19,27 @@ test('uma conversa nova começa vazia, com disciplina e timestamps', () => {
   assert.ok(conversation.updatedAt)
 })
 
-test('o título vem do primeiro pedido do aluno e é cortado', () => {
+test('the title comes from the first student message and is truncated', () => {
   const conversation = newConversation()
   conversation.messages = [
-    { role: 'user', content: '   Explica   a   célula  ' },
-    { role: 'assistant', content: 'A célula é...' },
+    { role: 'user', content: '   Explain   the   cell  ' },
+    { role: 'assistant', content: 'The cell is...' },
   ]
-  assert.equal(conversationTitle(conversation), 'Explica a célula')
+  assert.equal(conversationTitle(conversation), 'Explain the cell')
 })
 
-test('sem mensagens o título por omissão é Nova conversa', () => {
-  assert.equal(conversationTitle(newConversation()), 'Nova conversa')
+test('with no messages the default title is New conversation', () => {
+  assert.equal(conversationTitle(newConversation()), 'New conversation')
 })
 
-test('um título escrito à mão tem prioridade', () => {
+test('a hand-written title takes priority', () => {
   const conversation = newConversation()
   conversation.title = 'Biologia - teste 2'
   conversation.messages = [{ role: 'user', content: 'Outra pergunta' }]
   assert.equal(conversationTitle(conversation), 'Biologia - teste 2')
 })
 
-test('títulos longos são truncados com reticências', () => {
+test('long titles are truncated with an ellipsis', () => {
   const conversation = newConversation()
   conversation.messages = [{ role: 'user', content: 'a'.repeat(120) }]
   const title = conversationTitle(conversation)
@@ -47,7 +47,7 @@ test('títulos longos são truncados com reticências', () => {
   assert.ok(title.endsWith('…'))
 })
 
-test('a pré-visualização usa a última mensagem', () => {
+test('the preview uses the last message', () => {
   const conversation = newConversation()
   conversation.messages = [
     { role: 'user', content: 'Pergunta' },
@@ -70,7 +70,7 @@ test('migra conversas antigas por disciplina sem perder mensagens', () => {
   const state = {
     chats: {
       Geografia: [{ role: 'user', content: 'Pergunta antiga' }],
-      Matemática: [],
+      Mathematics: [],
     },
   }
   const migrated = migrateChatsToConversations(state)
@@ -80,7 +80,7 @@ test('migra conversas antigas por disciplina sem perder mensagens', () => {
   assert.deepEqual(migrated.chats, {})
 })
 
-test('não migra duas vezes quando já existem conversas', () => {
+test('does not migrate twice when conversations already exist', () => {
   const existing = { ...newConversation(), id: 'keep' }
   const state = {
     conversations: [existing],
@@ -93,16 +93,16 @@ test('não migra duas vezes quando já existem conversas', () => {
 test('estudar uma disciplina abre a conversa mais recente com perguntas', () => {
   const ask = (text) => [{ role: 'user', text }, { role: 'ai', text: 'ok' }]
   const conversations = [
-    { id: 'velha', subject: 'Matemática', messages: ask('a'), updatedAt: '2026-11-01T10:00:00.000Z' },
-    { id: 'vazia', subject: 'Matemática', messages: [], updatedAt: '2026-11-03T10:00:00.000Z' },
-    { id: 'outra', subject: 'Português', messages: ask('b'), updatedAt: '2026-11-04T10:00:00.000Z' },
+    { id: 'velha', subject: 'Mathematics', messages: ask('a'), updatedAt: '2026-11-01T10:00:00.000Z' },
+    { id: 'vazia', subject: 'Mathematics', messages: [], updatedAt: '2026-11-03T10:00:00.000Z' },
+    { id: 'outra', subject: 'Portuguese', messages: ask('b'), updatedAt: '2026-11-04T10:00:00.000Z' },
   ]
-  assert.equal(studyConversationFor(conversations, 'Matemática').id, 'velha')
+  assert.equal(studyConversationFor(conversations, 'Mathematics').id, 'velha')
 })
 
 test('sem perguntas, reaproveita a conversa vazia; sem conversas, nada', () => {
   const conversations = [{ id: 'vazia', subject: 'Biologia', messages: [], updatedAt: '2026-11-03T10:00:00.000Z' }]
   assert.equal(studyConversationFor(conversations, 'Biologia').id, 'vazia')
-  assert.equal(studyConversationFor(conversations, 'Física'), null)
-  assert.equal(studyConversationFor([{ id: 'g', messages: [] }], 'Geral').id, 'g')
+  assert.equal(studyConversationFor(conversations, 'Physics'), null)
+  assert.equal(studyConversationFor([{ id: 'g', messages: [] }], 'General').id, 'g')
 })

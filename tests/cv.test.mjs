@@ -2,23 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { formatCvText, cvHasContent } from '../lib/cv.mjs'
 
-test('exporta apenas informações escritas pelo estudante e ignora secções vazias', () => {
+test('exports only what the student wrote and skips empty sections', () => {
   const text = formatCvText({
-    name: '  Ana Martins  ', email: 'ana@example.pt', phone: '', location: 'Porto',
-    objective: ' Estágio de verão ', education: '11.º ano, Ciências',
-    experience: '', projects: 'Clube de ciência\nVoluntariado',
-    skills: 'Excel, comunicação', languages: '', link: '',
+    name: '  Ana Martins  ', email: 'ana@example.com', phone: '', location: 'Porto',
+    objective: ' Summer internship ', education: 'Grade 11, Sciences',
+    experience: '', projects: 'Science club\nVolunteering',
+    skills: 'Excel, communication', languages: '', link: '',
   })
-  assert.match(text, /^Ana Martins\nPorto · ana@example\.pt/m)
-  assert.match(text, /PERFIL\nEstágio de verão/)
-  assert.match(text, /PROJETOS E ATIVIDADES\n• Clube de ciência\n• Voluntariado/)
-  assert.doesNotMatch(text, /EXPERIÊNCIA|IDIOMAS|Preenche|Adiciona/)
+  assert.match(text, /^Ana Martins\nPorto · ana@example\.com/m)
+  assert.match(text, /PROFILE\nSummer internship/)
+  assert.match(text, /PROJECTS & ACTIVITIES\n• Science club\n• Volunteering/)
+  assert.doesNotMatch(text, /EXPERIENCE|LANGUAGES|Fill in|Add/)
 })
 
-test('não permite apresentar um CV vazio como completo', () => {
+test('does not present an empty CV as complete', () => {
   const empty = { name: 'Ana', email: '', objective: '', education: '', experience: '', projects: '', skills: '', languages: '' }
   assert.equal(cvHasContent(empty), false)
-  assert.equal(cvHasContent({ ...empty, objective: 'Procuro um estágio' }), false)
-  assert.equal(cvHasContent({ ...empty, education: '11.º ano' }), true)
-  assert.doesNotMatch(formatCvText(empty), /FORMAÇÃO|EXPERIÊNCIA|COMPETÊNCIAS/)
+  assert.equal(cvHasContent({ ...empty, objective: 'Looking for an internship' }), false)
+  assert.equal(cvHasContent({ ...empty, education: 'Grade 11' }), true)
+  assert.doesNotMatch(formatCvText(empty), /EDUCATION|EXPERIENCE|SKILLS/)
 })

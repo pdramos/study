@@ -3,52 +3,53 @@ import assert from 'node:assert/strict'
 import { effectiveKind, isAssessment, kindLabel, normalizeTask, normalizeTasks } from '../lib/tasks.mjs'
 import { mergeStates } from '../lib/state-sync.mjs'
 
-test('"Geral" e "Evento" deixam de ser disciplinas, sem mexer no resto', () => {
-  assert.equal(normalizeTask({ id: 'a', title: 'Ler', subject: 'Geral' }).subject, '')
-  assert.equal(normalizeTask({ id: 'b', title: 'Ler', subject: 'Evento' }).subject, '')
-  const kept = { id: 'c', title: 'Teste de FQ', subject: 'Matemática A' }
+test('"General" and "Event" (and the old Portuguese values) stop being subjects, sem mexer no resto', () => {
+  assert.equal(normalizeTask({ id: 'a', title: 'Read', subject: 'General' }).subject, '')
+  assert.equal(normalizeTask({ id: 'a2', title: 'Read', subject: 'Geral' }).subject, '')
+  assert.equal(normalizeTask({ id: 'b', title: 'Read', subject: 'Event' }).subject, '')
+  const kept = { id: 'c', title: 'Chemistry test', subject: 'Mathematics (A)' }
   assert.equal(normalizeTask(kept), kept)
-  assert.equal('kind' in normalizeTask({ id: 'd', title: 'Teste de FQ', subject: 'Geral' }), false)
+  assert.equal('kind' in normalizeTask({ id: 'd', title: 'Chemistry test', subject: 'General' }), false)
 })
 
-test('o tipo deduzido só serve para mostrar e respeita palavras inteiras', () => {
-  assert.equal(effectiveKind({ title: 'Teste de FQ' }), 'teste')
-  assert.equal(effectiveKind({ title: 'Exame nacional de Português' }), 'exame')
-  assert.equal(effectiveKind({ title: 'Miniteste de Inglês' }), 'teste')
-  assert.equal(effectiveKind({ title: 'Questão-aula de História' }), 'teste')
-  assert.equal(effectiveKind({ title: 'Trabalho de grupo' }), 'trabalho')
+test('the inferred kind is display-only and respects whole words', () => {
+  assert.equal(effectiveKind({ title: 'Chemistry test' }), 'teste')
+  assert.equal(effectiveKind({ title: 'National Portuguese exam' }), 'exame')
+  assert.equal(effectiveKind({ title: 'English mini-test' }), 'teste')
+  assert.equal(effectiveKind({ title: 'History quiz' }), 'teste')
+  assert.equal(effectiveKind({ title: 'Group assignment' }), 'trabalho')
   for (const title of [
-    'Estudar para o teste de FQ',
-    'Assinar o teste de Matemática',
-    'Corrigir a prova',
-    'Provavelmente ir à biblioteca',
-    'Ler o testemunho',
-    'Fazer ficha 3',
+    'Study for the chemistry test',
+    'Sign the maths test',
+    'Correct the test',
+    'Go to the library, probably',
+    'Read the testimony',
+    'Do worksheet 3',
   ]) {
     assert.equal(effectiveKind({ title }), 'tarefa', title)
   }
 })
 
-test('o tipo escolhido pelo aluno ganha sempre', () => {
-  assert.equal(effectiveKind({ title: 'Teste de FQ', kind: 'tarefa' }), 'tarefa')
-  assert.equal(effectiveKind({ title: 'Ler', kind: 'exame' }), 'exame')
+test('the kind chosen by the student always wins', () => {
+  assert.equal(effectiveKind({ title: 'Chemistry test', kind: 'tarefa' }), 'tarefa')
+  assert.equal(effectiveKind({ title: 'Read', kind: 'exame' }), 'exame')
 })
 
-test('tarefas antigas com disciplina (do Calendário) contam como teste', () => {
-  assert.equal(isAssessment({ title: 'Matemática', subject: 'Matemática A' }), true)
-  assert.equal(isAssessment({ title: 'Fazer ficha 3', subject: '' }), false)
-  assert.equal(kindLabel(undefined), 'Tarefa')
+test('old tasks with a subject (from the Calendar) count as a test', () => {
+  assert.equal(isAssessment({ title: 'Mathematics', subject: 'Mathematics (A)' }), true)
+  assert.equal(isAssessment({ title: 'Do worksheet 3', subject: '' }), false)
+  assert.equal(kindLabel(undefined), 'Task')
 })
 
-test('normalizeTasks não cria um estado novo quando não há nada a mudar', () => {
-  const state = { tasks: [{ id: 'a', title: 'Ler', subject: 'Português' }] }
+test('normalizeTasks does not create a new state when there is nothing to change', () => {
+  const state = { tasks: [{ id: 'a', title: 'Read', subject: 'Portuguese' }] }
   assert.equal(normalizeTasks(state), state)
 })
 
-test('a fusão entre dispositivos mantém o tipo e a disciplina vazia', () => {
+test('merging across devices keeps the kind and the empty subject', () => {
   const empty = { tasks: [], conversations: [], summaries: [], studyLog: {}, pomodoroSessions: 0 }
-  const server = { ...empty, tasks: [normalizeTask({ id: 'a', title: 'Teste de FQ', subject: 'Evento' })] }
-  const local = { ...empty, tasks: [{ id: 'b', title: 'Ler', subject: '', kind: 'tarefa' }] }
+  const server = { ...empty, tasks: [normalizeTask({ id: 'a', title: 'Chemistry test', subject: 'Evento' })] }
+  const local = { ...empty, tasks: [{ id: 'b', title: 'Read', subject: '', kind: 'tarefa' }] }
   const merged = mergeStates(server, local, empty)
   const a = merged.tasks.find((task) => task.id === 'a')
   assert.equal(a.subject, '')

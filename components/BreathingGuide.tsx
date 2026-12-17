@@ -20,20 +20,20 @@ export default function BreathingGuide() {
   if (!active) {
     return (
       <button type="button" className="secondary breathing-start" onClick={() => { setElapsed(0); setActive(true); }}>
-        <Wind size={16} aria-hidden="true" /> Respirar 1 minuto
+        <Wind size={16} aria-hidden="true" /> Breathe for 1 minute
       </button>
     );
   }
 
   return (
-    <div className="breathing" role="group" aria-label="Exercício de respiração guiada">
+    <div className="breathing" role="group" aria-label="Guided breathing exercise">
       <div className={`breathing-orb is-${phase.id}`} aria-hidden="true" />
       <p className="breathing-label" role="status" aria-live="polite">
         {phase.label}
       </p>
       <p className="breathing-count" aria-hidden="true">{phase.remaining}</p>
       <button type="button" className="secondary" onClick={() => setActive(false)}>
-        Terminar
+        Stop
       </button>
     </div>
   );

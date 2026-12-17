@@ -23,7 +23,7 @@ function getRecognitionCtor(): (new () => RecognitionLike) | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-/** Ditado por voz (pt-PT) para quem tem dificuldade em escrever. Só aparece onde o browser suporta. */
+/** Ditado por voz (en-US) para quem tem dificuldade em escrever. Só aparece onde o browser suporta. */
 export default function VoiceInputButton({
   onText,
   disabled,
@@ -50,7 +50,7 @@ export default function VoiceInputButton({
     const Ctor = getRecognitionCtor();
     if (!Ctor) return;
     const rec = new Ctor();
-    rec.lang = "pt-PT";
+    rec.lang = "en-US";
     rec.interimResults = false;
     rec.continuous = false;
     rec.onresult = (event) => {
@@ -78,8 +78,8 @@ export default function VoiceInputButton({
       onClick={toggle}
       disabled={disabled}
       aria-pressed={listening}
-      aria-label={listening ? "Parar o ditado por voz" : "Ditar a pergunta por voz"}
-      title={listening ? "A ouvir… clica para parar" : "Ditar por voz"}
+      aria-label={listening ? "Stop voice dictation" : "Dictate your question by voice"}
+      title={listening ? "Listening… click to stop" : "Dictate by voice"}
     >
       {listening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
     </button>

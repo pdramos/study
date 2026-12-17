@@ -27,84 +27,83 @@ export default function CareerView({
   return (
     <>
       <PageHeader
-        title="Currículo"
-        desc="Cria um primeiro rascunho com as tuas próprias informações. Este construtor não usa IA."
+        title="CV"
+        desc="Create a first draft from your own information. This builder does not use AI."
       />
       <div className="career-grid">
         <section className="panel">
           <div className="panel-title">
-            <h2>Construtor de CV</h2>
-            <span className="draft-status">RASCUNHO</span>
+            <h2>CV builder</h2>
+            <span className="draft-status">DRAFT</span>
           </div>
           <div className="field">
-            <label>Nome</label>
+            <label>Name</label>
             <input
               className="input"
               value={form.name}
               onChange={(e) => update("name", e.target.value)}
-              placeholder="O teu nome"
+              placeholder="Your name"
             />
           </div>
           <div className="field">
-            <label>Email de contacto</label>
+            <label>Contact email</label>
             <input
               className="input"
               value={form.email}
               onChange={(e) => update("email", e.target.value)}
-              placeholder="tu@exemplo.pt"
+              placeholder="you@example.com"
             />
           </div>
           <div className="field">
-            <label>Objetivo ou área de interesse</label>
+            <label>Objective or area of interest</label>
             <textarea
               className="input"
               value={form.objective}
               onChange={(e) => update("objective", e.target.value)}
-              placeholder="Que tipo de oportunidade procuras?"
+              placeholder="What kind of opportunity are you looking for?"
             />
           </div>
           <div className="field">
-            <label>Formação</label>
+            <label>Education</label>
             <textarea
               className="input"
               value={form.education}
               onChange={(e) => update("education", e.target.value)}
-              placeholder="Escola, ano, cursos ou formação que concluíste…"
+              placeholder="School, grade, courses or training you have completed…"
             />
           </div>
           <div className="field">
-            <label>Competências que consegues demonstrar</label>
+            <label>Skills you can demonstrate</label>
             <textarea
               className="input"
               value={form.skills}
               onChange={(e) => update("skills", e.target.value)}
-              placeholder="Ex.: trabalho em equipa, Excel…"
+              placeholder="E.g. teamwork, Excel…"
             />
           </div>
           <div className="notice">
-            Confirma cada detalhe. Este construtor organiza apenas o que
-            escreveres — não cria experiências, competências ou qualificações
-            fictícias.
+            Check every detail. This builder only organizes what you write.
+            It does not invent experience, skills or qualifications.
           </div>
           <button className="primary" onClick={create}>
-            <WandSparkles size={14} /> Criar rascunho
+            <WandSparkles size={14} /> Create draft
           </button>
         </section>
         <section className="panel cv-preview">
           <div className="panel-title">
-            <h2>Pré-visualização</h2>
+            <h2>Preview</h2>
             <div className="cv-actions">
               <button className="secondary" onClick={download}>
                 <FileText size={13} /> .txt
               </button>
               <button className="secondary" onClick={print}>
-                <FileText size={13} /> Guardar como PDF
+                <FileText size={13} /> Save as PDF
               </button>
             </div>
           </div>
           {cv ? (
             <textarea
-              aria-label="Editar CV"
+              aria-label="Edit CV"
               className="input cv-edit"
               value={cv}
               onChange={(e) => setCv(e.target.value)}
@@ -114,17 +113,17 @@ export default function CareerView({
               <div>
                 <BriefcaseBusiness />
               </div>
-              <b>O teu CV vai aparecer aqui</b>
-              <small>Preenche os campos e cria o primeiro rascunho.</small>
+              <b>Your CV will appear here</b>
+              <small>Fill in the fields and create your first draft.</small>
             </div>
           )}
           <div className="coming-soon">
-            <Sparkles size={14} /> Modelos, cartas de motivação e entrevistas
-            estão planeados para a Fase 2.
+            <Sparkles size={14} /> Templates, cover letters and interview practice
+            are planned for Phase 2.
           </div>
         </section>
       </div>
     </>
   );
 }
-
+

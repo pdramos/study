@@ -10,7 +10,7 @@ import BreathingGuide from "@/components/BreathingGuide";
 import { useTodayKey } from "@/components/useTodayKey";
 import { FOCUS_DURATIONS, type FocusTimer } from "@/components/useFocusTimer";
 
-const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /**
  * Foco (antigo Pomodoro): escolher no que se vai trabalhar e por quanto
@@ -57,9 +57,9 @@ export default function PomodoroView({
     const credited = timer.stop();
     setMessage(
       credited > 0
-        ? `${formatMinutes(credited)} registados. Faz uma pausa de 5 minutos.`
+        ? `${formatMinutes(credited)} logged. Take a 5-minute break.`
         : timer.mode === "focus"
-          ? "Sessão terminada. Só contam sessões a partir de 10 minutos."
+          ? "Session ended. Only sessions of 10 minutes or more count."
           : "",
     );
     // O botão Terminar desaparece: o foco passa para o botão principal.
@@ -82,15 +82,15 @@ export default function PomodoroView({
   return (
     <>
       <PageHeader
-        title="Foco"
-        desc="Uma coisa de cada vez. Escolhe o tempo, carrega em Começar e deixa o telemóvel de lado."
+        title="Focus"
+        desc="One thing at a time. Pick a duration, press Start and put your phone aside."
       />
 
       <div className="focus-layout">
-        <section className={`panel focus-timer is-${timer.mode}`} aria-label="Temporizador">
+        <section className={`panel focus-timer is-${timer.mode}`} aria-label="Timer">
           {pending.length > 0 && (
             <label className="focus-task">
-              <span>Em que te vais focar?</span>
+              <span>What will you focus on?</span>
               <select
                 className="select"
                 value={task ? timer.taskId : ""}
@@ -98,7 +98,7 @@ export default function PomodoroView({
                 disabled={locked}
                 aria-describedby={locked ? "focus-locked" : undefined}
               >
-                <option value="">Sem tarefa escolhida</option>
+                <option value="">No task selected</option>
                 {pending.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.title}
@@ -112,7 +112,7 @@ export default function PomodoroView({
           <div
             className="focus-durations"
             role="group"
-            aria-label="Duração da sessão"
+            aria-label="Session length"
             aria-describedby={locked ? "focus-locked" : undefined}
           >
             {FOCUS_DURATIONS.map((minutes) => (
@@ -129,7 +129,7 @@ export default function PomodoroView({
           </div>
           {locked && (
             <p className="focus-locked" id="focus-locked">
-              Termina a sessão para mudar a tarefa ou a duração.
+              End the session to change the task or length.
             </p>
           )}
 
@@ -146,15 +146,15 @@ export default function PomodoroView({
               />
             </svg>
             <div className="focus-ring-text">
-              <span aria-hidden="true">{timer.mode === "focus" ? "Foco" : "Pausa"}</span>
+              <span aria-hidden="true">{timer.mode === "focus" ? "Focus" : "Break"}</span>
               <strong
                 role="timer"
-                aria-label={`${timer.mode === "focus" ? "Foco" : "Pausa"}: ${minutesLeft} minutos e ${secondsLeft} segundos restantes`}
+                aria-label={`${timer.mode === "focus" ? "Focus" : "Break"}: ${minutesLeft} minutes and ${secondsLeft} seconds remaining`}
               >
                 {clock}
               </strong>
               <small>
-                {timer.mode === "break" ? "Levanta-te e bebe água." : task ? task.title : "Quando quiseres, começa."}
+                {timer.mode === "break" ? "Stand up and drink some water." : task ? task.title : "Start whenever you are ready."}
               </small>
             </div>
           </div>
@@ -171,16 +171,16 @@ export default function PomodoroView({
             >
               {timer.running ? <Pause size={18} /> : <Play size={18} />}
               {timer.running
-                ? "Pausar"
+                ? "Pause"
                 : timer.started
-                  ? "Continuar"
+                  ? "Resume"
                   : timer.mode === "break"
-                    ? "Começar pausa"
-                    : "Começar"}
+                    ? "Start break"
+                    : "Start"}
             </button>
             {timer.started && (
               <button className="secondary" onClick={stop}>
-                <Square size={16} /> Terminar
+                <Square size={16} /> Stop
               </button>
             )}
           </div>
@@ -189,8 +189,8 @@ export default function PomodoroView({
 
           <p className="focus-tip">
             {timer.mode === "break"
-              ? "Uma pausa curta ajuda a lembrar o que estudaste."
-              : "Escreve num papel as distrações que aparecerem. Tratas delas na pausa."}
+              ? "A short break helps you remember what you studied."
+              : "Jot down any distractions on paper. Deal with them during your break."}
           </p>
           {message && (
             <p className="focus-done" role="status">
@@ -201,23 +201,23 @@ export default function PomodoroView({
 
         <section className="panel focus-stats" aria-labelledby="focus-stats-title">
           <h2 id="focus-stats-title" className="panel-heading">
-            O teu foco
+            Your focus
           </h2>
           <dl className="focus-numbers">
             <div>
-              <dt>Hoje</dt>
+              <dt>Today</dt>
               <dd>{formatMinutes(minutesByDay[today] || 0)}</dd>
             </div>
             <div>
-              <dt>Últimos 7 dias</dt>
+              <dt>Last 7 days</dt>
               <dd>{formatMinutes(weekMinutes)}</dd>
             </div>
             <div>
-              <dt>Dias seguidos</dt>
+              <dt>Day streak</dt>
               <dd>{streak}</dd>
             </div>
           </dl>
-          <ul className="focus-week" role="list" aria-label="Minutos de estudo nos últimos 7 dias">
+          <ul className="focus-week" role="list" aria-label="Study minutes over the last 7 days">
             {week.map((day) => (
               <li key={day.key} className={day.isToday ? "is-today" : ""}>
                 <span className="focus-bar" aria-hidden="true">
@@ -227,14 +227,14 @@ export default function PomodoroView({
                   <span aria-hidden="true">{day.label.slice(0, 3)}</span>
                   <span className="sr-only">
                     {day.label}
-                    {day.isToday ? " (hoje)" : ""}: {formatMinutes(day.minutes)}
+                    {day.isToday ? " (today)" : ""}: {formatMinutes(day.minutes)}
                   </span>
                 </span>
               </li>
             ))}
           </ul>
           {weekMinutes === 0 && (
-            <p className="focus-empty">Faz uma sessão de 25 minutos para começares a tua sequência.</p>
+            <p className="focus-empty">Do a 25-minute session to start your streak.</p>
           )}
         </section>
       </div>

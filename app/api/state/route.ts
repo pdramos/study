@@ -12,9 +12,9 @@ const bodySchema = z.object({
 
 async function getUserClient() {
   const supabase = await createClient()
-  if (!supabase) return { error: 'Sincronização indisponível neste momento.' }
+  if (!supabase) return { error: 'Sync is unavailable right now.' }
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Sessão inválida.' }
+  if (!user) return { error: 'Invalid session.' }
   return { supabase, user }
 }
 
@@ -22,7 +22,7 @@ export async function GET() {
   const auth = await getUserClient()
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: 401 })
   const { data, error } = await auth.supabase.from('user_state').select('data,updated_at').eq('user_id', auth.user.id).maybeSingle()
-  if (error) return NextResponse.json({ error: 'Não foi possível carregar os teus dados.' }, { status: 503 })
+  if (error) return NextResponse.json({ error: 'Could not load your data.' }, { status: 503 })
   return NextResponse.json(
     { state: data?.data ?? null, updatedAt: data?.updated_at ?? null },
     { headers: { 'Cache-Control': 'no-store' } },
@@ -33,7 +33,7 @@ export async function PUT(request: Request) {
   const auth = await getUserClient()
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: 401 })
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos ou demasiado grandes.' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: 'Invalid or too-large data.' }, { status: 400 })
   const { state, baseUpdatedAt } = parsed.data
   const { supabase, user } = auth
   const updatedAt = new Date().toISOString()
@@ -58,7 +58,7 @@ export async function PUT(request: Request) {
   // A fusão acima pode aumentar o estado: o limite tem de valer para o que
   // realmente se grava, não só para o que o cliente enviou.
   if (JSON.stringify(state).length >= STATE_MAX_CHARS) {
-    return NextResponse.json({ error: 'Dados inválidos ou demasiado grandes.' }, { status: 413 })
+    return NextResponse.json({ error: 'Invalid or too-large data.' }, { status: 413 })
   }
 
   let saved = false
@@ -69,18 +69,18 @@ export async function PUT(request: Request) {
       .eq('user_id', user.id)
       .eq('updated_at', baseUpdatedAt)
       .select('updated_at')
-    if (error) return NextResponse.json({ error: 'Não foi possível guardar os teus dados.' }, { status: 503 })
+    if (error) return NextResponse.json({ error: 'Could not save your data.' }, { status: 503 })
     saved = (data?.length ?? 0) > 0
   } else {
     const { error } = await supabase.from('user_state').insert({ user_id: user.id, data: state, updated_at: updatedAt })
     // 23505: já existe uma linha (outro dispositivo criou-a primeiro) → conflito.
-    if (error && error.code !== '23505') return NextResponse.json({ error: 'Não foi possível guardar os teus dados.' }, { status: 503 })
+    if (error && error.code !== '23505') return NextResponse.json({ error: 'Could not save your data.' }, { status: 503 })
     saved = !error
   }
 
   if (!saved) {
     const { data: current, error } = await supabase.from('user_state').select('data,updated_at').eq('user_id', user.id).maybeSingle()
-    if (error) return NextResponse.json({ error: 'Não foi possível guardar os teus dados.' }, { status: 503 })
+    if (error) return NextResponse.json({ error: 'Could not save your data.' }, { status: 503 })
     return NextResponse.json(
       { error: 'Os dados mudaram noutro dispositivo.', state: current?.data ?? null, updatedAt: current?.updated_at ?? null },
       { status: 409 },

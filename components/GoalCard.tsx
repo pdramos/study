@@ -48,26 +48,26 @@ export default function GoalCard({
         }}
       >
         <label className="goal-field">
-          <span>O meu objetivo</span>
+          <span>My goal</span>
           <input
             value={draftGoal}
             onChange={(event) => setDraftGoal(event.target.value)}
             maxLength={80}
-            placeholder="Ex.: Ter 17 a Matemática"
+            placeholder="E.g. Get an A in Math"
             autoFocus
           />
         </label>
         <label className="goal-field">
-          <span>Uma frase que me motiva</span>
+          <span>A phrase that motivates me</span>
           <input
             value={draftMotto}
             onChange={(event) => setDraftMotto(event.target.value)}
             maxLength={100}
-            placeholder="Ex.: Um bocadinho todos os dias."
+            placeholder="E.g. A little every day."
           />
         </label>
         <fieldset className="goal-colors">
-          <legend>Cor do caderno</legend>
+          <legend>Notebook color</legend>
           <div>
             {THEME_COLORS.map((option) => (
               <label key={option.id} className="goal-swatch" data-color={option.id}>
@@ -86,10 +86,10 @@ export default function GoalCard({
         </fieldset>
         <div className="goal-actions">
           <button type="submit" className="goal-save">
-            Guardar
+            Save
           </button>
           <button type="button" className="goal-cancel" onClick={() => setEditing(false)}>
-            Cancelar
+            Cancel
           </button>
         </div>
       </form>
@@ -98,26 +98,26 @@ export default function GoalCard({
 
   if (!goal) {
     return (
-      <section className="goal-card is-empty" aria-label="O teu objetivo">
-        <p className="goal-label">O meu objetivo</p>
-        <Heading className="goal-text">O que queres conseguir este ano?</Heading>
+      <section className="goal-card is-empty" aria-label="Your goal">
+        <p className="goal-label">My goal</p>
+        <Heading className="goal-text">What do you want to achieve this year?</Heading>
         <p className="goal-motto">
-          Escreve um objetivo e escolhe a cor do teu caderno. Aparece aqui
-          sempre que abres a StudyAI.
+          Write a goal and pick the color of your notebook. It shows up here
+          every time you open StudyAI.
         </p>
         <button type="button" className="goal-save" onClick={open}>
-          Escrever o meu objetivo
+          Write my goal
         </button>
       </section>
     );
   }
 
   return (
-    <section className="goal-card" aria-label="O teu objetivo">
-      <p className="goal-label">O meu objetivo</p>
+    <section className="goal-card" aria-label="Your goal">
+      <p className="goal-label">My goal</p>
       <Heading className="goal-text">{goal}</Heading>
       {motto && <p className="goal-motto">{motto}</p>}
-      <button type="button" className="goal-edit" onClick={open} aria-label="Editar objetivo, frase e cor">
+      <button type="button" className="goal-edit" onClick={open} aria-label="Edit goal, phrase and color">
         <Pencil size={16} />
       </button>
     </section>

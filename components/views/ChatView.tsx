@@ -30,7 +30,7 @@ import ReadAloudButton from "@/components/ReadAloudButton";
 import VoiceInputButton from "@/components/VoiceInputButton";
 import { SIMPLIFY_PROMPT } from "@/lib/a11y-prefs.mjs";
 
-/** Agrupa conversas em Hoje / Ontem / Últimos 7 dias / Mais antigas. */
+/** Groups conversations into Today / Yesterday / Last 7 days / Older. */
 function groupConversations(conversations: Conversation[]) {
   const today = new Date();
   const startOfToday = new Date(
@@ -39,10 +39,10 @@ function groupConversations(conversations: Conversation[]) {
     today.getDate(),
   ).getTime();
   const groups: { label: string; items: Conversation[] }[] = [
-    { label: "Hoje", items: [] },
-    { label: "Ontem", items: [] },
-    { label: "Últimos 7 dias", items: [] },
-    { label: "Mais antigas", items: [] },
+    { label: "Today", items: [] },
+    { label: "Yesterday", items: [] },
+    { label: "Last 7 days", items: [] },
+    { label: "Older", items: [] },
   ];
   for (const conversation of conversations) {
     const time = new Date(conversation.updatedAt || conversation.createdAt).getTime();
@@ -56,15 +56,15 @@ function groupConversations(conversations: Conversation[]) {
 }
 
 function remainingLabel(remaining: number | null) {
-  if (remaining === null) return "Sem limite de perguntas";
-  if (remaining === 0) return "Sem perguntas por hoje";
-  return remaining === 1 ? "Resta 1 pergunta hoje" : `Restam ${remaining} perguntas hoje`;
+  if (remaining === null) return "No question limit";
+  if (remaining === 0) return "No questions left today";
+  return remaining === 1 ? "1 question left today" : `${remaining} questions left today`;
 }
 
 /**
- * Assistente: no computador, lista de conversas à esquerda e conversa à
- * direita. No telemóvel a conversa ocupa o ecrã todo, com a caixa de escrita
- * sempre à vista, e a lista abre numa gaveta.
+ * Assistant: on desktop, the conversation list is on the left and the chat on
+ * the right. On phones the chat fills the screen, with the input always
+ * visible, and the list opens in a drawer.
  */
 export default function ChatView({
   conversations,
@@ -102,7 +102,7 @@ export default function ChatView({
   onOpenConversation: (id: string) => void;
   onDeleteConversation: (id: string) => void;
   onRenameConversation: (id: string, title: string) => void;
-  /** Texto para pôr na caixa ao abrir (ex.: "Pedir ajuda" na página Hoje). */
+  /** Text to put in the box on open (e.g. "Ask for help" on the Today page). */
   initialDraft?: string;
   onDraftUsed?: () => void;
 }) {
@@ -133,8 +133,8 @@ export default function ChatView({
   const grouped = useMemo(() => groupConversations(filtered), [filtered]);
   const suggestions = chatSuggestions(subject);
 
-  // Um rascunho vindo de outra página entra na caixa (sem ser enviado) e o
-  // cursor fica no fim, pronto para o aluno completar.
+  // A draft coming from another page goes into the box (without being sent)
+  // and the cursor stays at the end, ready for the student to finish it.
   useEffect(() => {
     if (!initialDraft) return;
     setDraft(initialDraft);
@@ -154,7 +154,7 @@ export default function ChatView({
     el.style.height = `${Math.min(168, el.scrollHeight)}px`;
   }, [draft]);
 
-  // Gaveta das conversas (telemóvel): Escape fecha e o foco volta ao botão.
+  // Conversations drawer (phone): Escape closes it and focus returns to the button.
   useEffect(() => {
     if (!sheetOpen) return;
     sheetCloseRef.current?.focus();
@@ -165,7 +165,7 @@ export default function ChatView({
         return;
       }
       if (event.key !== "Tab") return;
-      // Tab e Shift+Tab ficam dentro da gaveta enquanto ela está aberta.
+      // Tab and Shift+Tab stay inside the drawer while it is open.
       const focusable = [
         ...(sheetRef.current?.querySelectorAll<HTMLElement>("button, input, [href], [tabindex]:not([tabindex='-1'])") || []),
       ].filter((el) => !el.hasAttribute("disabled"));
@@ -207,7 +207,7 @@ export default function ChatView({
   }
 
   function applySuggestion(prompt: string) {
-    // Não apaga o que o aluno já escreveu: acrescenta a sugestão no fim.
+    // Doesn't erase what the student already wrote: appends the suggestion at the end.
     setDraft((current) => (current.trim() ? `${current.trimEnd()}
 
 ${prompt}` : prompt));
@@ -215,7 +215,7 @@ ${prompt}` : prompt));
       const el = draftRef.current;
       if (!el) return;
       el.focus();
-      // Cursor no fim do texto todo (pode já haver um rascunho antes).
+      // Cursor at the end of all the text (there may already be a draft).
       const end = el.value.length;
       el.setSelectionRange(end, end);
     });
@@ -235,13 +235,13 @@ ${prompt}` : prompt));
     <>
       <div className="chat-history-head">
         <h2 id="chat-history-title">
-          Conversas <span>{conversations.length}</span>
+          Conversations <span>{conversations.length}</span>
         </h2>
         <button
           ref={sheetCloseRef}
           className="icon-btn chat-sheet-close"
           onClick={closeSheet}
-          aria-label="Fechar conversas"
+          aria-label="Close conversations"
         >
           <X size={18} />
         </button>
@@ -252,11 +252,11 @@ ${prompt}` : prompt));
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Procurar conversa…"
-          aria-label="Procurar conversa"
+          placeholder="Search conversations…"
+          aria-label="Search conversations"
         />
         {search && (
-          <button type="button" onClick={() => setSearch("")} aria-label="Limpar procura">
+          <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
             <X size={14} />
           </button>
         )}
@@ -268,8 +268,8 @@ ${prompt}` : prompt));
             <BookOpen size={20} aria-hidden="true" />
             <p>
               {search
-                ? "Nenhuma conversa corresponde à procura."
-                : "Ainda não há conversas. Começa uma nova."}
+                ? "No conversations match your search."
+                : "No conversations yet. Start a new one."}
             </p>
           </div>
         )}
@@ -300,9 +300,9 @@ ${prompt}` : prompt));
                         onChange={(event) => setEditTitle(event.target.value)}
                         maxLength={80}
                         autoFocus
-                        aria-label="Novo nome da conversa"
+                        aria-label="New conversation name"
                       />
-                      <button className="icon-btn" type="submit" aria-label="Guardar nome">
+                      <button className="icon-btn" type="submit" aria-label="Save name">
                         <Check size={16} />
                       </button>
                     </form>
@@ -318,8 +318,8 @@ ${prompt}` : prompt));
                     >
                       <span className="chat-history-title">{title}</span>
                       <span className="chat-history-meta">
-                        {conversation.subject || "Geral"}
-                        {count > 0 && `, ${count} ${count === 1 ? "pergunta" : "perguntas"}`}
+                        {conversation.subject || "General"}
+                        {count > 0 && `, ${count} ${count === 1 ? "question" : "questions"}`}
                       </span>
                     </button>
                   )}
@@ -330,16 +330,16 @@ ${prompt}` : prompt));
                         setEditingId(conversation.id);
                         setEditTitle(title);
                       }}
-                      aria-label={`Mudar o nome da conversa ${title}`}
-                      title="Mudar o nome"
+                      aria-label={`Rename conversation ${title}`}
+                      title="Rename"
                     >
                       <NotebookPen size={15} />
                     </button>
                     <button
                       className="chat-tool chat-tool-danger"
                       onClick={() => onDeleteConversation(conversation.id)}
-                      aria-label={`Eliminar a conversa ${title}`}
-                      title="Eliminar conversa"
+                      aria-label={`Delete conversation ${title}`}
+                      title="Delete conversation"
                     >
                       <Trash2 size={15} />
                     </button>
@@ -357,8 +357,8 @@ ${prompt}` : prompt));
     <div className="chat-view">
       <PageHeader
         className="chat-view-head"
-        title="Assistente"
-        desc="Uma explicação de cada vez. O importante é perceberes o caminho."
+        title="Assistant"
+        desc="One explanation at a time. What matters is that you understand the path."
         action={
         <div className="chat-head-actions">
           <button
@@ -368,10 +368,10 @@ ${prompt}` : prompt));
             aria-haspopup="dialog"
             aria-expanded={sheetOpen}
             aria-controls="chat-history"
-            aria-label={`Conversas (${conversations.length})`}
+            aria-label={`Conversations (${conversations.length})`}
           >
             <MessagesSquare size={18} aria-hidden="true" />
-            <span className="chat-sheet-label">Conversas</span>
+            <span className="chat-sheet-label">Conversations</span>
             <span className="chat-sheet-count" aria-hidden="true">
               {conversations.length}
             </span>
@@ -384,10 +384,10 @@ ${prompt}` : prompt));
               window.requestAnimationFrame(() => draftRef.current?.focus());
             }}
             disabled={busy}
-            aria-label="Nova conversa"
+            aria-label="New conversation"
           >
             <Plus size={18} />
-            <span className="chat-new-label">Nova conversa</span>
+            <span className="chat-new-label">New conversation</span>
           </button>
         </div>
         }
@@ -408,22 +408,22 @@ ${prompt}` : prompt));
           {history}
         </aside>
 
-        <section className="chat-shell" aria-label="Conversa">
+        <section className="chat-shell" aria-label="Conversation">
           <header className="chat-head">
             <div className="chat-head-copy">
-              <h2>{active ? conversationTitle(active) : "Nova conversa"}</h2>
+              <h2>{active ? conversationTitle(active) : "New conversation"}</h2>
               <p className={`chat-status${assistantReady ? " is-ready" : ""}`}>
                 <i aria-hidden="true" />
-                {assistantReady ? "Pronto para ajudar" : "Assistente em pausa neste momento"}
+                {assistantReady ? "Ready to help" : "Assistant paused right now"}
               </p>
             </div>
             <select
               className="select chat-subject"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              aria-label="Disciplina da conversa"
+              aria-label="Conversation subject"
             >
-              <option>Geral</option>
+              <option>General</option>
               {subjects.map((s) => (
                 <option key={s}>{s}</option>
               ))}
@@ -434,15 +434,15 @@ ${prompt}` : prompt));
             {lines.length === 0 ? (
               <div className="chat-welcome">
                 <h2>
-                  {assistantReady ? "O que queres perceber hoje?" : "O Assistente está em pausa"}
+                  {assistantReady ? "What do you want to understand today?" : "The Assistant is paused"}
                 </h2>
                 <p>
                   {assistantReady
-                    ? "Escreve a tua dúvida ou cola um exercício. Explico passo a passo e digo-te quando não sei."
-                    : "Neste momento não há ligação à IA. Nada do que escreveres será respondido com texto inventado. A Agenda e o Foco continuam a funcionar."}
+                    ? "Write your question or paste an exercise. I'll explain step by step and tell you when I don't know."
+                    : "There is no connection to the AI right now. Nothing you write will be answered with made-up text. The Planner and Focus still work."}
                 </p>
                 {assistantReady && (
-                  <div className="chat-suggestions" aria-label="Sugestões para começar">
+                  <div className="chat-suggestions" aria-label="Suggestions to get started">
                     {suggestions.map(([label, prompt]) => (
                       <button key={label} type="button" disabled={busy || !canAsk} onClick={() => applySuggestion(prompt)}>
                         <b>{label}</b>
@@ -453,10 +453,10 @@ ${prompt}` : prompt));
                 )}
               </div>
             ) : (
-              <div key={activeId} className="chat-thread" role="log" aria-label="Mensagens da conversa">
+              <div key={activeId} className="chat-thread" role="log" aria-label="Conversation messages">
                 {lines.map((line, i) => {
                   const author =
-                    line.role === "user" ? "Tu" : line.notice ? "Aviso automático" : "Assistente";
+                    line.role === "user" ? "You" : line.notice ? "Automatic notice" : "Assistant";
                   return (
                     <div
                       key={i}
@@ -465,7 +465,7 @@ ${prompt}` : prompt));
                       <div className="chat-bubble">
                         {line.notice && (
                           <p className="chat-notice-label">
-                            <Info size={15} aria-hidden="true" /> Aviso automático, não é uma resposta da IA
+                            <Info size={15} aria-hidden="true" /> Automatic notice, not an AI answer
                           </p>
                         )}
                         {line.content}
@@ -476,13 +476,13 @@ ${prompt}` : prompt));
                           type="button"
                           className="chat-copy"
                           onClick={() => copyMessage(i, line.content)}
-                          aria-label={`Copiar a mensagem ${i + 1} (${author})`}
-                          title="Copiar"
+                          aria-label={`Copy message ${i + 1} (${author})`}
+                          title="Copy"
                         >
                           {copied === i ? <Check size={15} /> : <Copy size={15} />}
                         </button>
                         {line.role === "assistant" && !line.notice && (
-                          <ReadAloudButton text={line.content} label={`Ouvir a mensagem ${i + 1}`} />
+                          <ReadAloudButton text={line.content} label={`Read message ${i + 1} aloud`} />
                         )}
                         {line.role === "assistant" && !line.notice && i === lines.length - 1 && (
                           <button
@@ -491,7 +491,7 @@ ${prompt}` : prompt));
                             onClick={() => void send(SIMPLIFY_PROMPT)}
                             disabled={busy || !canAsk}
                           >
-                            <Lightbulb size={14} aria-hidden="true" /> Explica mais simples
+                            <Lightbulb size={14} aria-hidden="true" /> Explain it simpler
                           </button>
                         )}
                       </div>
@@ -502,7 +502,7 @@ ${prompt}` : prompt));
                   <div className="chat-row is-ai">
                     <div className="chat-thinking">
                       <span className="chat-thinking-dot" aria-hidden="true" />
-                      A pensar…
+                      Thinking…
                     </div>
                   </div>
                 )}
@@ -513,8 +513,8 @@ ${prompt}` : prompt));
           <div className="chat-compose">
             {assistantReady && remaining === 0 && (
               <p className="chat-limit">
-                Já usaste as perguntas de hoje do plano Free. Amanhã há mais; o
-                Premium não tem este limite.
+                You've used today's questions on the Free plan. There will be more
+                tomorrow; Premium has no limit.
               </p>
             )}
             {error && (
@@ -522,7 +522,7 @@ ${prompt}` : prompt));
                 <p>{error}</p>
                 {draft.trim() && canAsk && (
                   <button type="button" className="secondary" onClick={() => void submit()} disabled={busy}>
-                    <RotateCcw size={16} /> Tentar de novo
+                    <RotateCcw size={16} /> Try again
                   </button>
                 )}
               </div>
@@ -542,13 +542,13 @@ ${prompt}` : prompt));
                 }}
                 placeholder={
                   !assistantReady
-                    ? "O Assistente está em pausa"
+                    ? "The Assistant is paused"
                     : remaining === 0
-                      ? "Sem perguntas por hoje"
-                      : "Escreve a tua pergunta…"
+                      ? "No questions left today"
+                      : "Write your question…"
                 }
                 maxLength={5000}
-                aria-label="A tua pergunta"
+                aria-label="Your question"
                 aria-describedby="chat-compose-help"
               />
               <VoiceInputButton
@@ -561,19 +561,19 @@ ${prompt}` : prompt));
                 className="send-btn"
                 type="submit"
                 disabled={busy || !canAsk || !draft.trim()}
-                aria-label="Enviar pergunta"
+                aria-label="Send question"
               >
                 {busy ? <LoaderCircle className="spin" /> : <ArrowUp />}
               </button>
             </form>
             <div className="chat-compose-foot" id="chat-compose-help">
               {assistantReady && <span className="chat-quota">{remainingLabel(remaining)}</span>}
-              {draft.length > 4000 && <span>{draft.length} de 5000 caracteres</span>}
-              <span className="chat-keys">Enter envia, Shift+Enter muda de linha</span>
+              {draft.length > 4000 && <span>{draft.length} of 5000 characters</span>}
+              <span className="chat-keys">Enter to send, Shift+Enter for a new line</span>
             </div>
             <p className="chat-disclaimer">
-              <Sparkles size={14} aria-hidden="true" /> A IA pode errar. Confirma o que é
-              importante com os teus materiais e professores.
+              <Sparkles size={14} aria-hidden="true" /> AI can make mistakes. Check anything
+              important against your own materials and teachers.
             </p>
           </div>
         </section>

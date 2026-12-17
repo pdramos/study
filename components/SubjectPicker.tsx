@@ -14,7 +14,7 @@ export default function SubjectPicker({
   onChange,
   year,
   name,
-  legend = "Disciplinas",
+  legend = "Subjects",
 }: {
   value: string[];
   onChange: (subjects: string[]) => void;
@@ -25,7 +25,7 @@ export default function SubjectPicker({
   const id = useId();
   const [other, setOther] = useState("");
   const suggestions = subjectSuggestions(year);
-  const lower = (text: string) => text.toLocaleLowerCase("pt-PT");
+  const lower = (text: string) => text.toLocaleLowerCase("en-US");
   // As já escolhidas que não estão nas sugestões deste ano continuam à vista.
   const extra = value.filter((subject) => !suggestions.some((item) => lower(item) === lower(subject)));
   const options = [...suggestions, ...extra];
@@ -43,7 +43,7 @@ export default function SubjectPicker({
       <legend>
         {legend}{" "}
         <span className="subject-picker-count">
-          ({value.length} de {MAX_SUBJECTS})
+          ({value.length} of {MAX_SUBJECTS})
         </span>
       </legend>
       {name && <input type="hidden" name={name} value={value.join(",")} />}
@@ -67,7 +67,7 @@ export default function SubjectPicker({
       )}
       <div className="subject-picker-other">
         <label htmlFor={`${id}-other`} className="sr-only">
-          Outra disciplina
+          Another subject
         </label>
         <input
           id={`${id}-other`}
@@ -75,7 +75,7 @@ export default function SubjectPicker({
           value={other}
           maxLength={50}
           disabled={full}
-          placeholder={suggestions.length ? "Outra disciplina…" : "Escreve uma disciplina…"}
+          placeholder={suggestions.length ? "Another subject…" : "Type a subject…"}
           onChange={(event) => setOther(event.target.value)}
           onKeyDown={(event) => {
             // Enter acrescenta a disciplina em vez de enviar o formulário.
@@ -86,10 +86,10 @@ export default function SubjectPicker({
           }}
         />
         <button type="button" className="secondary" onClick={addOther} disabled={full || !cleanSubjectName(other)}>
-          <Plus size={18} /> Adicionar
+          <Plus size={18} /> Add
         </button>
       </div>
-      {full && <p className="field-hint">Chegaste ao máximo de {MAX_SUBJECTS} disciplinas.</p>}
+      {full && <p className="field-hint">You have reached the maximum of {MAX_SUBJECTS} subjects.</p>}
     </fieldset>
   );
 }

@@ -1,9 +1,9 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Sobre a StudyAI — missão, equipa e produto",
+  title: "About StudyAI — mission, team and product",
   description:
-    "A StudyAI é uma plataforma de estudo com IA para o 7.º ao 12.º ano em Portugal, criada por três estudantes.",
+    "StudyAI is an AI study platform for students in grades 7–12, created by three students.",
 };
 
 export default function AboutPage() {
@@ -12,63 +12,61 @@ export default function AboutPage() {
       <Link href="/" className="legal-brand">
         StudyAI
       </Link>
-      <div className="eyebrow">Sobre nós</div>
-      <h1>A tua IA para estudar, organizar e construir o teu futuro.</h1>
+      <div className="eyebrow">About us</div>
+      <h1>Your AI to study, get organized and build your future.</h1>
       <p className="legal-lead">
-        A StudyAI é uma plataforma de estudo criada por três estudantes do
-        ensino secundário, em Portugal. Existe por uma razão simples: estudar
-        sozinho é difícil quando ninguém explica o caminho.
+        StudyAI is a study platform created by three high school students. It
+        exists for a simple reason: studying alone is hard when nobody explains
+        the way forward.
       </p>
 
       <section>
-        <h2>O problema</h2>
+        <h2>The problem</h2>
         <p>
-          Muitos alunos do 7.º ao 12.º ano usam várias ferramentas
-          diferentes para estudar: o caderno, o grupo de turma, motores de
-          busca, vídeos e uma aplicação de tarefas. A informação existe, mas
-          está espalhada. Quando a matéria aperta ou os prazos se acumulam, a
-          pergunta que fica é sempre a mesma: <b>por onde começo?</b>
+          Many students in grades 7–12 use several different tools to study:
+          the notebook, the class group chat, search engines, videos and a
+          to-do app. The information exists, but it is scattered. When the
+          material gets tough or deadlines pile up, the question that remains is
+          always the same: <b>where do I start?</b>
         </p>
       </section>
 
       <section>
-        <h2>A nossa resposta</h2>
+        <h2>Our answer</h2>
         <p>
-          A StudyAI junta num só espaço o assistente que explica passo a passo,
-          o gerador de resumos, as tarefas, o calendário, o Pomodoro e um
-          construtor de CV. O objetivo não é dar a resposta final: é ensinar o
-          raciocínio para que o aluno consiga resolver a próxima sozinho.
+          StudyAI brings together in one place an assistant that explains step by
+          step, a summary generator, tasks, a planner, the Pomodoro timer and a
+          CV builder. The goal is not to hand over the final answer: it is to
+          teach the reasoning so students can solve the next one on their own.
         </p>
       </section>
 
       <section>
-        <h2>Em que acreditamos</h2>
+        <h2>What we believe</h2>
         <p>
-          <b>Explicar, não substituir.</b> A IA é instruída a guiar por passos e
-          a admitir quando não sabe, em vez de inventar factos.
+          <b>Explain, don't replace.</b> The AI is instructed to guide step by
+          step and to admit when it doesn't know, instead of making up facts.
         </p>
         <p>
-          <b>Privacidade desde o início.</b> O produto é usado sobretudo por
-          menores, por isso os dados são tratados com cuidado: há exportação de
-          dados, eliminação de conta e pedido de autorização do encarregado de
-          educação no registo.
+          <b>Privacy from the start.</b> The product is used mostly by minors, so
+          data is handled with care: there is data export, account deletion and
+          a request for parent or guardian permission at sign-up.
         </p>
         <p>
-          <b>Português de Portugal.</b> Feito para o currículo português, com
-          linguagem e contexto de escola portuguesa.
+          <b>Plain, friendly language.</b> Built for school students, with clear
+          explanations and a school context.
         </p>
       </section>
 
       <section>
-        <h2>A equipa</h2>
+        <h2>The team</h2>
         <p>
-          Pedro Ramos, Martim e Vicente — estudantes responsáveis pelo produto,
-          pelo design e pelo desenvolvimento. A StudyAI começou como um trabalho
-          escolar de criação de empresa e está a ser desenvolvida como um
-          produto real.
+          Pedro Ramos, Martim and Vicente — students responsible for the
+          product, design and development. StudyAI started as a school project
+          about creating a company and is being developed as a real product.
         </p>
         <p>
-          O código do projeto está disponível em{" "}
+          The project code is available at{" "}
           <a href="https://github.com/pdramos/study" rel="noreferrer">
             github.com/pdramos/study
           </a>
@@ -77,18 +75,18 @@ export default function AboutPage() {
       </section>
 
       <section>
-        <h2>O produto hoje</h2>
+        <h2>The product today</h2>
         <p>
-          A versão atual já inclui contas, assistente de IA, resumos, tarefas,
-          calendário, Pomodoro, construtor de CV e perfil de estudante. O plano
-          Free tem limites de utilização da IA; o Premium não tem limite. A
-          ativação Premium é gerida pela equipa e ainda não são aceites
-          pagamentos no site.
+          The current version already includes accounts, an AI assistant,
+          summaries, tasks, a planner, Pomodoro, a CV builder and a student
+          profile. The Free plan has AI usage limits; Premium has no limit.
+          Premium activation is handled by the team and payments are not yet
+          accepted on the site.
         </p>
       </section>
 
       <Link href="/" className="secondary legal-back">
-        ← Voltar à StudyAI
+        ← Back to StudyAI
       </Link>
     </main>
   );

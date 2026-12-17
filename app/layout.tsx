@@ -40,26 +40,26 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: 'StudyAI — assistente de estudo com IA para o 7.º ao 12.º ano',
+    default: 'StudyAI — AI study assistant for grades 7–12',
     template: '%s · StudyAI',
   },
-  description: 'Assistente de estudo, resumos, tarefas, calendário, Pomodoro e construtor de CV num só sítio. Feito para estudantes portugueses do 7.º ao 12.º ano.',
+  description: 'Study assistant, summaries, tasks, planner, Pomodoro focus timer and CV builder in one place. Made for students in grades 7–12.',
   applicationName: 'StudyAI',
-  keywords: ['estudar', 'assistente de estudo', 'IA para estudantes', 'explicações', 'secundário', 'Portugal', 'resumos', 'tarefas escolares'],
-  authors: [{ name: 'Equipa StudyAI' }],
+  keywords: ['study', 'study assistant', 'AI for students', 'explanations', 'high school', 'summaries', 'school tasks'],
+  authors: [{ name: 'StudyAI team' }],
   creator: 'StudyAI',
   openGraph: {
     type: 'website',
-    locale: 'pt_PT',
+    locale: 'en_US',
     url: appUrl,
     siteName: 'StudyAI',
-    title: 'StudyAI — estuda com um plano claro e uma IA que explica passo a passo',
-    description: 'Assistente de estudo, resumos, tarefas, calendário e Pomodoro num só sítio. Para o 7.º ao 12.º ano, em português de Portugal.',
+    title: 'StudyAI — study with a clear plan and an AI that explains step by step',
+    description: 'Study assistant, summaries, tasks, planner and Pomodoro focus timer in one place. For students in grades 7–12.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'StudyAI — a tua IA para estudar',
-    description: 'Assistente de estudo, resumos, tarefas, calendário e Pomodoro para estudantes do 7.º ao 12.º ano.',
+    title: 'StudyAI — your AI for studying',
+    description: 'Study assistant, summaries, tasks, planner and Pomodoro focus timer for students in grades 7–12.',
   },
   icons: { icon: '/icon.svg' },
   robots: { index: true, follow: true },
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-PT" className={`${display.variable} ${ui.variable} ${readable.variable}`}>
+    <html lang="en" className={`${display.variable} ${ui.variable} ${readable.variable}`}>
       <body>
         {children}
         <AccessibilityMenu />

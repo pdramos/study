@@ -25,8 +25,8 @@ export default function TaskForm({
   onSubmit,
   defaults,
   requireDate = false,
-  submitLabel = "Adicionar",
-  titleLabel = "O que tens de fazer?",
+  submitLabel = "Add",
+  titleLabel = "What do you need to do?",
   autoFocus = false,
   startExpanded = false,
   onCancel,
@@ -100,12 +100,12 @@ export default function TaskForm({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!title.trim()) {
-      setTitleError("Escreve o que tens de fazer.");
+      setTitleError("Type what you need to do.");
       titleRef.current?.focus();
       return;
     }
     if ((requireDate || shownDue === "pick") && !resolvedDate) {
-      setDateError("Escolhe a data.");
+      setDateError("Pick a date.");
       dateRef.current?.focus();
       return;
     }
@@ -127,10 +127,10 @@ export default function TaskForm({
   }
 
   const dueOptions: [DueChoice, string][] = [
-    ...(requireDate ? [] : ([["none", "Sem prazo"]] as [DueChoice, string][])),
-    ["today", "Hoje"],
-    ["tomorrow", "Amanhã"],
-    ["pick", "Escolher data"],
+    ...(requireDate ? [] : ([["none", "No due date"]] as [DueChoice, string][])),
+    ["today", "Today"],
+    ["tomorrow", "Tomorrow"],
+    ["pick", "Pick a date"],
   ];
 
   return (
@@ -151,7 +151,7 @@ export default function TaskForm({
             setTitleError("");
           }
         }}
-        placeholder={kind === "teste" || kind === "exame" ? "Ex.: Teste de Matemática" : "Ex.: Fazer a ficha 3"}
+        placeholder={kind === "teste" || kind === "exame" ? "E.g. Math test" : "E.g. Finish worksheet 3"}
         maxLength={140}
         aria-invalid={Boolean(titleError)}
         aria-describedby={titleError ? `${id}-title-error` : undefined}
@@ -165,7 +165,7 @@ export default function TaskForm({
       {expanded && (
         <>
           <fieldset className="choice-row">
-            <legend>Tipo</legend>
+            <legend>Type</legend>
             <div>
               {TASK_KINDS.map((option) => (
                 <label key={option.id} className="choice-chip">
@@ -183,11 +183,11 @@ export default function TaskForm({
 
           {subjects.length > 0 && (
             <fieldset className="choice-row">
-              <legend>Disciplina</legend>
+              <legend>Subject</legend>
               <div>
                 <label className="choice-chip">
                   <input type="radio" name={`${id}-subject`} checked={subject === ""} onChange={() => setSubject("")} />
-                  <span>Nenhuma</span>
+                  <span>None</span>
                 </label>
                 {subjects.map((name) => (
                   <label key={name} className="choice-chip">
@@ -200,7 +200,7 @@ export default function TaskForm({
           )}
 
           <fieldset className="choice-row">
-            <legend>{requireDate ? "Data" : "Prazo"}</legend>
+            <legend>{requireDate ? "Date" : "Due date"}</legend>
             <div>
               {dueOptions.map(([value, label]) => (
                 <label key={value} className="choice-chip">
@@ -229,7 +229,7 @@ export default function TaskForm({
                     setDueTouched(true);
                     if (event.target.value) setDateError("");
                   }}
-                  aria-label={requireDate ? "Data (obrigatória)" : "Data"}
+                  aria-label={requireDate ? "Date (required)" : "Date"}
                   aria-required={requireDate || undefined}
                   aria-invalid={Boolean(dateError)}
                   aria-describedby={dateError ? `${id}-date-error` : undefined}
@@ -251,7 +251,7 @@ export default function TaskForm({
         </button>
         {onCancel && (
           <button className="secondary" type="button" onClick={onCancel}>
-            Cancelar
+            Cancel
           </button>
         )}
       </div>

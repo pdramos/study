@@ -13,9 +13,9 @@ import { subjectTone } from "@/lib/subjects.mjs";
 /** "Próximo teste" / "Próximo prazo"; em atraso deixa de ser "próximo". */
 function proofLabel(task: Task, overdue: boolean) {
   const assessment = isAssessment(task);
-  if (!hasDueInfo(task)) return assessment ? "Teste sem data" : "Por fazer";
-  if (overdue) return assessment ? "Teste" : "Prazo";
-  return assessment ? "Próximo teste" : "Próximo prazo";
+  if (!hasDueInfo(task)) return assessment ? "Test (no date)" : "To do";
+  if (overdue) return assessment ? "Test" : "Deadline";
+  return assessment ? "Next test" : "Next deadline";
 }
 
 /** A procura só aparece quando há disciplinas suficientes para precisar dela. */
@@ -73,15 +73,15 @@ export default function SubjectsView({
     const ordered = sortByNextProof(entries.map((entry) => ({ s: entry.subject, proof: entry.proof }))).map(
       ({ s }) => entries.find((entry) => entry.subject === s)!,
     );
-    const needle = showSearch ? query.trim().toLocaleLowerCase("pt-PT") : "";
-    return needle ? ordered.filter((entry) => entry.subject.toLocaleLowerCase("pt-PT").includes(needle)) : ordered;
+    const needle = showSearch ? query.trim().toLocaleLowerCase("en-US") : "";
+    return needle ? ordered.filter((entry) => entry.subject.toLocaleLowerCase("en-US").includes(needle)) : ordered;
   }, [subjects, conversations, tasks, query, showSearch]);
 
   return (
     <>
       <PageHeader
-        title="Disciplinas"
-        desc="O próximo teste e as conversas de cada disciplina."
+        title="Subjects"
+        desc="The next test and conversations for each subject."
         action={
           <button
             className="secondary"
@@ -89,14 +89,14 @@ export default function SubjectsView({
             aria-expanded={editing}
             aria-controls="subjects-editor"
           >
-            <Settings2 size={18} /> {editing ? "Fechar" : "Editar disciplinas"}
+            <Settings2 size={18} /> {editing ? "Close" : "Edit subjects"}
           </button>
         }
       />
 
       {editing && (
-        <section id="subjects-editor" className="panel subjects-editor" aria-label="Escolher disciplinas">
-          <SubjectPicker value={draft} onChange={setDraft} year={year} legend="Toca nas tuas disciplinas" />
+        <section id="subjects-editor" className="panel subjects-editor" aria-label="Choose subjects">
+          <SubjectPicker value={draft} onChange={setDraft} year={year} legend="Tap your subjects" />
           <div className="subjects-editor-actions">
             <button
               type="button"
@@ -106,10 +106,10 @@ export default function SubjectsView({
                 setEditing(false);
               }}
             >
-              Guardar disciplinas
+              Save subjects
             </button>
             <button type="button" className="secondary" onClick={() => setEditing(false)}>
-              Cancelar
+              Cancel
             </button>
           </div>
         </section>
@@ -123,19 +123,19 @@ export default function SubjectsView({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Procurar disciplina…"
-              aria-label="Procurar disciplina"
+              placeholder="Search subjects…"
+              aria-label="Search subjects"
             />
           </label>
         </div>
       )}
 
       {cards.length > 0 && (
-        <ul className="subject-tabs" role="list" aria-label="As tuas disciplinas">
+        <ul className="subject-tabs" role="list" aria-label="Your subjects">
           {cards.map(({ subject, tone, proof, hasConversation }, index) => {
             const dueTone = proof ? taskDueTone(proof) : "";
             const titleId = `subject-tab-${index}`;
-            const cta = hasConversation ? "Continuar conversa" : "Começar a estudar";
+            const cta = hasConversation ? "Continue conversation" : "Start studying";
             return (
               <li key={subject}>
                 <article className="subject-tab" data-tone={tone ?? undefined} aria-labelledby={titleId}>
@@ -169,8 +169,8 @@ export default function SubjectsView({
                     type="button"
                     className="icon-btn subject-tab-test"
                     onClick={() => onMarkTest(subject)}
-                    aria-label={`Marcar teste de ${subject}`}
-                    title={`Marcar teste de ${subject}`}
+                    aria-label={`Add a test for ${subject}`}
+                    title={`Add a test for ${subject}`}
                   >
                     <CalendarPlus size={20} aria-hidden="true" />
                   </button>
@@ -182,14 +182,14 @@ export default function SubjectsView({
       )}
 
       {subjects.length > 0 && cards.length === 0 && (
-        <div className="panel empty">Nenhuma disciplina corresponde à procura.</div>
+        <div className="panel empty">No subjects match your search.</div>
       )}
 
       {subjects.length === 0 && !editing && (
         <div className="panel empty subjects-empty">
-          <p>Ainda não tens disciplinas. Escolhe-as e cada uma fica com o seu separador aqui.</p>
+          <p>You have no subjects yet. Pick them and each one gets its own tab here.</p>
           <button className="primary" onClick={startEditing}>
-            Escolher disciplinas
+            Choose subjects
           </button>
         </div>
       )}

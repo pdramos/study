@@ -9,6 +9,7 @@ import {
   pickVoice,
   sanitizeA11y,
   speakableText,
+  SIMPLIFY_PROMPT,
   speechChunks,
 } from '../lib/a11y-prefs.mjs'
 
@@ -18,13 +19,13 @@ test('sanitizeA11y descarta valores desconhecidos e completa o que falta', () =>
   assert.deepEqual(sanitizeA11y('lixo'), DEFAULT_A11Y)
 })
 
-test('parseStoredA11y sobrevive a JSON inválido', () => {
-  assert.deepEqual(parseStoredA11y('{não é json'), DEFAULT_A11Y)
+test('parseStoredA11y survives invalid JSON', () => {
+  assert.deepEqual(parseStoredA11y('{not json'), DEFAULT_A11Y)
   assert.deepEqual(parseStoredA11y(''), DEFAULT_A11Y)
   assert.equal(parseStoredA11y('{"font":"readable"}').font, 'readable')
 })
 
-test('a11yAttributes devolve um data-* por preferência', () => {
+test('a11yAttributes returns one data-* per preference', () => {
   const attrs = a11yAttributes({ size: 'large', motion: 'reduced' })
   assert.equal(attrs['data-a11y-size'], 'large')
   assert.equal(attrs['data-a11y-motion'], 'reduced')
@@ -37,19 +38,19 @@ test('isDefaultA11y distingue o estado predefinido', () => {
   assert.equal(isDefaultA11y({ spacing: 'relaxed' }), false)
 })
 
-test('speakableText tira Markdown, código e ligações', () => {
-  const md = '## Título\n- **Passo** um com `x^2`\n```js\ncodigo()\n```\nVê [aqui](http://a.b).'
+test('speakableText strips Markdown, code and links', () => {
+  const md = '## Title\n- **Step** one with `x^2`\n```js\ncode()\n```\nSee [here](http://a.b).'
   const out = speakableText(md)
   assert.equal(out.includes('#'), false)
   assert.equal(out.includes('*'), false)
-  assert.equal(out.includes('codigo'), false)
+  assert.equal(out.includes('code()'), false)
   assert.equal(out.includes('http'), false)
-  assert.match(out, /Passo um com x\^2/)
-  assert.match(out, /Vê aqui\./)
+  assert.match(out, /Step one with x\^2/)
+  assert.match(out, /See here\./)
 })
 
-test('speechChunks respeita o tamanho máximo e não perde texto', () => {
-  const text = Array.from({ length: 40 }, (_, i) => `Frase número ${i}.`).join(' ')
+test('speechChunks respects the maximum size and loses no text', () => {
+  const text = Array.from({ length: 40 }, (_, i) => `Sentence number ${i}.`).join(' ')
   const chunks = speechChunks(text, 100)
   assert.ok(chunks.length > 1)
   assert.ok(chunks.every((c) => c.length <= 100))
@@ -57,23 +58,25 @@ test('speechChunks respeita o tamanho máximo e não perde texto', () => {
   assert.deepEqual(speechChunks('   '), [])
 })
 
-test('speechChunks parte frases enormes sem pontuação', () => {
+test('speechChunks splits huge sentences without punctuation', () => {
   const chunks = speechChunks('a'.repeat(500), 200)
   assert.ok(chunks.every((c) => c.length <= 200))
   assert.equal(chunks.join('').length, 500)
 })
 
-test('pickVoice prefere pt-PT, depois pt, depois nada', () => {
-  const br = { lang: 'pt-BR', name: 'br' }
-  const pt = { lang: 'pt_PT', name: 'pt' }
-  const en = { lang: 'en-US', name: 'en' }
-  assert.equal(pickVoice([en, br, pt]).name, 'pt')
-  assert.equal(pickVoice([en, br]).name, 'br')
-  assert.equal(pickVoice([en]), null)
+test('pickVoice prefers en-US, then en-GB, then any English, then nothing', () => {
+  const pt = { lang: 'pt-PT', name: 'pt' }
+  const au = { lang: 'en_AU', name: 'au' }
+  const gb = { lang: 'en-GB', name: 'gb' }
+  const us = { lang: 'en-US', name: 'us' }
+  assert.equal(pickVoice([pt, au, gb, us]).name, 'us')
+  assert.equal(pickVoice([pt, au, gb]).name, 'gb')
+  assert.equal(pickVoice([pt, au]).name, 'au')
+  assert.equal(pickVoice([pt]), null)
   assert.equal(pickVoice(undefined), null)
 })
 
-test('breathingPhaseAt percorre inspirar 4, segurar 4, expirar 6 em ciclo', () => {
+test('breathingPhaseAt cycles breathe in 4, hold 4, breathe out 6', () => {
   assert.equal(breathingPhaseAt(0).id, 'in')
   assert.equal(breathingPhaseAt(3).id, 'in')
   assert.equal(breathingPhaseAt(4).id, 'hold')
@@ -81,4 +84,8 @@ test('breathingPhaseAt percorre inspirar 4, segurar 4, expirar 6 em ciclo', () =
   assert.equal(breathingPhaseAt(13).id, 'out')
   assert.equal(breathingPhaseAt(14).id, 'in')
   assert.equal(breathingPhaseAt(0).remaining, 4)
+})
+
+test('SIMPLIFY_PROMPT is an English instruction', () => {
+  assert.match(SIMPLIFY_PROMPT, /^Explain that again more simply/)
 })

@@ -1,89 +1,89 @@
-/** Textos partilhados da aplicação. Centralizados para manter o pt-PT consistente. */
+/** Shared app copy, centralised to keep the wording consistent. */
 
-/** Mensagens de erro de autenticação do Supabase, traduzidas. */
-export const LOGIN_ERRORS: { match: string[]; pt: string }[] = [
+/** Supabase authentication error messages, in plain English. */
+export const LOGIN_ERRORS: { match: string[]; text: string }[] = [
   {
     match: ["invalid login credentials"],
-    pt: "Email ou palavra-passe incorretos.",
+    text: "Incorrect email or password.",
   },
   {
     match: ["email not confirmed"],
-    pt: "Confirma o email antes de iniciares sessão. Se não recebeste o link, reenvia abaixo.",
+    text: "Confirm your email before signing in. If you did not get the link, resend it below.",
   },
   {
     match: ["already confirmed"],
-    pt: "Este email já está confirmado. Podes iniciar sessão.",
+    text: "This email is already confirmed. You can sign in.",
   },
   {
     match: ["user already registered"],
-    pt: "Já existe uma conta com este email. Inicia sessão ou repõe a palavra-passe.",
+    text: "An account with this email already exists. Sign in or reset your password.",
   },
   {
     match: ["password should be at least"],
-    pt: "A palavra-passe tem de ter pelo menos 8 caracteres.",
+    text: "Your password must be at least 8 characters long.",
   },
   {
     match: ["unable to validate email"],
-    pt: "O email indicado não parece válido.",
+    text: "That email address does not look valid.",
   },
   {
     match: ["email address not authorized"],
-    pt: "Este projeto ainda não tem o envio de email autorizado. Contacta o responsável.",
+    text: "This project is not yet authorised to send email. Please contact the administrator.",
   },
   {
     match: ["rate limit"],
-    pt: "Muitas tentativas. Tenta novamente dentro de alguns minutos.",
+    text: "Too many attempts. Please try again in a few minutes.",
   },
   {
     match: ["security purposes", "only request this after"],
-    pt: "Espera um pouco antes de pedir outro email. O Supabase limita os reenvios.",
+    text: "Wait a moment before requesting another email. Supabase limits resends.",
   },
 ];
 
-/** Notas de estado vazio, para não deixar ecrãs sem orientação. */
+/** Empty-state notes, so no screen is left without guidance. */
 export const EMPTY_COPY = {
-  tasks: "Ainda não tens tarefas abertas. Cria o primeiro passo.",
-  calendar: "Ainda não há prazos. Cria um evento para começares.",
-  chat: "Escreve uma pergunta para começares. Podes pedir uma explicação passo a passo, um exemplo ou um plano de estudo.",
-  summaries: "Cola apontamentos para pedir à IA um resumo organizado.",
-  subjects: "Ainda não tens disciplinas. Adiciona-as no Perfil para começares.",
+  tasks: "You have no open tasks yet. Create your first step.",
+  calendar: "There are no deadlines yet. Create an event to get started.",
+  chat: "Type a question to get started. You can ask for a step-by-step explanation, an example or a study plan.",
+  summaries: "Paste your notes to ask the AI for an organised summary.",
+  subjects: "You have no subjects yet. Add them in your Profile to get started.",
 } as const;
 
-/** Sugestões de arranque do chat (primeira mensagem). */
+/** Chat starter suggestions (first message). */
 export const CHAT_SUGGESTIONS: [string, string][] = [
   [
-    "Exemplo resolvido",
-    "Resolve uma equação do 2.º grau passo a passo e confirma a solução.",
+    "Worked example",
+    "Solve a quadratic equation step by step and check the solution.",
   ],
   [
-    "Revisão guiada",
-    "Faz-me 3 perguntas sobre a Revolução Francesa, uma de cada vez, e explica os meus erros.",
+    "Guided review",
+    "Ask me 3 questions about the French Revolution, one at a time, and explain my mistakes.",
   ],
   [
-    "Plano semanal",
-    "Ajuda-me a organizar 5 sessões para estudar Matemática A esta semana. Pergunta primeiro a data do teste.",
+    "Weekly plan",
+    "Help me plan 5 sessions to study Mathematics (A) this week. Ask me the test date first.",
   ],
 ];
 
 /**
- * Sugestões ligadas à disciplina da conversa. Tocar numa sugestão só preenche
- * a caixa de escrita: o aluno revê e envia, por isso não gasta perguntas.
+ * Suggestions tied to the conversation's subject. Tapping one only fills the
+ * message box: the student reviews and sends it, so it does not use up questions.
  */
 export function chatSuggestions(subject?: string): [string, string][] {
-  const name = subject && subject !== "Geral" ? subject : "";
+  const name = subject && subject !== "General" && subject !== "Geral" ? subject : "";
   if (!name) return CHAT_SUGGESTIONS;
   return [
     [
-      "Explicar um tema",
-      `Explica-me, passo a passo, um tema de ${name}. Pergunta-me primeiro qual é.`,
+      "Explain a topic",
+      `Explain a ${name} topic to me, step by step. Ask me which one first.`,
     ],
     [
-      "Testa-me",
-      `Faz-me 3 perguntas de ${name}, uma de cada vez, e explica os meus erros. Pergunta primeiro a matéria.`,
+      "Quiz me",
+      `Ask me 3 ${name} questions, one at a time, and explain my mistakes. Ask me the topic first.`,
     ],
     [
-      "Plano de estudo",
-      `Ajuda-me a organizar a semana para estudar ${name}. Pergunta primeiro a data do teste.`,
+      "Study plan",
+      `Help me organise my week to study ${name}. Ask me the test date first.`,
     ],
   ];
 }

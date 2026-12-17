@@ -62,7 +62,7 @@ export default function AppShell({
     setMobileMenu(false);
     navigate(next);
   };
-  const initial = (name || "E").slice(0, 1).toUpperCase();
+  const initial = (name || "S").slice(0, 1).toUpperCase();
   const planLabel = plan === "premium" ? "Premium" : "Free";
 
   useEffect(() => {
@@ -93,15 +93,15 @@ export default function AppShell({
         </span>
         <span className="profile-text">
           <span>
-            <span className="sr-only">Perfil: </span>
+            <span className="sr-only">Profile: </span>
             {name}
           </span>
           <small>
-            {year}, plano {planLabel}
+            {year}, {planLabel} plan
           </small>
         </span>
       </button>
-      <button className="icon-btn" aria-label="Terminar sessão" onClick={onLogout}>
+      <button className="icon-btn" aria-label="Log out" onClick={onLogout}>
         <LogOut size={16} />
       </button>
     </div>
@@ -110,13 +110,13 @@ export default function AppShell({
   return (
     <div className="app">
       <a className="skip-link" href="#main-content">
-        Saltar para o conteúdo
+        Skip to content
       </a>
       <aside className="sidebar">
         <Brand />
         {navGroups.map((group) => (
           <div className="nav-group" key={group}>
-            {group !== "Início" && <div className="nav-label">{group}</div>}
+            {group !== "Home" && <div className="nav-label">{group}</div>}
             <nav className="nav" aria-label={group}>
               {navigation
                 .filter((item) => item.group === group)
@@ -135,7 +135,7 @@ export default function AppShell({
         <div className="sidebar-bottom">
           {plan === "free" && (
             <button className="plan-note" onClick={() => go("premium")}>
-              Plano Free: {Number(freeLimits.questionsPerDay)} perguntas por dia
+              Free plan: {Number(freeLimits.questionsPerDay)} questions per day
             </button>
           )}
           {profile}
@@ -151,7 +151,7 @@ export default function AppShell({
           <button
             className="icon-btn mobile-menu"
             onClick={() => setMobileMenu(!mobileMenu)}
-            aria-label={mobileMenu ? "Fechar menu" : "Abrir menu"}
+            aria-label={mobileMenu ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenu}
             aria-controls="more-drawer"
           >
@@ -165,14 +165,14 @@ export default function AppShell({
             <button
               className="icon-btn"
               onClick={onToggleTheme}
-              aria-label={dark ? "Mudar para tema claro" : "Mudar para tema escuro"}
+              aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
             >
               {dark ? <Sun /> : <Moon />}
             </button>
             <button
               className="avatar avatar-btn"
               onClick={() => go("settings")}
-              aria-label="Abrir o teu perfil"
+              aria-label="Open your profile"
             >
               {initial}
             </button>
@@ -201,7 +201,7 @@ export default function AppShell({
               <button
                 className="icon-btn drawer-close"
                 onClick={() => setMobileMenu(false)}
-                aria-label="Fechar menu"
+                aria-label="Close menu"
                 autoFocus
               >
                 <X size={18} />
@@ -232,7 +232,7 @@ export default function AppShell({
         </>
       )}
 
-      <nav className="mobile-nav" aria-label="Navegação principal">
+      <nav className="mobile-nav" aria-label="Main navigation">
         {mobileTabs.map((id) => {
           const item = navigation.find((entry) => entry.id === id);
           if (!item) return null;
@@ -270,7 +270,7 @@ export default function AppShell({
           onClick={() => setMobileMenu(true)}
         >
           <MoreHorizontal />
-          Mais
+          More
         </button>
       </nav>
       <div className={toast ? "toast" : "sr-only"} role="status" aria-live="polite">

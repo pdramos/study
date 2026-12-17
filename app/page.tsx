@@ -1,5 +1,5 @@
 /**
- * Mantém app/page.tsx como ponto de entrada fino.
- * O componente principal e as vistas vivem em components/.
+ * Keeps app/page.tsx as a thin entry point.
+ * The main component and the views live in components/.
  */
 export { default } from "@/components/Home";

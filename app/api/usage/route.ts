@@ -8,7 +8,7 @@ export async function GET() {
     return NextResponse.json(
       {
         error:
-          "Limites de utilização indisponíveis sem uma conta online configurada.",
+          "Usage limits are unavailable without a configured online account.",
       },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
@@ -16,7 +16,7 @@ export async function GET() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user)
-    return NextResponse.json({ error: "Inicia sessão." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in." }, { status: 401 });
   const { data: profile } = await supabase
     .from("profiles")
     .select("plan,subscription_status")

@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-// Réplica antiga das funções de lib/date-utils.ts. Os testes novos de datas
-// importam o código real: ver tests/date-utils.test.mjs.
-const MONTHS_SHORT = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']
-const WEEKDAYS_SHORT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
+// Old replica of the lib/date-utils.ts functions. The newer date tests
+// import the real code: see tests/date-utils.test.mjs.
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+const WEEKDAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 
 const dayKey = (date) =>
   new Intl.DateTimeFormat('en-CA', {
@@ -35,15 +35,15 @@ function daysBetweenKeys(from, to) {
 
 function formatDueDisplay(key, now = new Date()) {
   const parts = dateKeyParts(key)
-  if (!parts) return 'Sem prazo'
+  if (!parts) return 'No due date'
   const today = dayKey(now)
   const difference = daysBetweenKeys(today, key)
-  const shortDate = `${parts.day} ${MONTHS_SHORT[parts.month - 1]}`
-  if (difference === 0) return 'Hoje, ' + shortDate
-  if (difference === 1) return 'Amanhã, ' + shortDate
+  const shortDate = `${MONTHS_SHORT[parts.month - 1]} ${parts.day}`
+  if (difference === 0) return 'Today, ' + shortDate
+  if (difference === 1) return 'Tomorrow, ' + shortDate
   if (difference < 0) {
     const late = Math.abs(difference)
-    return 'Atrasada ' + late + (late === 1 ? ' dia' : ' dias') + ' (' + shortDate + ')'
+    return 'Overdue ' + late + (late === 1 ? ' day' : ' days') + ' (' + shortDate + ')'
   }
   const weekday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12)).getUTCDay()
   return `${WEEKDAYS_SHORT[weekday]}, ${shortDate}`
@@ -52,29 +52,29 @@ function formatDueDisplay(key, now = new Date()) {
 function dueLabel(task, now = new Date()) {
   if (task.date && dateKeyParts(task.date)) return formatDueDisplay(task.date, now)
   if (task.due) return task.due
-  return 'Sem prazo'
+  return 'No due date'
 }
 
-test('tarefa atrasada mostra "Atrasada" e nao o texto antigo gravado', () => {
-  const task = { id: '1', title: 'Prova', due: 'Sex, 24 out', date: '2026-10-24', subject: 'X', done: false }
+test('an overdue task shows "Overdue" and not the old saved text', () => {
+  const task = { id: '1', title: 'Test', due: 'Fri, Oct 24', date: '2026-10-24', subject: 'X', done: false }
   const label = dueLabel(task, new Date('2026-10-25T12:00:00Z'))
-  assert.equal(label, 'Atrasada 1 dia (24 out)')
-  assert.ok(!label.includes('Sex, 24 out'))
+  assert.equal(label, 'Overdue 1 day (Oct 24)')
+  assert.ok(!label.includes('Fri, Oct 24'))
 })
 
-test('tarefa de hoje e de amanha sao rotuladas corretamente', () => {
+test('tasks due today and tomorrow are labelled correctly', () => {
   const today = { id: '1', title: 'A', due: 'x', date: '2026-10-25', subject: 'X', done: false }
   const tomorrow = { id: '2', title: 'B', due: 'x', date: '2026-10-26', subject: 'X', done: false }
-  assert.equal(dueLabel(today, new Date('2026-10-25T10:00:00Z')), 'Hoje, 25 out')
-  assert.equal(dueLabel(tomorrow, new Date('2026-10-25T10:00:00Z')), 'Amanhã, 26 out')
+  assert.equal(dueLabel(today, new Date('2026-10-25T10:00:00Z')), 'Today, Oct 25')
+  assert.equal(dueLabel(tomorrow, new Date('2026-10-25T10:00:00Z')), 'Tomorrow, Oct 26')
 })
 
-test('tarefa futura mantem o dia da semana', () => {
+test('a future task keeps its weekday', () => {
   const task = { id: '1', title: 'A', due: 'x', date: '2026-10-30', subject: 'X', done: false }
-  assert.equal(dueLabel(task, new Date('2026-10-25T10:00:00Z')), 'Sex, 30 out')
+  assert.equal(dueLabel(task, new Date('2026-10-25T10:00:00Z')), 'Fri, Oct 30')
 })
 
-test('tarefa sem data mantem o texto antigo ou Sem prazo', () => {
-  assert.equal(dueLabel({ id: '1', title: 'A', due: 'Sem prazo', subject: 'X', done: false }), 'Sem prazo')
-  assert.equal(dueLabel({ id: '2', title: 'B', due: 'qualquer', subject: 'X', done: false }), 'qualquer')
+test('a task without a date keeps the old text or No due date', () => {
+  assert.equal(dueLabel({ id: '1', title: 'A', due: 'No due date', subject: 'X', done: false }), 'No due date')
+  assert.equal(dueLabel({ id: '2', title: 'B', due: 'anything', subject: 'X', done: false }), 'anything')
 })

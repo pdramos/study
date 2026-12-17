@@ -20,33 +20,33 @@ const GROUPS: {
 }[] = [
   {
     key: "size",
-    label: "Tamanho do texto",
-    hint: "Aumenta todo o texto da aplicação.",
-    options: [["normal", "Normal"], ["large", "Grande"], ["xlarge", "Muito grande"]],
+    label: "Text size",
+    hint: "Makes all text in the app larger.",
+    options: [["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]],
   },
   {
     key: "font",
-    label: "Tipo de letra",
-    hint: "Atkinson Hyperlegible: letras desenhadas para se distinguirem bem, útil na dislexia e baixa visão.",
-    options: [["default", "Predefinido"], ["readable", "Muito legível"]],
+    label: "Font",
+    hint: "Atkinson Hyperlegible: letters designed to be easy to tell apart, helpful for dyslexia and low vision.",
+    options: [["default", "Default"], ["readable", "Highly readable"]],
   },
   {
     key: "spacing",
-    label: "Espaçamento das linhas",
-    hint: "Mais espaço entre linhas e letras.",
-    options: [["normal", "Normal"], ["relaxed", "Amplo"]],
+    label: "Line spacing",
+    hint: "More space between lines and letters.",
+    options: [["normal", "Normal"], ["relaxed", "Wide"]],
   },
   {
     key: "contrast",
-    label: "Contraste",
-    hint: "Texto e bordas mais fortes.",
-    options: [["normal", "Normal"], ["high", "Alto"]],
+    label: "Contrast",
+    hint: "Stronger text and borders.",
+    options: [["normal", "Normal"], ["high", "High"]],
   },
   {
     key: "motion",
-    label: "Animações",
-    hint: "Reduz movimento e transições.",
-    options: [["normal", "Normais"], ["reduced", "Reduzidas"]],
+    label: "Animations",
+    hint: "Reduces motion and transitions.",
+    options: [["normal", "Normal"], ["reduced", "Reduced"]],
   },
 ];
 
@@ -109,20 +109,20 @@ export default function AccessibilityMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label="Acessibilidade: ajustar texto, contraste e animações"
+        aria-label="Accessibility: adjust text, contrast and animations"
       >
         <Accessibility size={22} aria-hidden="true" />
-        <span className="a11y-fab-label">Acessibilidade</span>
+        <span className="a11y-fab-label">Accessibility</span>
       </button>
       {open && (
-        <div ref={panelRef} id={panelId} className="a11y-panel" role="dialog" aria-label="Opções de acessibilidade">
+        <div ref={panelRef} id={panelId} className="a11y-panel" role="dialog" aria-label="Accessibility options">
           <div className="a11y-panel-head">
-            <h2>Acessibilidade</h2>
-            <button type="button" className="a11y-close" onClick={() => { setOpen(false); openerRef.current?.focus(); }} aria-label="Fechar">
+            <h2>Accessibility</h2>
+            <button type="button" className="a11y-close" onClick={() => { setOpen(false); openerRef.current?.focus(); }} aria-label="Close">
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          <p className="a11y-note">As escolhas ficam guardadas neste dispositivo.</p>
+          <p className="a11y-note">Your choices are saved on this device.</p>
           {GROUPS.map((group) => (
             <fieldset key={group.key} className="a11y-group">
               <legend>{group.label}</legend>
@@ -144,7 +144,7 @@ export default function AccessibilityMenu() {
             </fieldset>
           ))}
           <button type="button" className="secondary a11y-reset" onClick={() => update({ ...DEFAULT_A11Y })} disabled={isDefaultA11y(prefs)}>
-            <RotateCcw size={16} aria-hidden="true" /> Repor predefinições
+            <RotateCcw size={16} aria-hidden="true" /> Reset to defaults
           </button>
         </div>
       )}

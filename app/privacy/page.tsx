@@ -6,97 +6,94 @@ export default function PrivacyPage() {
       <Link href="/" className="legal-brand">
         StudyAI
       </Link>
-      <div className="eyebrow">Projeto escolar</div>
-      <h1>Privacidade e dados pessoais</h1>
+      <div className="eyebrow">School project</div>
+      <h1>Privacy and personal data</h1>
       <p className="legal-lead">
-        A StudyAI é um trabalho escolar, sem fins comerciais e sem empresa por
-        trás. Esta página explica, de forma simples e honesta, que dados a
-        aplicação guarda e o que podes fazer com eles.
+        StudyAI is a school project, with no commercial purpose and no company
+        behind it. This page explains, simply and honestly, what data the app
+        stores and what you can do with it.
       </p>
 
       <section>
-        <h2>Quem é responsável</h2>
+        <h2>Who is responsible</h2>
         <p>
-          A aplicação foi criada por um estudante no âmbito de um trabalho escolar.
-          Não existe uma entidade registada responsável pelo tratamento de
-          dados. Por isso, não uses a StudyAI para guardar informação sensível
-          e, se fores menor, cria conta apenas com conhecimento do teu
-          encarregado de educação.
+          The app was created by a student as part of a school project. There is
+          no registered entity responsible for data processing. For that
+          reason, do not use StudyAI to store sensitive information and, if you
+          are a minor, only create an account with the knowledge of your parent
+          or guardian.
         </p>
       </section>
 
       <section>
-        <h2>Que dados usa a aplicação</h2>
+        <h2>What data the app uses</h2>
         <p>
-          Com uma conta, são guardados o email, o nome, o ano escolar, as
-          disciplinas, as tarefas, as conversas com o assistente, os resumos, o
-          CV e os contadores de utilização. Estes dados ficam associados à tua
-          conta numa base de dados Supabase alojada na União Europeia
-          (Irlanda).
+          With an account, we store your email, name, school year, subjects,
+          tasks, conversations with the assistant, summaries, CV and usage
+          counters. This data is linked to your account in a Supabase database
+          hosted in the European Union (Ireland).
         </p>
         <p>
-          O navegador guarda apenas a preferência de tema e o temporizador
-          de foco em curso. Os dados da conta não ficam guardados no
-          navegador.
+          The browser only stores your theme preference and the focus timer
+          currently running. Account data is not stored in the browser.
         </p>
       </section>
 
       <section>
-        <h2>Utilização de IA</h2>
+        <h2>Use of AI</h2>
         <p>
-          Cada pergunta ou texto de resumo é enviado ao fornecedor de IA (Groq)
-          para gerar a resposta. Esse fornecedor pode processar os pedidos fora
-          da União Europeia. Não incluas nomes completos, moradas, dados de
-          saúde ou outros dados pessoais nas perguntas e nos apontamentos.
+          Each question or summary text is sent to the AI provider (Groq) to
+          generate the answer. That provider may process requests outside the
+          European Union. Do not include full names, addresses, health data or
+          other personal data in your questions and notes.
         </p>
         <p>
-          Existem limites por conta no plano Free. O plano Premium não tem
-          limite de perguntas nem de resumos. A contagem é feita no servidor e
-          não pode ser alterada pelo cliente.
-        </p>
-      </section>
-
-      <section>
-        <h2>Menores</h2>
-        <p>
-          A StudyAI destina-se em grande parte a alunos menores. O registo pede
-          que confirmes ter autorização do encarregado de educação, mas a
-          aplicação não verifica a idade nem essa autorização.
+          There are per-account limits on the Free plan. The Premium plan has no
+          limit on questions or summaries. Counting is done on the server and
+          cannot be changed by the client.
         </p>
       </section>
 
       <section>
-        <h2>Os teus controlos</h2>
+        <h2>Minors</h2>
         <p>
-          Podes exportar os dados da conta e eliminar a conta na área Perfil e
-          privacidade. A eliminação apaga a conta e todos os dados associados
-          (estado, perfil e contadores de utilização).
+          StudyAI is intended largely for students who are minors. Sign-up asks
+          you to confirm that you have permission from a parent or guardian, but
+          the app does not verify age or that permission.
         </p>
       </section>
 
       <section>
-        <h2>Fornecedores e conservação</h2>
+        <h2>Your controls</h2>
         <p>
-          A aplicação usa Supabase (autenticação e base de dados, na UE),
-          Vercel (alojamento do site) e Groq (respostas da IA). Os dados são
-          conservados enquanto a conta existir e apagados quando a eliminas.
-          Como é um trabalho escolar, a aplicação pode ser desligada no fim do
-          projeto; nesse caso, todos os dados serão apagados.
+          You can export your account data and delete your account in the
+          Profile and privacy area. Deletion removes the account and all
+          associated data (state, profile and usage counters).
         </p>
       </section>
 
       <section>
-        <h2>Contacto</h2>
+        <h2>Providers and retention</h2>
         <p>
-          Para dúvidas ou para pedir a eliminação de dados, fala com o autor do
-          projeto na escola, ou elimina tu mesmo a conta na área Perfil e
-          privacidade. Esta página não é uma política jurídica revista por um
-          profissional.
+          The app uses Supabase (authentication and database, in the EU), Vercel
+          (site hosting) and Groq (AI answers). Data is kept as long as the
+          account exists and is deleted when you delete it. Because this is a
+          school project, the app may be shut down at the end of the project; in
+          that case, all data will be deleted.
+        </p>
+      </section>
+
+      <section>
+        <h2>Contact</h2>
+        <p>
+          For questions or to request data deletion, talk to the project author
+          at school, or delete your account yourself in the Profile and privacy
+          area. This page is not a legal policy reviewed by a professional.
         </p>
       </section>
 
       <Link href="/" className="secondary legal-back">
-        ← Voltar à StudyAI
+        ← Back to StudyAI
       </Link>
     </main>
   );

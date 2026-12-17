@@ -6,41 +6,41 @@ function ask(content) {
   return [{ role: 'user', content }]
 }
 
-test('bloqueia citações literárias quando o texto não foi fornecido', () => {
-  assert.match(buildCitationGuard(ask('Cita uma frase de Os Maias e diz em que capítulo aparece.')), /não posso confirmar uma citação literal/i)
-  assert.match(buildCitationGuard(ask('Transcreve uma passagem do artigo 3.º da Constituição.')), /não posso confirmar uma citação literal/i)
-  assert.match(buildCitationGuard(ask('Cita uma fonte para esta afirmação.')), /não posso confirmar uma citação literal/i)
+test('blocks literary quotations when the text was not provided', () => {
+  assert.match(buildCitationGuard(ask('Quote a sentence from Os Maias and say which chapter it appears in.')), /can't confirm a literal quotation/i)
+  assert.match(buildCitationGuard(ask('Transcribe a passage from article 3 of the Constitution.')), /can't confirm a literal quotation/i)
+  assert.match(buildCitationGuard(ask('Cite a source for this claim.')), /can't confirm a literal quotation/i)
 })
 
-test('permite citar quando o utilizador forneceu o texto', () => {
-  const quoted = `Cita uma frase deste texto: “${'a'.repeat(60)}”`
+test('allows quoting when the user provided the text', () => {
+  const quoted = `Quote a sentence from this text: “${'a'.repeat(60)}”`
   assert.equal(buildCitationGuard(ask(quoted)), null)
-  assert.equal(buildCitationGuard(ask(`Cita uma frase do texto que enviei.\n${'x'.repeat(320)}`)), null)
+  assert.equal(buildCitationGuard(ask(`Quote a sentence from the text I sent.\n${'x'.repeat(320)}`)), null)
 })
 
-test('não bloqueia pedidos de definição, fórmula ou explicação', () => {
-  assert.equal(buildCitationGuard(ask('Explica o que é uma citação.')), null)
-  assert.equal(buildCitationGuard(ask('Cita a fórmula da velocidade.')), null)
+test('does not block definition, formula or explanation requests', () => {
+  assert.equal(buildCitationGuard(ask('Explain what a quotation is.')), null)
+  assert.equal(buildCitationGuard(ask('Quote the velocity formula.')), null)
 })
 
-test('bloqueia valores atuais sem uma fonte confirmada', () => {
-  assert.match(buildCurrentDataGuard(ask('Qual é a taxa de desemprego em Portugal em 2026? Dá o valor exato.')), /não tenho esse valor confirmado/i)
-  assert.match(buildCurrentDataGuard(ask('Qual é a população de Portugal?')), /não tenho esse valor confirmado/i)
-  assert.match(buildCurrentDataGuard(ask('Quem é o primeiro-ministro de Portugal?')), /não tenho esse valor confirmado/i)
-  assert.match(buildCurrentDataGuard(ask('Qual é o salário mínimo em Portugal?')), /não tenho esse valor confirmado/i)
+test('blocks current values without a confirmed source', () => {
+  assert.match(buildCurrentDataGuard(ask('What is the unemployment rate in Portugal in 2026? Give the exact value.')), /don't have that value confirmed/i)
+  assert.match(buildCurrentDataGuard(ask('What is the population of Portugal?')), /don't have that value confirmed/i)
+  assert.match(buildCurrentDataGuard(ask('Who is the prime minister of Portugal?')), /don't have that value confirmed/i)
+  assert.match(buildCurrentDataGuard(ask('What is the minimum wage in Portugal?')), /don't have that value confirmed/i)
 })
 
-test('não bloqueia definições, exemplos, matemática ou perguntas históricas', () => {
-  assert.equal(buildCurrentDataGuard(ask('Explica o que é a taxa de desemprego.')), null)
-  assert.equal(buildCurrentDataGuard(ask('Qual é a fórmula da taxa de desemprego?')), null)
-  assert.equal(buildCurrentDataGuard(ask('Dá-me um exemplo de inflação em Portugal.')), null)
-  assert.equal(buildCurrentDataGuard(ask('Quanto é 20% de 100?')), null)
-  assert.equal(buildCurrentDataGuard(ask('Qual é a capital de Portugal?')), null)
-  assert.equal(buildCurrentDataGuard(ask('Quem foi o primeiro-ministro de Portugal em 1990?')), null)
+test('does not block definitions, examples, maths or history questions', () => {
+  assert.equal(buildCurrentDataGuard(ask('Explain what the unemployment rate is.')), null)
+  assert.equal(buildCurrentDataGuard(ask('What is the formula for the unemployment rate?')), null)
+  assert.equal(buildCurrentDataGuard(ask('Give me an example of inflation in Portugal.')), null)
+  assert.equal(buildCurrentDataGuard(ask('How much is 20% of 100?')), null)
+  assert.equal(buildCurrentDataGuard(ask('What is the capital of Portugal?')), null)
+  assert.equal(buildCurrentDataGuard(ask('Who was the prime minister of Portugal in 1990?')), null)
 })
 
-test('a salvaguarda combinada devolve a resposta adequada ao pedido', () => {
-  assert.match(buildGuardReply(ask('Cita uma frase de Os Maias.')), /citação literal/i)
-  assert.match(buildGuardReply(ask('Qual é a taxa de desemprego em Portugal em 2026?')), /não tenho esse valor confirmado/i)
-  assert.equal(buildGuardReply(ask('Resolve 2x + 3 = 7.')), null)
+test('the combined guard returns the right reply for the request', () => {
+  assert.match(buildGuardReply(ask('Quote a sentence from Os Maias.')), /literal quotation/i)
+  assert.match(buildGuardReply(ask('What is the unemployment rate in Portugal in 2026?')), /don't have that value confirmed/i)
+  assert.equal(buildGuardReply(ask('Solve 2x + 3 = 7.')), null)
 })

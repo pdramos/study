@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 
-export const alt = 'StudyAI — a tua IA para estudar'
+export const alt = 'StudyAI — your AI for studying'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -38,10 +38,10 @@ export default function Image() {
           StudyAI
         </div>
         <div style={{ fontSize: 66, fontWeight: 800, lineHeight: 1.12, marginTop: 40, maxWidth: 940 }}>
-          Estuda com um plano claro e uma IA que explica passo a passo.
+          Study with a clear plan and an AI that explains step by step.
         </div>
         <div style={{ fontSize: 30, marginTop: 30, color: '#c4bfd9' }}>
-          7.º ao 12.º ano · Português de Portugal
+          For students in grades 7–12
         </div>
       </div>
     ),

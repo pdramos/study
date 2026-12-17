@@ -35,16 +35,16 @@ export default function SettingsView({
   return (
     <>
       <PageHeader
-        title="Perfil"
-        desc="O teu caderno, os teus dados de estudante e o que a StudyAI guarda sobre ti."
+        title="Profile"
+        desc="Your notebook, your student details and what StudyAI stores about you."
       />
       <section className="settings-notebook" aria-labelledby="notebook-title">
         <div className="section-head">
-          <h2 id="notebook-title">O meu caderno</h2>
+          <h2 id="notebook-title">My notebook</h2>
         </div>
         <p className="settings-copy">
-          O objetivo e a frase aparecem no topo da página Hoje. A cor do caderno
-          passa a ser a cor de toda a app.
+          Your goal and phrase appear at the top of the Today page. The notebook
+          color becomes the color of the whole app.
         </p>
         <GoalCard
           goal={state.goal}
@@ -57,13 +57,13 @@ export default function SettingsView({
       <div className="settings-grid">
         <section className="panel">
           <div className="panel-title">
-            <h2>Perfil de estudante</h2>
+            <h2>Student profile</h2>
             <span className="plan-chip">
-              Plano {plan === "premium" ? "Premium" : "Free"}
+              {plan === "premium" ? "Premium" : "Free"} plan
             </span>
           </div>
           <div className="field">
-            <label>Nome</label>
+            <label>Name</label>
             <input
               className="input"
               value={name}
@@ -72,10 +72,10 @@ export default function SettingsView({
           </div>
           <div className="field">
             <label>Email</label>
-            <input className="input" value={user.email || "Modo convidado (sem email)"} disabled />
+            <input className="input" value={user.email || "Guest mode (no email)"} disabled />
           </div>
           <div className="field">
-            <label>Ano escolar</label>
+            <label>School year</label>
             <select
               className="select-input"
               value={year}
@@ -87,7 +87,7 @@ export default function SettingsView({
             </select>
           </div>
           <div className="field">
-            <SubjectPicker value={subjects} onChange={setSubjects} year={year} legend="As tuas disciplinas" />
+            <SubjectPicker value={subjects} onChange={setSubjects} year={year} legend="Your subjects" />
           </div>
           <button
             className="primary"
@@ -95,56 +95,56 @@ export default function SettingsView({
               save(name, year, subjects)
             }
           >
-            Guardar perfil
+            Save profile
           </button>
         </section>
         <section className="panel">
-          <h2>Os teus dados</h2>
+          <h2>Your data</h2>
           <p className="settings-copy">
-            Os dados online só ficam guardados quando a aplicação confirma a
-            sincronização.
+            Online data is only saved once the app confirms the
+            sync.
           </p>
           <p className="field-hint" role="status">
             {syncStatus === "saved"
-              ? "Sincronização confirmada."
+              ? "Sync confirmed."
               : syncStatus === "saving"
-                ? "A sincronizar…"
+                ? "Syncing…"
                 : syncStatus === "error"
-                  ? "Erro de sincronização; as alterações locais não estão confirmadas."
-                  : "Ainda não há sincronização online."}
+                  ? "Sync error; local changes are not confirmed."
+                  : "No online sync yet."}
           </p>
           <button className="secondary settings-action" onClick={exportData}>
-            <FileText size={15} /> Exportar estes dados
+            <FileText size={15} /> Export this data
           </button>
           <button className="secondary settings-action" onClick={onBilling}>
-            <Zap size={15} /> Consultar plano
+            <Zap size={15} /> View plan
           </button>
           <div className="privacy-card">
             <ShieldCheck />
             <div>
-              <b>Privacidade</b>
+              <b>Privacy</b>
               <small>
-                As mensagens são enviadas ao serviço de IA apenas quando pedes
-                uma resposta e o assistente está ativo. Não introduzas dados
-                pessoais sensíveis.
+                Messages are sent to the AI service only when you ask for an
+                answer and the assistant is active. Do not enter sensitive
+                personal data.
               </small>
             </div>
           </div>
           <div className="danger-zone">
-            <b>Eliminar conta online</b>
-            <p>Pede a eliminação da conta e dos dados associados.</p>
+            <b>Delete online account</b>
+            <p>Request deletion of your account and associated data.</p>
             <button className="danger-btn" onClick={deleteAccount}>
-              Eliminar a minha conta
+              Delete my account
             </button>
           </div>
         </section>
       </div>
       <div className="minor-note">
-        Se és menor de idade, envolve o teu encarregado de educação na criação
-        da conta e na utilização da IA. A StudyAI não recolhe pagamentos nesta
-        versão.
+        If you are a minor, involve a parent or guardian in creating your
+        account and in using AI. StudyAI does not collect payments in this
+        version.
       </div>
     </>
   );
 }
-
+
