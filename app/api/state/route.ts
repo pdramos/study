@@ -55,6 +55,12 @@ export async function PUT(request: Request) {
     }
   }
 
+  // A fusão acima pode aumentar o estado: o limite tem de valer para o que
+  // realmente se grava, não só para o que o cliente enviou.
+  if (JSON.stringify(state).length >= STATE_MAX_CHARS) {
+    return NextResponse.json({ error: 'Dados inválidos ou demasiado grandes.' }, { status: 413 })
+  }
+
   let saved = false
   if (baseUpdatedAt) {
     const { data, error } = await supabase

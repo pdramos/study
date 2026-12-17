@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, ClipboardCopy, Download, FileText, History, LoaderCircle, PenLine, Trash2, WandSparkles, Zap } from "lucide-react";
 import { SCHOOL_YEARS } from "@/lib/app-types";
 import { summaryBlocks, summaryPreview } from "@/lib/summary-format.mjs";
+import ReadAloudButton from "@/components/ReadAloudButton";
 import PageHeader from "@/components/PageHeader";
 
 type Lead = { text: string; lead?: string; number?: number };
@@ -197,6 +198,7 @@ export default function SummariesView({
               O teu resumo
             </h2>
             <div className="sum-actions">
+              <ReadAloudButton text={output} label="Ouvir o resumo" className="secondary" withLabel />
               <button type="button" className="secondary" onClick={copySummary}>
                 {copied ? <Check size={18} /> : <ClipboardCopy size={18} />}
                 {copied ? "Copiado" : "Copiar"}

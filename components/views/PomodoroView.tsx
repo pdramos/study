@@ -6,6 +6,7 @@ import type { Task } from "@/lib/app-types";
 import { secondsUntil } from "@/lib/timer.mjs";
 import { addDaysToKey, formatMinutes, orderedTasks } from "@/lib/date-utils";
 import PageHeader from "@/components/PageHeader";
+import BreathingGuide from "@/components/BreathingGuide";
 import { useTodayKey } from "@/components/useTodayKey";
 import { FOCUS_DURATIONS, type FocusTimer } from "@/components/useFocusTimer";
 
@@ -17,6 +18,7 @@ const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "
  * temporizador vive na app (useFocusTimer), por isso continua a contar
  * noutras abas.
  */
+
 export default function PomodoroView({
   timer,
   tasks,
@@ -182,6 +184,8 @@ export default function PomodoroView({
               </button>
             )}
           </div>
+
+          {timer.mode === "break" && <BreathingGuide />}
 
           <p className="focus-tip">
             {timer.mode === "break"

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { Bricolage_Grotesque, Instrument_Sans } from 'next/font/google'
+import { Atkinson_Hyperlegible, Bricolage_Grotesque, Instrument_Sans } from 'next/font/google'
+import AccessibilityMenu from '@/components/AccessibilityMenu'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/app.css'
@@ -13,6 +14,7 @@ import './styles/views/subjects.css'
 import './styles/views/calendar.css'
 import './styles/views/summaries.css'
 import './styles/marketing.css'
+import './styles/accessibility.css'
 
 const display = Bricolage_Grotesque({
   subsets: ['latin'],
@@ -23,6 +25,13 @@ const display = Bricolage_Grotesque({
 const ui = Instrument_Sans({
   subsets: ['latin'],
   variable: '--nf-ui',
+  display: 'swap',
+})
+
+const readable = Atkinson_Hyperlegible({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--nf-readable',
   display: 'swap',
 })
 
@@ -58,8 +67,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-PT" className={`${display.variable} ${ui.variable}`}>
-      <body>{children}</body>
+    <html lang="pt-PT" className={`${display.variable} ${ui.variable} ${readable.variable}`}>
+      <body>
+        {children}
+        <AccessibilityMenu />
+      </body>
     </html>
   )
 }

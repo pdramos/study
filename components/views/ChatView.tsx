@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   Info,
+  Lightbulb,
   LoaderCircle,
   MessagesSquare,
   NotebookPen,
@@ -25,6 +26,9 @@ import {
   sortConversations,
 } from "@/lib/chat-sessions.mjs";
 import PageHeader from "@/components/PageHeader";
+import ReadAloudButton from "@/components/ReadAloudButton";
+import VoiceInputButton from "@/components/VoiceInputButton";
+import { SIMPLIFY_PROMPT } from "@/lib/a11y-prefs.mjs";
 
 /** Agrupa conversas em Hoje / Ontem / Últimos 7 dias / Mais antigas. */
 function groupConversations(conversations: Conversation[]) {
@@ -477,6 +481,19 @@ ${prompt}` : prompt));
                         >
                           {copied === i ? <Check size={15} /> : <Copy size={15} />}
                         </button>
+                        {line.role === "assistant" && !line.notice && (
+                          <ReadAloudButton text={line.content} label={`Ouvir a mensagem ${i + 1}`} />
+                        )}
+                        {line.role === "assistant" && !line.notice && i === lines.length - 1 && (
+                          <button
+                            type="button"
+                            className="chat-simplify"
+                            onClick={() => void send(SIMPLIFY_PROMPT)}
+                            disabled={busy || !canAsk}
+                          >
+                            <Lightbulb size={14} aria-hidden="true" /> Explica mais simples
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -533,6 +550,12 @@ ${prompt}` : prompt));
                 maxLength={5000}
                 aria-label="A tua pergunta"
                 aria-describedby="chat-compose-help"
+              />
+              <VoiceInputButton
+                disabled={!canAsk}
+                onText={(text) =>
+                  setDraft((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text))
+                }
               />
               <button
                 className="send-btn"
